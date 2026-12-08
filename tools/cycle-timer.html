@@ -23,7 +23,7 @@
       aria-live="off"
     >
       <p id="mode-label" class="text-2xl font-bold tracking-wide text-emerald-400">メイン</p>
-      <p id="phase-label" class="mt-1 text-base text-slate-400">前半 10秒</p>
+      <p id="phase-label" class="mt-1 text-base text-slate-400 invisible">&nbsp;</p>
       <p
         id="time"
         class="mt-4 text-[7rem] leading-none font-extrabold tabular-nums sm:text-[8rem]"
@@ -31,17 +31,8 @@
       >30</p>
       <p class="text-sm text-slate-500 mt-1">秒</p>
 
-      <div class="mt-6 flex h-3 w-full gap-1" aria-hidden="true">
-        <div class="h-full rounded-full bg-slate-800 overflow-hidden" style="flex: 10">
-          <div id="bar-0" class="h-full w-0 bg-emerald-500"></div>
-        </div>
-        <div class="h-full rounded-full bg-slate-800 overflow-hidden" style="flex: 20">
-          <div id="bar-1" class="h-full w-0 bg-emerald-500"></div>
-        </div>
-      </div>
-      <div class="mt-1 flex w-full text-xs text-slate-500" aria-hidden="true">
-        <span style="flex: 10" class="text-left">最初の10秒</span>
-        <span style="flex: 20" class="text-left pl-1">残り20秒</span>
+      <div class="mt-6 h-3 w-full rounded-full bg-slate-800 overflow-hidden" aria-hidden="true">
+        <div id="bar" class="h-full w-0 bg-emerald-500"></div>
       </div>
     </section>
 
@@ -62,8 +53,8 @@
     </section>
 
     <ul class="text-xs text-slate-500 leading-relaxed list-disc pl-5">
-      <li>メイン30秒（前半10秒 + 後半20秒）→ インターバル15秒を自動で繰り返します。</li>
-      <li>各区間の残り5秒で予告音、残り3・2・1秒でカウントダウン音、切り替わり時に長めの音が鳴ります。</li>
+      <li>メイン30秒 → インターバル15秒を自動で繰り返します。</li>
+      <li>各区間の残り20・10・5・4秒で予告音、残り3・2・1秒でピピッと2回のカウントダウン音、切り替わり時に長めの音が鳴ります。</li>
       <li>音が鳴らない場合は、端末のマナーモードや音量を確認してください。</li>
     </ul>
   </main>
@@ -74,12 +65,11 @@
         main: { label: "メイン", ms: 30000, text: "text-emerald-400", bar: "bg-emerald-500", border: "border-emerald-500/60" },
         interval: { label: "インターバル", ms: 15000, text: "text-sky-400", bar: "bg-sky-500", border: "border-sky-500/60" }
       };
-      var FIRST_PHASE_MS = 10000;
 
       var $ = function (id) { return document.getElementById(id); };
       var el = {
         panel: $("panel"), mode: $("mode-label"), phase: $("phase-label"), time: $("time"),
-        loop: $("loop-count"), bar0: $("bar-0"), bar1: $("bar-1"),
+        loop: $("loop-count"), bar: $("bar"),
         start: $("btn-start"), pause: $("btn-pause"), reset: $("btn-reset")
       };
 
@@ -98,9 +88,9 @@
         if (audioCtx.state === "suspended") audioCtx.resume();
       }
 
-      function beep(freq, duration, gain) {
+      function beep(freq, duration, gain, delay) {
         if (!audioCtx) return;
-        var t = audioCtx.currentTime;
+        var t = audioCtx.currentTime + (delay || 0);
         var osc = audioCtx.createOscillator();
         var amp = audioCtx.createGain();
         osc.type = "sine";
@@ -114,8 +104,12 @@
       }
 
       function notifyForSecond(sec) {
-        if (sec === 5) beep(660, 0.12, 0.25);
-        else if (sec >= 1 && sec <= 3) beep(880, 0.15, 0.4);
+        if (sec === 20 || sec === 10 || sec === 5 || sec === 4) {
+          beep(660, 0.12, 0.25);
+        } else if (sec >= 1 && sec <= 3) {
+          beep(880, 0.08, 0.4);
+          beep(880, 0.08, 0.4, 0.14);
+        }
       }
 
       function notifyTransition() {
@@ -135,17 +129,16 @@
         el.mode.className = "text-2xl font-bold tracking-wide " + cfg.text;
         el.panel.className = "rounded-3xl border bg-slate-900 p-6 text-center transition-colors duration-300 " +
           (state.running ? cfg.border : "border-slate-800");
-        el.bar0.className = "h-full w-0 " + cfg.bar;
-        el.bar1.className = "h-full w-0 " + cfg.bar;
+        el.bar.className = "h-full w-0 " + cfg.bar;
 
         if (state.mode === "main") {
-          el.phase.textContent = elapsed < FIRST_PHASE_MS ? "前半 10秒" : "後半 20秒";
-          el.bar0.style.width = Math.min(elapsed / FIRST_PHASE_MS, 1) * 100 + "%";
-          el.bar1.style.width = Math.max(0, Math.min((elapsed - FIRST_PHASE_MS) / (cfg.ms - FIRST_PHASE_MS), 1)) * 100 + "%";
+          el.phase.innerHTML = "&nbsp;";
+          el.phase.classList.add("invisible");
+          el.bar.style.width = Math.min(elapsed / cfg.ms, 1) * 100 + "%";
         } else {
           el.phase.textContent = "休憩 15秒";
-          el.bar0.style.width = "0%";
-          el.bar1.style.width = "0%";
+          el.phase.classList.remove("invisible");
+          el.bar.style.width = "0%";
         }
 
         el.start.disabled = state.running;
