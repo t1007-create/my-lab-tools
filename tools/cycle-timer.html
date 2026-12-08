@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>30秒/15秒 サイクル通知タイマー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <main class="max-w-md mx-auto px-4 py-6 flex flex-col gap-5">
+    <header class="flex items-center justify-between">
+      <a href="../index.html" class="text-sm text-slate-400 hover:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded">&larr; 一覧へ</a>
+      <p class="text-sm text-slate-400">
+        ループ <span id="loop-count" class="text-lg font-bold text-slate-100 tabular-nums">0</span> 回
+      </p>
+    </header>
+
+    <h1 class="text-xl font-bold">30秒/15秒 サイクル通知タイマー</h1>
+
+    <section
+      id="panel"
+      class="rounded-3xl border border-slate-800 bg-slate-900 p-6 text-center transition-colors duration-300"
+      aria-live="off"
+    >
+      <p id="mode-label" class="text-2xl font-bold tracking-wide text-emerald-400">メイン</p>
+      <p id="phase-label" class="mt-1 text-base text-slate-400">前半 10秒</p>
+      <p
+        id="time"
+        class="mt-4 text-[7rem] leading-none font-extrabold tabular-nums sm:text-[8rem]"
+        role="timer"
+      >30</p>
+      <p class="text-sm text-slate-500 mt-1">秒</p>
+
+      <div class="mt-6 flex h-3 w-full gap-1" aria-hidden="true">
+        <div class="h-full rounded-full bg-slate-800 overflow-hidden" style="flex: 10">
+          <div id="bar-0" class="h-full w-0 bg-emerald-500"></div>
+        </div>
+        <div class="h-full rounded-full bg-slate-800 overflow-hidden" style="flex: 20">
+          <div id="bar-1" class="h-full w-0 bg-emerald-500"></div>
+        </div>
+      </div>
+      <div class="mt-1 flex w-full text-xs text-slate-500" aria-hidden="true">
+        <span style="flex: 10" class="text-left">最初の10秒</span>
+        <span style="flex: 20" class="text-left pl-1">残り20秒</span>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-3 gap-3">
+      <button
+        id="btn-start"
+        class="h-16 rounded-2xl bg-emerald-500 text-lg font-bold text-slate-950 hover:bg-emerald-400 active:scale-95 active:bg-emerald-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+      >スタート</button>
+      <button
+        id="btn-pause"
+        disabled
+        class="h-16 rounded-2xl bg-amber-400 text-lg font-bold text-slate-950 hover:bg-amber-300 active:scale-95 active:bg-amber-500 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-600 disabled:active:scale-100"
+      >一時停止</button>
+      <button
+        id="btn-reset"
+        class="h-16 rounded-2xl border border-slate-700 bg-slate-800 text-lg font-bold text-slate-100 hover:bg-slate-700 active:scale-95 active:bg-slate-900 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+      >リセット</button>
+    </section>
+
+    <ul class="text-xs text-slate-500 leading-relaxed list-disc pl-5">
+      <li>メイン30秒（前半10秒 + 後半20秒）→ インターバル15秒を自動で繰り返します。</li>
+      <li>各区間の残り5秒で予告音、残り3・2・1秒でカウントダウン音、切り替わり時に長めの音が鳴ります。</li>
+      <li>音が鳴らない場合は、端末のマナーモードや音量を確認してください。</li>
+    </ul>
+  </main>
+
+  <script>
+    (function () {
+      var MODES = {
+        main: { label: "メイン", ms: 30000, text: "text-emerald-400", bar: "bg-emerald-500", border: "border-emerald-500/60" },
+        interval: { label: "インターバル", ms: 15000, text: "text-sky-400", bar: "bg-sky-500", border: "border-sky-500/60" }
+      };
+      var FIRST_PHASE_MS = 10000;
+
+      var $ = function (id) { return document.getElementById(id); };
+      var el = {
+        panel: $("panel"), mode: $("mode-label"), phase: $("phase-label"), time: $("time"),
+        loop: $("loop-count"), bar0: $("bar-0"), bar1: $("bar-1"),
+        start: $("btn-start"), pause: $("btn-pause"), reset: $("btn-reset")
+      };
+
+      var state = { mode: "main", remaining: MODES.main.ms, running: false, loops: 0 };
+      var endAt = 0;
+      var timerId = null;
+      var lastSec = null;
+      var audioCtx = null;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      }
+
+      function beep(freq, duration, gain) {
+        if (!audioCtx) return;
+        var t = audioCtx.currentTime;
+        var osc = audioCtx.createOscillator();
+        var amp = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        amp.gain.setValueAtTime(0.0001, t);
+        amp.gain.exponentialRampToValueAtTime(gain, t + 0.01);
+        amp.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+        osc.connect(amp).connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + duration + 0.02);
+      }
+
+      function notifyForSecond(sec) {
+        if (sec === 5) beep(660, 0.12, 0.25);
+        else if (sec >= 1 && sec <= 3) beep(880, 0.15, 0.4);
+      }
+
+      function notifyTransition() {
+        beep(1320, 0.6, 0.45);
+        if (navigator.vibrate) navigator.vibrate(200);
+      }
+
+      function render() {
+        var cfg = MODES[state.mode];
+        var sec = Math.ceil(state.remaining / 1000);
+        var elapsed = cfg.ms - state.remaining;
+
+        el.time.textContent = sec;
+        el.mode.textContent = cfg.label;
+        el.loop.textContent = state.loops;
+
+        el.mode.className = "text-2xl font-bold tracking-wide " + cfg.text;
+        el.panel.className = "rounded-3xl border bg-slate-900 p-6 text-center transition-colors duration-300 " +
+          (state.running ? cfg.border : "border-slate-800");
+        el.bar0.className = "h-full w-0 " + cfg.bar;
+        el.bar1.className = "h-full w-0 " + cfg.bar;
+
+        if (state.mode === "main") {
+          el.phase.textContent = elapsed < FIRST_PHASE_MS ? "前半 10秒" : "後半 20秒";
+          el.bar0.style.width = Math.min(elapsed / FIRST_PHASE_MS, 1) * 100 + "%";
+          el.bar1.style.width = Math.max(0, Math.min((elapsed - FIRST_PHASE_MS) / (cfg.ms - FIRST_PHASE_MS), 1)) * 100 + "%";
+        } else {
+          el.phase.textContent = "休憩 15秒";
+          el.bar0.style.width = "0%";
+          el.bar1.style.width = "0%";
+        }
+
+        el.start.disabled = state.running;
+        el.start.className = el.start.className.replace(/ opacity-\d+/g, "") + (state.running ? " opacity-40" : "");
+        el.pause.disabled = !state.running;
+      }
+
+      function switchMode() {
+        if (state.mode === "main") {
+          state.mode = "interval";
+        } else {
+          state.mode = "main";
+          state.loops += 1;
+        }
+        state.remaining = MODES[state.mode].ms;
+        endAt = performance.now() + state.remaining;
+        lastSec = null;
+        notifyTransition();
+      }
+
+      function tick() {
+        state.remaining = Math.max(0, endAt - performance.now());
+        var sec = Math.ceil(state.remaining / 1000);
+        if (sec !== lastSec) {
+          lastSec = sec;
+          if (sec > 0) notifyForSecond(sec);
+        }
+        if (state.remaining <= 0) switchMode();
+        render();
+      }
+
+      function start() {
+        if (state.running) return;
+        ensureAudio();
+        state.running = true;
+        endAt = performance.now() + state.remaining;
+        lastSec = Math.ceil(state.remaining / 1000);
+        timerId = setInterval(tick, 100);
+        render();
+      }
+
+      function pause() {
+        if (!state.running) return;
+        state.remaining = Math.max(0, endAt - performance.now());
+        state.running = false;
+        clearInterval(timerId);
+        render();
+      }
+
+      function reset() {
+        clearInterval(timerId);
+        state = { mode: "main", remaining: MODES.main.ms, running: false, loops: 0 };
+        lastSec = null;
+        render();
+      }
+
+      el.start.addEventListener("click", start);
+      el.pause.addEventListener("click", pause);
+      el.reset.addEventListener("click", reset);
+      render();
+    })();
+  </script>
+</body>
+</html>
