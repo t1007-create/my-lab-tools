@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>音声提出物チェック名簿</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes flash-row {
+      0% { background-color: rgba(52, 211, 153, 0.55); }
+      100% { background-color: rgba(16, 185, 129, 0.12); }
+    }
+    .flash { animation: flash-row 1.4s ease-out; }
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      100% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+    }
+    .listening-dot { animation: pulse-ring 1.2s infinite; }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+    .tab-scroll { scrollbar-width: thin; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <main class="max-w-2xl mx-auto px-3 py-4 pb-24 flex flex-col gap-4">
+    <header class="flex items-center justify-between">
+      <a href="../index.html" class="text-sm text-slate-400 hover:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded">&larr; 一覧へ</a>
+      <p id="total-summary" class="text-sm text-slate-400 tabular-nums"></p>
+    </header>
+
+    <h1 class="text-xl font-bold">音声提出物チェック名簿</h1>
+
+    <!-- 音声チェック操作 -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900 p-4 flex flex-col gap-3">
+      <div class="grid grid-cols-[1fr_1fr_auto] gap-2">
+        <button id="btn-start" type="button" class="min-h-12 rounded-xl bg-emerald-600 px-3 text-base font-bold text-white hover:bg-emerald-500 active:bg-emerald-700 active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed">チェック開始</button>
+        <button id="btn-stop" type="button" class="min-h-12 rounded-xl bg-rose-600 px-3 text-base font-bold text-white hover:bg-rose-500 active:bg-rose-700 active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 disabled:opacity-40 disabled:cursor-not-allowed" disabled>チェック終了</button>
+        <button id="btn-mute" type="button" aria-pressed="false" class="min-h-12 min-w-12 rounded-xl border border-slate-700 bg-slate-800 px-3 text-sm font-semibold hover:bg-slate-700 active:bg-slate-600 active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">音 ON</button>
+      </div>
+      <div class="flex items-center gap-2 text-sm">
+        <span id="status-dot" class="inline-block h-3 w-3 shrink-0 rounded-full bg-slate-600"></span>
+        <span id="status-text" class="text-slate-400">停止中</span>
+      </div>
+      <p id="interim" class="min-h-6 truncate text-sm text-slate-500" aria-live="polite"></p>
+      <p id="unsupported" class="hidden rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-300">このブラウザは音声認識（Web Speech API）に対応していません。Chrome / Edge / Safari の最新版をお使いください。下の「テキストで試す」や手動タップは利用できます。</p>
+      <p class="text-xs text-slate-500">例：「2組3番」（表示中の学年）／「1年2組3番」／「1の2」「1の2の3」／「いちねんにくみさんばん」</p>
+    </section>
+
+    <!-- 学年タブ・組タブ・名簿 -->
+    <section class="flex flex-col gap-2">
+      <div id="grade-tabs" role="tablist" aria-label="学年" class="tab-scroll flex gap-2 overflow-x-auto pb-1"></div>
+      <div id="class-tabs" role="tablist" aria-label="組" class="tab-scroll flex gap-2 overflow-x-auto pb-1"></div>
+
+      <div id="roster-panel" class="rounded-2xl border border-slate-800 bg-slate-900 overflow-hidden">
+        <div class="flex items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
+          <h2 id="roster-title" class="font-semibold"></h2>
+          <p id="roster-count" class="text-sm text-slate-400 tabular-nums"></p>
+        </div>
+        <div class="grid grid-cols-[3.5rem_1fr_6rem] gap-2 border-b border-slate-800 bg-slate-900/60 px-3 py-2 text-xs font-medium text-slate-500">
+          <span class="text-center">番号</span><span>氏名（任意）</span><span class="text-center">提出状況</span>
+        </div>
+        <div id="roster-rows" class="divide-y divide-slate-800/70"></div>
+        <div id="roster-empty" class="hidden px-4 py-10 text-center text-sm text-slate-500">名簿がありません。下の「名簿の作成・取り込み」から作成してください。</div>
+        <div id="roster-actions" class="flex gap-2 border-t border-slate-800 px-3 py-3">
+          <button id="btn-add-row" type="button" class="min-h-11 flex-1 rounded-xl border border-slate-700 bg-slate-800 px-3 text-sm font-semibold hover:bg-slate-700 active:bg-slate-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">＋ 番号を追加</button>
+          <button id="btn-del-row" type="button" class="min-h-11 flex-1 rounded-xl border border-slate-700 bg-slate-800 px-3 text-sm font-semibold hover:bg-slate-700 active:bg-slate-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">－ 最後の番号を削除</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- コピー -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900 p-4 flex flex-col gap-3">
+      <h2 class="font-semibold">Excel・スプレッドシート用コピー</h2>
+      <div class="grid grid-cols-[1fr_auto] gap-2">
+        <select id="copy-scope" class="min-h-11 rounded-xl border border-slate-700 bg-slate-800 px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+          <option value="all">全学年</option>
+          <option value="grade">表示中の学年</option>
+          <option value="class">表示中の組</option>
+        </select>
+        <label class="flex min-h-11 items-center gap-2 px-1 text-sm text-slate-300">
+          <input id="copy-header" type="checkbox" checked class="h-5 w-5 accent-emerald-500" />見出し行
+        </label>
+      </div>
+      <button id="btn-copy" type="button" class="min-h-12 rounded-xl bg-sky-600 px-3 text-base font-bold text-white hover:bg-sky-500 active:bg-sky-700 active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300">結果をコピー</button>
+      <p id="copy-msg" class="min-h-5 text-sm text-emerald-400" aria-live="polite"></p>
+    </section>
+
+    <!-- ログ -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900 p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold">認識ログ</h2>
+        <button id="btn-clear-log" type="button" class="min-h-9 rounded-lg px-3 text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">ログを消去</button>
+      </div>
+      <form id="text-form" class="grid grid-cols-[1fr_auto] gap-2">
+        <input id="text-input" type="text" autocomplete="off" placeholder="テキストで試す（例：1年2組3番）" class="min-h-11 rounded-xl border border-slate-700 bg-slate-800 px-3 text-sm placeholder:text-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" />
+        <button type="submit" class="min-h-11 rounded-xl border border-slate-700 bg-slate-800 px-4 text-sm font-semibold hover:bg-slate-700 active:bg-slate-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">送信</button>
+      </form>
+      <ul id="log-list" class="flex flex-col gap-2"></ul>
+      <p id="log-empty" class="py-4 text-center text-sm text-slate-500">まだログはありません</p>
+    </section>
+
+    <!-- 名簿の作成・取り込み -->
+    <details id="setup" class="rounded-2xl border border-slate-800 bg-slate-900">
+      <summary class="flex min-h-12 cursor-pointer items-center justify-between px-4 py-3 font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded-2xl">
+        <span>名簿の作成・取り込み</span><span class="text-slate-500 text-sm">開閉</span>
+      </summary>
+      <div class="flex flex-col gap-5 border-t border-slate-800 p-4">
+        <div class="flex flex-col gap-3">
+          <h3 class="text-sm font-semibold text-emerald-400">① 自動作成</h3>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <label class="flex flex-col gap-1 text-xs text-slate-400">開始学年
+              <input id="gen-start" type="number" inputmode="numeric" min="1" max="12" value="1" class="min-h-11 rounded-xl border border-slate-700 bg-slate-800 px-3 text-base text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" />
+            </label>
+            <label class="flex flex-col gap-1 text-xs text-slate-400">学年数
+              <input id="gen-grades" type="number" inputmode="numeric" min="1" max="12" value="3" class="min-h-11 rounded-xl border border-slate-700 bg-slate-800 px-3 text-base text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" />
+            </label>
+            <label class="flex flex-col gap-1 text-xs text-slate-400">組数
+              <input id="gen-classes" type="number" inputmode="numeric" min="1" max="30" value="4" class="min-h-11 rounded-xl border border-slate-700 bg-slate-800 px-3 text-base text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" />
+            </label>
+            <label class="flex flex-col gap-1 text-xs text-slate-400">1クラスの人数
+              <input id="gen-students" type="number" inputmode="numeric" min="1" max="100" value="40" class="min-h-11 rounded-xl border border-slate-700 bg-slate-800 px-3 text-base text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400" />
+            </label>
+          </div>
+          <button id="btn-generate" type="button" class="min-h-12 rounded-xl bg-emerald-600 px-3 font-bold text-white hover:bg-emerald-500 active:bg-emerald-700 active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">名簿を自動作成（現在の名簿を置き換え）</button>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <h3 class="text-sm font-semibold text-emerald-400">② データ貼り付け</h3>
+          <p class="text-xs text-slate-500">Excel／スプレッドシートからコピーした表を貼り付けます。列の順は「学年・組・番号・氏名（・提出状況）」。「組・番号・氏名」なら表示中の学年、「番号・氏名」なら表示中の組に取り込みます。見出し行は自動で無視されます。</p>
+          <textarea id="paste-area" rows="6" placeholder="1&#9;2&#9;3&#9;山田 太郎" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 font-mono text-sm placeholder:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"></textarea>
+          <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-300">
+            <label class="flex min-h-9 items-center gap-2"><input type="radio" name="paste-mode" value="merge" checked class="h-4 w-4 accent-emerald-500" />既存に追加・更新</label>
+            <label class="flex min-h-9 items-center gap-2"><input type="radio" name="paste-mode" value="replace" class="h-4 w-4 accent-emerald-500" />名簿を置き換え</label>
+          </div>
+          <button id="btn-import" type="button" class="min-h-12 rounded-xl bg-emerald-600 px-3 font-bold text-white hover:bg-emerald-500 active:bg-emerald-700 active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">貼り付けデータを取り込む</button>
+          <p id="import-msg" class="min-h-5 text-sm text-slate-300" aria-live="polite"></p>
+        </div>
+
+        <div class="flex flex-col gap-3 border-t border-slate-800 pt-4">
+          <h3 class="text-sm font-semibold text-rose-400">リセット</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-reset-status" type="button" class="min-h-12 rounded-xl border border-amber-600/60 bg-amber-600/10 px-3 text-sm font-semibold text-amber-300 hover:bg-amber-600/20 active:bg-amber-600/30 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">提出状況だけ未提出に戻す</button>
+            <button id="btn-reset-all" type="button" class="min-h-12 rounded-xl border border-rose-600/60 bg-rose-600/10 px-3 text-sm font-semibold text-rose-300 hover:bg-rose-600/20 active:bg-rose-600/30 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">すべて削除（名簿・ログ）</button>
+          </div>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const STORAGE_KEY = 'voice-submission-check:v1';
+    const MAX_LOG = 100;
+
+    // ---------- 状態 ----------
+    // roster[学年][組] = [{ n, name, done }]
+    let state = { roster: {}, selG: null, selC: null, muted: false, log: [], scope: 'all', header: true };
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (s && typeof s === 'object') state = Object.assign(state, s);
+      } catch (e) { /* 破損データは無視 */ }
+    }
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* 容量超過等は無視 */ }
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const numSort = (a, b) => Number(a) - Number(b);
+    const gradeKeys = () => Object.keys(state.roster).sort(numSort);
+    const classKeys = (g) => Object.keys(state.roster[g] || {}).sort(numSort);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const getStudent = (g, c, n) => ((state.roster[g] || {})[c] || []).find((s) => s.n === n);
+    const countOf = (list) => ({ done: list.filter((s) => s.done).length, total: list.length });
+
+    function normalizeSelection() {
+      const gs = gradeKeys();
+      if (!gs.length) { state.selG = null; state.selC = null; return; }
+      if (!gs.includes(String(state.selG))) state.selG = gs[0];
+      const cs = classKeys(state.selG);
+      if (!cs.includes(String(state.selC))) state.selC = cs[0] || null;
+      state.selG = String(state.selG);
+      state.selC = state.selC == null ? null : String(state.selC);
+    }
+
+    // ---------- 描画 ----------
+    function tabClass(active) {
+      return 'shrink-0 min-h-11 rounded-xl px-4 text-sm font-semibold transition active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ' +
+        (active ? 'bg-emerald-600 text-white' : 'border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800');
+    }
+
+    function renderTabs() {
+      const gt = $('grade-tabs');
+      const ct = $('class-tabs');
+      gt.innerHTML = '';
+      ct.innerHTML = '';
+      gradeKeys().forEach((g) => {
+        const all = [].concat(...Object.values(state.roster[g]));
+        const { done, total } = countOf(all);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', String(g === state.selG));
+        b.className = tabClass(g === state.selG);
+        b.dataset.grade = g;
+        b.innerHTML = `${esc(g)}年 <span class="ml-1 text-xs font-normal opacity-80 tabular-nums">${done}/${total}</span>`;
+        gt.appendChild(b);
+      });
+      if (state.selG != null) {
+        classKeys(state.selG).forEach((c) => {
+          const { done, total } = countOf(state.roster[state.selG][c]);
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.setAttribute('role', 'tab');
+          b.setAttribute('aria-selected', String(c === state.selC));
+          b.className = tabClass(c === state.selC);
+          b.dataset.cls = c;
+          b.innerHTML = `${esc(c)}組 <span class="ml-1 text-xs font-normal opacity-80 tabular-nums">${done}/${total}</span>`;
+          ct.appendChild(b);
+        });
+      }
+      const active = gt.querySelector('[aria-selected="true"]');
+      if (active) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+      const activeC = ct.querySelector('[aria-selected="true"]');
+      if (activeC) activeC.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }
+
+    function rowHtml(s) {
+      const done = s.done;
+      return `<div class="row grid grid-cols-[3.5rem_1fr_6rem] items-center gap-2 px-3 py-1.5 ${done ? 'bg-emerald-500/10' : ''}" data-n="${s.n}">
+        <span class="text-center text-base font-semibold tabular-nums text-slate-300">${s.n}</span>
+        <input type="text" value="${esc(s.name)}" data-name="${s.n}" placeholder="氏名" aria-label="${s.n}番の氏名" class="min-h-11 w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-sm placeholder:text-slate-600 hover:border-slate-700 focus:border-slate-600 focus:bg-slate-800 focus:outline-none" />
+        <button type="button" data-toggle="${s.n}" aria-pressed="${done}" class="min-h-11 rounded-lg text-base font-bold transition active:scale-[0.96] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${done ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'bg-slate-800 text-slate-400 hover:bg-slate-700 text-sm'}">${done ? '〇' : '未提出'}</button>
+      </div>`;
+    }
+
+    function renderRoster() {
+      const rows = $('roster-rows');
+      const has = state.selG != null && state.selC != null;
+      $('roster-empty').classList.toggle('hidden', has);
+      $('roster-actions').classList.toggle('hidden', !has);
+      $('roster-title').textContent = has ? `${state.selG}年 ${state.selC}組` : '名簿';
+      if (!has) { rows.innerHTML = ''; $('roster-count').textContent = ''; return; }
+      const list = state.roster[state.selG][state.selC];
+      const { done, total } = countOf(list);
+      $('roster-count').textContent = `提出 ${done} / ${total}（未提出 ${total - done}）`;
+      rows.innerHTML = list.map(rowHtml).join('');
+    }
+
+    function renderSummary() {
+      const all = [];
+      gradeKeys().forEach((g) => classKeys(g).forEach((c) => all.push(...state.roster[g][c])));
+      const { done, total } = countOf(all);
+      $('total-summary').textContent = total ? `全体 ${done} / ${total}` : '';
+    }
+
+    function renderLog() {
+      const ul = $('log-list');
+      $('log-empty').classList.toggle('hidden', state.log.length > 0);
+      ul.innerHTML = state.log.map((e) => {
+        const time = new Date(e.t).toLocaleTimeString('ja-JP', { hour12: false });
+        let tone = 'border-slate-800 bg-slate-950/60';
+        let textCls = 'text-slate-100';
+        if (e.kind === 'warn') { tone = 'border-amber-700/40 bg-amber-500/5'; textCls = 'text-amber-300'; }
+        if (e.kind === 'info') { textCls = 'text-slate-400'; }
+        if (e.undone) { textCls = 'text-slate-500 line-through'; }
+        const btn = e.kind === 'check'
+          ? (e.undone
+            ? '<span class="shrink-0 px-2 text-xs text-slate-500">取り消し済</span>'
+            : `<button type="button" data-undo="${e.id}" class="min-h-11 shrink-0 rounded-lg border border-rose-600/60 bg-rose-600/10 px-3 text-sm font-semibold text-rose-300 hover:bg-rose-600/20 active:bg-rose-600/30 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">取り消し</button>`)
+          : '';
+        return `<li class="flex items-center gap-2 rounded-xl border ${tone} px-3 py-1.5">
+          <span class="shrink-0 text-xs tabular-nums text-slate-500">${time}</span>
+          <span class="min-w-0 flex-1 break-words text-sm ${textCls}">${esc(e.text)}</span>${btn}
+        </li>`;
+      }).join('');
+    }
+
+    function renderAll() {
+      normalizeSelection();
+      renderTabs();
+      renderRoster();
+      renderSummary();
+      renderLog();
+      $('btn-mute').textContent = state.muted ? '音 OFF' : '音 ON';
+      $('btn-mute').setAttribute('aria-pressed', String(state.muted));
+      $('btn-mute').classList.toggle('text-slate-500', state.muted);
+      $('copy-scope').value = state.scope;
+      $('copy-header').checked = state.header;
+    }
+
+    // ---------- ログ ----------
+    function addLog(kind, text, extra) {
+      const entry = Object.assign({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), t: Date.now(), kind, text, undone: false }, extra || {});
+      state.log.unshift(entry);
+      if (state.log.length > MAX_LOG) state.log.length = MAX_LOG;
+      return entry;
+    }
+
+    // ---------- 効果音 ----------
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function tone(freq, start, dur, type, vol) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + start);
+      gain.gain.setValueAtTime(0.0001, audioCtx.currentTime + start);
+      gain.gain.exponentialRampToValueAtTime(vol, audioCtx.currentTime + start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + start + dur);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + start);
+      osc.stop(audioCtx.currentTime + start + dur + 0.05);
+    }
+    function playPicon() {
+      if (state.muted) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      tone(880, 0, 0.14, 'sine', 0.3);
+      tone(1318.5, 0.11, 0.3, 'sine', 0.3);
+    }
+    function playError() {
+      if (state.muted) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      tone(220, 0, 0.22, 'square', 0.12);
+    }
+
+    // ---------- 数字解釈 ----------
+    const KANJI_DIGIT = { '〇': 0, '零': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+    const KANA_NUM = [
+      ['じゅう', '十'], ['じゅー', '十'], ['ひゃく', '百'], ['きゅう', '九'], ['きゅー', '九'],
+      ['ろく', '六'], ['なな', '七'], ['しち', '七'], ['はち', '八'], ['さん', '三'], ['よん', '四'],
+      ['いち', '一'], ['にい', '二'], ['にぃ', '二'], ['れい', '〇'], ['ぜろ', '〇'],
+      ['に', '二'], ['ご', '五'], ['し', '四'], ['よ', '四'], ['く', '九'],
+    ];
+
+    function kanjiRunToNumber(run) {
+      if (!/[十百]/.test(run)) return [...run].map((ch) => KANJI_DIGIT[ch]).join('');
+      let total = 0;
+      let cur = null;
+      for (const ch of run) {
+        if (ch === '十') { total += (cur == null ? 1 : cur) * 10; cur = null; }
+        else if (ch === '百') { total += (cur == null ? 1 : cur) * 100; cur = null; }
+        else cur = KANJI_DIGIT[ch];
+      }
+      return String(total + (cur == null ? 0 : cur));
+    }
+
+    function normalizeSpeech(text) {
+      let s = String(text).normalize('NFKC');
+      s = s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+      s = s.replace(/[\s、。，,.．・「」『』!！?？]/g, '');
+      s = s.replace(/[くぐ]み/g, '組').replace(/ねん/g, '年').replace(/ばん/g, '番');
+      KANA_NUM.forEach(([k, v]) => { s = s.split(k).join(v); });
+      s = s.replace(/[〇零一二三四五六七八九十百]+/g, (run) => kanjiRunToNumber(run));
+      s = s.replace(/[ー‐‑–—−－]/g, '-');
+      return s;
+    }
+
+    // 戻り値: [{ g, c, n }]（g が null の場合は表示中の学年）
+    function parseUtterance(text) {
+      let s = normalizeSpeech(text);
+      const out = [];
+      s = s.replace(/(?:(\d+)年)?(\d+)組の?(\d+)番?/g, (_, g, c, n) => {
+        out.push({ g: g == null ? null : String(Number(g)), c: String(Number(c)), n: Number(n) });
+        return ' ';
+      });
+      s.replace(/(\d+)[の-](\d+)(?:[の-](\d+))?/g, (_, a, b, c) => {
+        if (c != null) out.push({ g: String(Number(a)), c: String(Number(b)), n: Number(c) });
+        else out.push({ g: null, c: String(Number(a)), n: Number(b) });
+        return ' ';
+      });
+      return out;
+    }
+
+    // ---------- チェック処理 ----------
+    function labelOf(g, c, n) { return `${g}年${c}組${n}番`; }
+
+    function flashRow(n) {
+      const el = $('roster-rows').querySelector(`.row[data-n="${n}"]`);
+      if (!el) return;
+      el.classList.remove('flash');
+      void el.offsetWidth;
+      el.classList.add('flash');
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+
+    function handleUtterance(text, source) {
+      const entries = parseUtterance(text);
+      if (!entries.length) {
+        if (source === 'manual') addLog('warn', `「${text}」は解釈できませんでした`);
+        else addLog('info', `聞き取り: ${text}（対象なし）`);
+        save(); renderLog();
+        return;
+      }
+      let hit = false;
+      let errored = false;
+      entries.forEach((e) => {
+        const g = e.g == null ? state.selG : e.g;
+        if (g == null) { addLog('warn', '名簿がありません'); errored = true; return; }
+        const label = labelOf(g, e.c, e.n);
+        const st = getStudent(g, e.c, e.n);
+        if (!st) { addLog('warn', `${label} は名簿にありません（聞き取り: ${text}）`); errored = true; return; }
+        state.selG = g;
+        state.selC = e.c;
+        if (st.done) { addLog('info', `${label} はすでに〇です`); hit = true; return; }
+        st.done = true;
+        addLog('check', `${label} に〇をつけました`, { g, c: e.c, n: e.n });
+        hit = true;
+        playPicon();
+      });
+      if (errored && !hit) playError();
+      save();
+      renderAll();
+      const last = entries[entries.length - 1];
+      flashRow(last.n);
+    }
+
+    function undoLog(id) {
+      const e = state.log.find((x) => x.id === id);
+      if (!e || e.undone || e.kind !== 'check') return;
+      const st = getStudent(e.g, e.c, e.n);
+      if (st) st.done = false;
+      e.undone = true;
+      addLog('info', `${labelOf(e.g, e.c, e.n)} を未提出に戻しました`);
+      state.selG = e.g;
+      state.selC = e.c;
+      save();
+      renderAll();
+      flashRow(e.n);
+    }
+
+    // ---------- 連続音声認識 ----------
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let running = false;
+    let restartTimer = null;
+    let lastStart = 0;
+
+    function setStatus(mode, text) {
+      const dot = $('status-dot');
+      dot.className = 'inline-block h-3 w-3 shrink-0 rounded-full ' + (mode === 'on' ? 'bg-red-500 listening-dot' : mode === 'wait' ? 'bg-amber-400' : 'bg-slate-600');
+      $('status-text').textContent = text;
+      $('status-text').className = mode === 'on' ? 'text-red-300' : mode === 'wait' ? 'text-amber-300' : 'text-slate-400';
+    }
+
+    function createRecognition() {
+      const r = new SR();
+      r.lang = 'ja-JP';
+      r.continuous = true;
+      r.interimResults = true;
+      r.maxAlternatives = 3;
+      r.onstart = () => { if (running) setStatus('on', '聞き取り中…（「2組3番」「1年2組3番」と話してください）'); };
+      r.onresult = (ev) => {
+        let interim = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const res = ev.results[i];
+          if (res.isFinal) {
+            // 候補のうち、解釈できる最初のものを採用
+            let pick = res[0].transcript;
+            for (let k = 0; k < res.length; k++) {
+              if (parseUtterance(res[k].transcript).length) { pick = res[k].transcript; break; }
+            }
+            $('interim').textContent = '';
+            handleUtterance(pick, 'voice');
+          } else {
+            interim += res[0].transcript;
+          }
+        }
+        if (interim) $('interim').textContent = '認識中: ' + interim;
+      };
+      r.onerror = (ev) => {
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+          addLog('warn', 'マイクの使用が許可されていません。ブラウザの設定を確認してください。');
+          save(); renderLog();
+          stopCheck('マイクが許可されていないため停止しました');
+        } else if (ev.error === 'audio-capture') {
+          addLog('warn', 'マイクが見つかりません。');
+          save(); renderLog();
+          stopCheck('マイクが見つからないため停止しました');
+        }
+        // no-speech / aborted / network などは onend で自動再開
+      };
+      r.onend = () => {
+        if (!running) return;
+        setStatus('wait', '再接続中…');
+        const wait = Math.max(250, 1000 - (Date.now() - lastStart));
+        clearTimeout(restartTimer);
+        restartTimer = setTimeout(startRecognition, wait);
+      };
+      return r;
+    }
+
+    function startRecognition() {
+      if (!running) return;
+      try {
+        recognition = createRecognition();
+        lastStart = Date.now();
+        recognition.start();
+      } catch (e) {
+        clearTimeout(restartTimer);
+        restartTimer = setTimeout(startRecognition, 1000);
+      }
+    }
+
+    function startCheck() {
+      if (!SR || running) return;
+      ensureAudio();
+      running = true;
+      $('btn-start').disabled = true;
+      $('btn-stop').disabled = false;
+      setStatus('wait', '開始中…');
+      startRecognition();
+    }
+
+    function stopCheck(message) {
+      running = false;
+      clearTimeout(restartTimer);
+      if (recognition) {
+        recognition.onend = null;
+        try { recognition.stop(); } catch (e) { /* 既に停止 */ }
+        recognition = null;
+      }
+      $('btn-start').disabled = !SR;
+      $('btn-stop').disabled = true;
+      $('interim').textContent = '';
+      setStatus('off', message || '停止中');
+    }
+
+    // ---------- 名簿の生成・取り込み ----------
+    const clamp = (v, lo, hi, def) => {
+      const n = parseInt(v, 10);
+      return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def;
+    };
+
+    function hasRoster() { return gradeKeys().length > 0; }
+
+    function generate() {
+      const start = clamp($('gen-start').value, 1, 12, 1);
+      const grades = clamp($('gen-grades').value, 1, 12, 3);
+      const classes = clamp($('gen-classes').value, 1, 30, 4);
+      const students = clamp($('gen-students').value, 1, 100, 40);
+      if (hasRoster() && !confirm('現在の名簿と提出状況をすべて置き換えます。よろしいですか？')) return;
+      const roster = {};
+      for (let g = start; g < start + grades; g++) {
+        roster[g] = {};
+        for (let c = 1; c <= classes; c++) {
+          roster[g][c] = Array.from({ length: students }, (_, i) => ({ n: i + 1, name: '', done: false }));
+        }
+      }
+      state.roster = roster;
+      state.selG = String(start);
+      state.selC = '1';
+      state.log = [];
+      save();
+      renderAll();
+      $('setup').open = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toNumCell(cell) {
+      let s = String(cell).normalize('NFKC').trim().replace(/[\s]/g, '');
+      s = s.replace(/[〇零一二三四五六七八九十百]+/g, (run) => kanjiRunToNumber(run));
+      s = s.replace(/(年生?|組|番|号)$/, '');
+      return /^\d+$/.test(s) ? String(Number(s)) : null;
+    }
+    const DONE_RE = /^(〇|○|◯|⚪|✓|✔|済|提出|提出済|済み|yes|true)$/i;
+    const PENDING_RE = /^(未提出|未|×|✕|✗|-|ー|no|false)$/i;
+
+    function parseRows(text) {
+      const rows = [];
+      text.split(/\r?\n/).forEach((line) => {
+        if (!line.trim()) return;
+        let cells;
+        if (line.includes('\t')) cells = line.split('\t');
+        else if (line.includes(',')) cells = line.split(',');
+        else cells = line.trim().split(/[\s　]+/);
+        cells = cells.map((c) => c.trim().replace(/^"|"$/g, ''));
+        const nums = [];
+        let i = 0;
+        while (i < cells.length && nums.length < 3) {
+          const v = toNumCell(cells[i]);
+          if (v == null) break;
+          nums.push(v);
+          i++;
+        }
+        if (!nums.length) return;
+        let rest = cells.slice(i).filter((c) => c !== '');
+        let done = false;
+        if (rest.length) {
+          const last = rest[rest.length - 1].normalize('NFKC');
+          if (DONE_RE.test(last)) { done = true; rest.pop(); }
+          else if (PENDING_RE.test(last)) { rest.pop(); }
+        }
+        const name = rest.join(' ').trim();
+        let g, c, n;
+        if (nums.length >= 3) [g, c, n] = nums;
+        else if (nums.length === 2) { g = state.selG != null ? state.selG : '1'; [c, n] = nums; }
+        else { g = state.selG != null ? state.selG : '1'; c = state.selC != null ? state.selC : '1'; n = nums[0]; }
+        if (Number(n) < 1) return;
+        rows.push({ g: String(Number(g)), c: String(Number(c)), n: Number(n), name, done });
+      });
+      return rows;
+    }
+
+    function importPaste() {
+      const msg = $('import-msg');
+      const rows = parseRows($('paste-area').value);
+      if (!rows.length) {
+        msg.className = 'min-h-5 text-sm text-amber-300';
+        msg.textContent = '取り込める行が見つかりませんでした。列の順（学年・組・番号・氏名）を確認してください。';
+        return;
+      }
+      const replace = document.querySelector('input[name="paste-mode"]:checked').value === 'replace';
+      if (replace && hasRoster() && !confirm('現在の名簿と提出状況をすべて置き換えます。よろしいですか？')) return;
+      const firstG = state.selG, firstC = state.selC;
+      if (replace) { state.roster = {}; state.log = []; }
+      rows.forEach((r) => {
+        if (!state.roster[r.g]) state.roster[r.g] = {};
+        if (!state.roster[r.g][r.c]) state.roster[r.g][r.c] = [];
+        const list = state.roster[r.g][r.c];
+        let st = list.find((s) => s.n === r.n);
+        if (!st) { st = { n: r.n, name: '', done: false }; list.push(st); list.sort((a, b) => a.n - b.n); }
+        if (r.name) st.name = r.name;
+        if (r.done) st.done = true;
+      });
+      if (replace || state.selG == null) { state.selG = rows[0].g; state.selC = rows[0].c; }
+      else { state.selG = firstG; state.selC = firstC; }
+      save();
+      renderAll();
+      msg.className = 'min-h-5 text-sm text-emerald-400';
+      msg.textContent = `${rows.length}件を取り込みました。`;
+      $('paste-area').value = '';
+    }
+
+    // ---------- コピー ----------
+    function buildTsv() {
+      const scope = $('copy-scope').value;
+      const lines = [];
+      if ($('copy-header').checked) lines.push(['学年', '組', '番号', '氏名', '提出状況'].join('\t'));
+      gradeKeys().forEach((g) => {
+        if (scope !== 'all' && g !== state.selG) return;
+        classKeys(g).forEach((c) => {
+          if (scope === 'class' && c !== state.selC) return;
+          state.roster[g][c].forEach((s) => {
+            const name = s.name.replace(/[\t\r\n]+/g, ' ');
+            lines.push([g, c, s.n, name, s.done ? '〇' : '未提出'].join('\t'));
+          });
+        });
+      });
+      return lines.join('\n');
+    }
+
+    async function copyResult() {
+      const msg = $('copy-msg');
+      const text = buildTsv();
+      if (!text) { msg.className = 'min-h-5 text-sm text-amber-300'; msg.textContent = 'コピーするデータがありません。'; return; }
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+        ta.remove();
+      }
+      const rowsN = text.split('\n').length - ($('copy-header').checked ? 1 : 0);
+      msg.className = ok ? 'min-h-5 text-sm text-emerald-400' : 'min-h-5 text-sm text-rose-400';
+      msg.textContent = ok ? `${rowsN}行をコピーしました。Excel／スプレッドシートに貼り付けできます。` : 'コピーに失敗しました。ブラウザの権限を確認してください。';
+      setTimeout(() => { msg.textContent = ''; }, 4000);
+    }
+
+    // ---------- イベント ----------
+    function toggleStudent(n) {
+      const st = getStudent(state.selG, state.selC, n);
+      if (!st) return;
+      st.done = !st.done;
+      save();
+      renderTabs();
+      renderSummary();
+      renderRoster();
+    }
+
+    $('grade-tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-grade]');
+      if (!b) return;
+      state.selG = b.dataset.grade;
+      state.selC = null;
+      save(); renderAll();
+    });
+    $('class-tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cls]');
+      if (!b) return;
+      state.selC = b.dataset.cls;
+      save(); renderAll();
+    });
+    $('roster-rows').addEventListener('click', (e) => {
+      if (e.target.closest('input')) return;
+      const row = e.target.closest('.row');
+      if (!row) return;
+      toggleStudent(Number(row.dataset.n));
+    });
+    $('roster-rows').addEventListener('input', (e) => {
+      const inp = e.target.closest('input[data-name]');
+      if (!inp) return;
+      const st = getStudent(state.selG, state.selC, Number(inp.dataset.name));
+      if (st) { st.name = inp.value; save(); }
+    });
+    $('btn-add-row').addEventListener('click', () => {
+      const list = state.roster[state.selG][state.selC];
+      const next = list.length ? Math.max(...list.map((s) => s.n)) + 1 : 1;
+      list.push({ n: next, name: '', done: false });
+      save(); renderAll();
+      const last = $('roster-rows').lastElementChild;
+      if (last) last.scrollIntoView({ block: 'nearest' });
+    });
+    $('btn-del-row').addEventListener('click', () => {
+      const list = state.roster[state.selG][state.selC];
+      if (!list.length) return;
+      const last = list[list.length - 1];
+      if ((last.name || last.done) && !confirm(`${last.n}番を削除します。よろしいですか？`)) return;
+      list.pop();
+      save(); renderAll();
+    });
+
+    $('log-list').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-undo]');
+      if (b) undoLog(b.dataset.undo);
+    });
+    $('btn-clear-log').addEventListener('click', () => { state.log = []; save(); renderLog(); });
+    $('text-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = $('text-input').value.trim();
+      if (!v) return;
+      ensureAudio();
+      handleUtterance(v, 'manual');
+      $('text-input').value = '';
+    });
+
+    $('btn-start').addEventListener('click', startCheck);
+    $('btn-stop').addEventListener('click', () => stopCheck());
+    $('btn-mute').addEventListener('click', () => {
+      state.muted = !state.muted;
+      if (!state.muted) { ensureAudio(); playPicon(); }
+      save(); renderAll();
+    });
+
+    $('btn-generate').addEventListener('click', generate);
+    $('btn-import').addEventListener('click', importPaste);
+    $('btn-copy').addEventListener('click', copyResult);
+    $('copy-scope').addEventListener('change', (e) => { state.scope = e.target.value; save(); });
+    $('copy-header').addEventListener('change', (e) => { state.header = e.target.checked; save(); });
+
+    $('btn-reset-status').addEventListener('click', () => {
+      if (!confirm('すべての提出状況を「未提出」に戻します。名簿は残ります。よろしいですか？')) return;
+      gradeKeys().forEach((g) => classKeys(g).forEach((c) => state.roster[g][c].forEach((s) => { s.done = false; })));
+      state.log = [];
+      save(); renderAll();
+    });
+    $('btn-reset-all').addEventListener('click', () => {
+      if (!confirm('名簿・提出状況・ログをすべて削除します。元に戻せません。よろしいですか？')) return;
+      stopCheck();
+      state.roster = {};
+      state.selG = null;
+      state.selC = null;
+      state.log = [];
+      save(); renderAll();
+      $('setup').open = true;
+    });
+
+    // ---------- 初期化 ----------
+    load();
+    if (!SR) {
+      $('unsupported').classList.remove('hidden');
+      $('btn-start').disabled = true;
+    }
+    renderAll();
+    if (!hasRoster()) $('setup').open = true;
+
+    window.__vsc = { parseUtterance, normalizeSpeech, parseRows, buildTsv };
+  })();
+  </script>
+</body>
+</html>
