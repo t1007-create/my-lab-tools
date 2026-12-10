@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Excelドロップダウン設定VBAジェネレーター</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    .grid-wrap { scrollbar-color: #334155 #0f172a; }
+    .grid-wrap table { border-collapse: separate; border-spacing: 0; table-layout: fixed; user-select: none; -webkit-user-select: none; }
+    .grid-wrap th, .grid-wrap td {
+      border-right: 1px solid #1e293b; border-bottom: 1px solid #1e293b;
+      height: 34px; min-width: 92px; width: 92px; max-width: 92px; padding: 0;
+    }
+    .grid-wrap th.rh { min-width: 48px; width: 48px; max-width: 48px; }
+    .grid-wrap th {
+      position: sticky; top: 0; z-index: 2; background: #111827; color: #94a3b8;
+      font-weight: 500; font-size: 12px; cursor: pointer;
+    }
+    .grid-wrap th:hover { background: #1f2937; color: #e2e8f0; }
+    .grid-wrap th.rh { left: 0; z-index: 3; }
+    .grid-wrap tbody th { top: auto; z-index: 1; }
+    .grid-wrap thead th.rh { z-index: 4; }
+    .grid-wrap td { background: #0b1120; font-size: 13px; cursor: cell; position: relative; }
+    .grid-wrap td:hover { filter: brightness(1.35); }
+    .grid-wrap td.sel { box-shadow: inset 0 0 0 9999px rgba(250, 204, 21, 0.28), inset 0 0 0 1px #facc15; }
+    .grid-wrap td .txt { display: block; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 33px; }
+    .grid-wrap td .badge {
+      position: absolute; right: 2px; top: 2px; font-style: normal; font-size: 9px; line-height: 1;
+      padding: 2px 3px; border-radius: 4px; color: #0f172a; font-weight: 700;
+    }
+    .vba-box { tab-size: 4; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <main class="max-w-7xl mx-auto px-4 py-6 pb-28 lg:pb-6 flex flex-col gap-5">
+    <header class="flex items-center justify-between">
+      <a href="../index.html" class="text-sm text-slate-400 hover:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded">&larr; 一覧へ</a>
+      <span id="file-badge" class="hidden text-xs text-slate-400 truncate max-w-[60%]"></span>
+    </header>
+
+    <div>
+      <h1 class="text-xl sm:text-2xl font-bold">Excelドロップダウン設定VBAジェネレーター</h1>
+      <p class="mt-1 text-sm text-slate-400">Excelを読み込み、セルにドロップダウンリスト／日付入力規則を割り当てて、一括設定用のVBAマクロを生成します。ファイルはブラウザ内だけで処理され、外部へ送信されません。</p>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_400px] items-start">
+      <!-- 左: ファイル + プレビュー -->
+      <div class="flex flex-col gap-5 min-w-0">
+        <section
+          id="dropzone"
+          class="rounded-2xl border-2 border-dashed border-slate-700 bg-slate-900 p-5 text-center transition-colors"
+        >
+          <p class="text-sm text-slate-300">Excelファイル（.xls / .xlsx / .xlsm）をここにドロップ、または</p>
+          <label class="mt-3 inline-flex items-center justify-center min-h-[48px] px-6 rounded-xl bg-emerald-500 text-slate-950 font-bold cursor-pointer hover:bg-emerald-400 active:bg-emerald-600 focus-within:ring-2 focus-within:ring-emerald-300 transition-colors">
+            ファイルを選択
+            <input id="file-input" type="file" accept=".xls,.xlsx,.xlsm" class="sr-only" />
+          </label>
+        </section>
+
+        <section id="preview-section" class="hidden rounded-2xl border border-slate-800 bg-slate-900 p-3 sm:p-4 flex flex-col gap-3 min-w-0">
+          <div id="sheet-tabs" class="flex gap-1 overflow-x-auto pb-1" role="tablist"></div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="addr" class="text-sm text-slate-400">選択範囲</label>
+            <input
+              id="addr" type="text" placeholder="例: A1, B2:B10, C:C" autocomplete="off" spellcheck="false"
+              class="flex-1 min-w-[10rem] h-11 rounded-lg bg-slate-950 border border-slate-700 px-3 text-base font-mono focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            />
+            <button id="btn-range-mode" type="button" aria-pressed="false"
+              class="h-11 px-3 rounded-lg border border-slate-700 bg-slate-800 text-sm hover:bg-slate-700 active:bg-slate-600 transition-colors">範囲選択</button>
+            <button id="btn-add-mode" type="button" aria-pressed="false"
+              class="h-11 px-3 rounded-lg border border-slate-700 bg-slate-800 text-sm hover:bg-slate-700 active:bg-slate-600 transition-colors">追加選択</button>
+          </div>
+          <p class="text-xs text-slate-500">
+            PC: クリック／ドラッグで選択、Shift+クリックで範囲拡張、Ctrl(⌘)+クリックで追加。列・行見出しのクリックで列全体・行全体。
+            スマホ: 「範囲選択」を押して終点セルをタップ、「追加選択」をONにして複数箇所を選択。
+          </p>
+
+          <div id="grid-wrap" class="grid-wrap overflow-auto rounded-lg border border-slate-800 max-h-[60vh] bg-slate-950">
+            <table id="grid"></table>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 justify-between">
+            <div class="flex gap-2">
+              <button id="btn-more-rows" type="button" class="h-10 px-3 rounded-lg border border-slate-700 bg-slate-800 text-sm hover:bg-slate-700 active:bg-slate-600 transition-colors">+100行</button>
+              <button id="btn-more-cols" type="button" class="h-10 px-3 rounded-lg border border-slate-700 bg-slate-800 text-sm hover:bg-slate-700 active:bg-slate-600 transition-colors">+10列</button>
+            </div>
+            <p id="legend" class="text-xs text-slate-500"></p>
+          </div>
+        </section>
+      </div>
+
+      <!-- 右: サイドバー -->
+      <aside class="flex flex-col gap-5 min-w-0">
+        <section id="assign-panel" class="rounded-2xl border border-slate-800 bg-slate-900 p-4 flex flex-col gap-3">
+          <h2 class="font-bold">入力規則の割り当て</h2>
+          <div class="text-sm">
+            <span class="text-slate-400">選択中: </span>
+            <span id="sel-summary" class="font-mono text-amber-300">（なし）</span>
+          </div>
+          <div>
+            <label for="assign-type" class="block text-xs text-slate-400 mb-1">設定する内容</label>
+            <select id="assign-type" class="w-full h-11 rounded-lg bg-slate-950 border border-slate-700 px-3 text-base focus:outline-none focus:ring-2 focus:ring-emerald-400"></select>
+          </div>
+          <div id="date-opts" class="hidden grid grid-cols-2 gap-2">
+            <div>
+              <label for="date-min" class="block text-xs text-slate-400 mb-1">最小日（空欄=制限なし）</label>
+              <input id="date-min" type="date" class="w-full h-11 rounded-lg bg-slate-950 border border-slate-700 px-2 text-base focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+            </div>
+            <div>
+              <label for="date-max" class="block text-xs text-slate-400 mb-1">最大日（空欄=制限なし）</label>
+              <input id="date-max" type="date" class="w-full h-11 rounded-lg bg-slate-950 border border-slate-700 px-2 text-base focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-assign" type="button"
+              class="h-12 rounded-xl bg-emerald-500 text-slate-950 font-bold hover:bg-emerald-400 active:bg-emerald-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">割り当てる</button>
+            <button id="btn-unassign" type="button"
+              class="h-12 rounded-xl border border-slate-700 bg-slate-800 font-medium hover:bg-slate-700 active:bg-slate-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">設定を解除</button>
+          </div>
+          <p id="assign-msg" class="text-xs text-slate-500 min-h-[1rem]"></p>
+
+          <div class="border-t border-slate-800 pt-3">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-semibold">設定済み一覧</h3>
+              <button id="btn-clear-all" type="button" class="text-xs text-slate-400 hover:text-red-300 px-2 py-1 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400">すべて解除</button>
+            </div>
+            <ul id="assign-list" class="flex flex-col gap-2 max-h-64 overflow-y-auto"></ul>
+          </div>
+        </section>
+
+        <section class="rounded-2xl border border-slate-800 bg-slate-900 p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold">ドロップダウンの選択肢リスト</h2>
+            <button id="btn-add-list" type="button"
+              class="h-10 px-3 rounded-lg bg-sky-500 text-slate-950 text-sm font-bold hover:bg-sky-400 active:bg-sky-600 transition-colors">+ 新規リスト</button>
+          </div>
+          <p class="text-xs text-slate-500">1行に1項目。内容はこのブラウザに自動保存されます。項目にカンマ(,)は使えません。</p>
+          <div id="lists" class="flex flex-col gap-3"></div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- VBA -->
+    <section id="vba-section" class="rounded-2xl border border-slate-800 bg-slate-900 p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold">生成されたVBAコード</h2>
+        <button id="btn-copy" type="button"
+          class="h-12 px-6 rounded-xl bg-emerald-500 text-slate-950 font-bold hover:bg-emerald-400 active:bg-emerald-600 transition-colors">コードをコピー</button>
+      </div>
+      <label class="flex items-start gap-2 text-sm text-slate-300 cursor-pointer">
+        <input id="opt-chrw" type="checkbox" class="mt-1 h-4 w-4 accent-emerald-500" />
+        <span>日本語などを <code class="text-emerald-300">ChrW()</code> で出力する（貼り付け時に文字化けする場合に使用。コードは長くなります）</span>
+      </label>
+      <div id="warnings" class="hidden rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200"></div>
+      <textarea id="vba-out" readonly rows="14" spellcheck="false"
+        class="vba-box w-full rounded-lg bg-slate-950 border border-slate-800 p-3 font-mono text-xs sm:text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-400"></textarea>
+
+      <details class="rounded-lg border border-slate-800 bg-slate-950 p-3 text-sm text-slate-300" open>
+        <summary class="cursor-pointer font-semibold">Excelへの貼り付け手順</summary>
+        <ol class="mt-3 list-decimal list-inside space-y-1.5 text-slate-300">
+          <li>設定したいExcelファイル（このツールで読み込んだものと同じファイル）をExcelで開きます。ダウンロードしたファイルは「編集を有効にする」を押してください。</li>
+          <li><kbd class="px-1.5 py-0.5 rounded bg-slate-800">Alt</kbd> + <kbd class="px-1.5 py-0.5 rounded bg-slate-800">F11</kbd> でVBAエディタを開き、メニューの「挿入」→「標準モジュール」を選びます。</li>
+          <li>上の「コードをコピー」で取得したコードを貼り付けます。</li>
+          <li><code class="text-emerald-300">ApplyDropdownValidations</code> 内にカーソルを置いて <kbd class="px-1.5 py-0.5 rounded bg-slate-800">F5</kbd> で実行します（またはExcelの「表示」→「マクロ」から実行）。</li>
+          <li>実行後、VBAエディタを閉じて保存します。マクロが不要なら <b>.xlsx</b> で保存（「マクロなし」を選択）すれば入力規則だけが残ります。マクロも残す場合は <b>.xlsm</b> で保存してください。</li>
+        </ol>
+        <p class="mt-3 text-xs text-slate-500">
+          ※ 対象セルの既存の入力規則は上書きされます。実行前にファイルのバックアップを取ることをおすすめします。<br />
+          ※ 文字化けする場合は上の「ChrW()で出力する」をONにしてください。
+        </p>
+      </details>
+    </section>
+  </main>
+
+  <!-- モバイル用の固定バー -->
+  <div class="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-800 bg-slate-950/95 backdrop-blur px-4 py-3 flex items-center gap-3">
+    <div class="min-w-0 flex-1 text-sm">
+      <span class="text-slate-400">選択中:</span>
+      <span id="bar-sel" class="font-mono text-amber-300 truncate">（なし）</span>
+    </div>
+    <button id="btn-goto-assign" type="button" class="h-11 px-4 rounded-xl bg-emerald-500 text-slate-950 font-bold active:bg-emerald-600 transition-colors">割り当て</button>
+    <button id="btn-goto-vba" type="button" class="h-11 px-4 rounded-xl border border-slate-700 bg-slate-800 font-medium active:bg-slate-700 transition-colors">VBA</button>
+  </div>
+
+  <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-24 lg:bottom-6 z-50 hidden max-w-[90vw] rounded-xl bg-slate-800 border border-slate-700 px-4 py-2 text-sm shadow-lg"></div>
+
+  <script>
+    (() => {
+      const MAXR = 1048576;
+      const MAXC = 16384;
+      const LISTS_KEY = 'xlvba.lists.v1';
+      const ASSIGN_KEY = 'xlvba.assign.v1:';
+      const PALETTE = ['#10b981', '#38bdf8', '#f59e0b', '#f472b6', '#a78bfa', '#f87171', '#2dd4bf', '#a3e635'];
+      const DATE_COLOR = '#e879f9';
+      const $ = (s) => document.querySelector(s);
+
+      const state = {
+        fileName: '',
+        workbook: null,
+        sheetNames: [],
+        current: '',
+        views: {},
+        selRects: [],
+        anchor: null,
+        rangeMode: false,
+        addMode: false,
+        assignments: [],
+        lists: [],
+        nextId: 1,
+      };
+
+      /* ---------- ユーティリティ ---------- */
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const uid = () => 'i' + Date.now().toString(36) + (state.nextId++).toString(36) + Math.random().toString(36).slice(2, 6);
+
+      let toastTimer;
+      function toast(msg) {
+        const el = $('#toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      function numToCol(n) {
+        let s = '';
+        while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+        return s;
+      }
+      function colToNum(s) {
+        let n = 0;
+        for (const ch of s) n = n * 26 + (ch.charCodeAt(0) - 64);
+        return n;
+      }
+      const cellName = (r, c) => numToCol(c) + r;
+
+      function rectToAddr(rc) {
+        if (rc.r1 === 1 && rc.r2 === MAXR) {
+          return rc.c1 === rc.c2 ? `${numToCol(rc.c1)}:${numToCol(rc.c1)}` : `${numToCol(rc.c1)}:${numToCol(rc.c2)}`;
+        }
+        if (rc.c1 === 1 && rc.c2 === MAXC) {
+          return `${rc.r1}:${rc.r2}`;
+        }
+        const a = cellName(rc.r1, rc.c1);
+        return rc.r1 === rc.r2 && rc.c1 === rc.c2 ? a : `${a}:${cellName(rc.r2, rc.c2)}`;
+      }
+      const rectsToAddr = (rects) => rects.map(rectToAddr).join(',');
+
+      function parseAddress(text) {
+        const tokens = text.split(/[,\s;、，]+/).map((t) => t.replace(/\$/g, '').toUpperCase()).filter(Boolean);
+        if (!tokens.length) throw new Error('範囲が空です');
+        return tokens.map((t) => {
+          let m;
+          if ((m = /^([A-Z]{1,3})(\d{1,7})(?::([A-Z]{1,3})(\d{1,7}))?$/.exec(t))) {
+            const c1 = colToNum(m[1]), r1 = +m[2];
+            const c2 = m[3] ? colToNum(m[3]) : c1, r2 = m[4] ? +m[4] : r1;
+            return fixRect({ r1, c1, r2, c2 }, t);
+          }
+          if ((m = /^([A-Z]{1,3}):([A-Z]{1,3})$/.exec(t))) {
+            return fixRect({ r1: 1, r2: MAXR, c1: colToNum(m[1]), c2: colToNum(m[2]) }, t);
+          }
+          if ((m = /^(\d{1,7}):(\d{1,7})$/.exec(t))) {
+            return fixRect({ r1: +m[1], r2: +m[2], c1: 1, c2: MAXC }, t);
+          }
+          throw new Error(`「${t}」は解釈できません`);
+        });
+      }
+      function fixRect(rc, token) {
+        const out = {
+          r1: Math.min(rc.r1, rc.r2), r2: Math.max(rc.r1, rc.r2),
+          c1: Math.min(rc.c1, rc.c2), c2: Math.max(rc.c1, rc.c2),
+        };
+        if (out.r1 < 1 || out.c1 < 1 || out.r2 > MAXR || out.c2 > MAXC) throw new Error(`「${token}」はExcelの範囲外です`);
+        return out;
+      }
+
+      function subtractRect(a, b) {
+        if (b.r2 < a.r1 || b.r1 > a.r2 || b.c2 < a.c1 || b.c1 > a.c2) return [a];
+        const out = [];
+        if (a.r1 < b.r1) out.push({ r1: a.r1, r2: b.r1 - 1, c1: a.c1, c2: a.c2 });
+        if (a.r2 > b.r2) out.push({ r1: b.r2 + 1, r2: a.r2, c1: a.c1, c2: a.c2 });
+        const mr1 = Math.max(a.r1, b.r1), mr2 = Math.min(a.r2, b.r2);
+        if (a.c1 < b.c1) out.push({ r1: mr1, r2: mr2, c1: a.c1, c2: b.c1 - 1 });
+        if (a.c2 > b.c2) out.push({ r1: mr1, r2: mr2, c1: b.c2 + 1, c2: a.c2 });
+        return out;
+      }
+      function subtractRects(rects, cut) {
+        let cur = rects;
+        for (const b of cut) cur = cur.flatMap((a) => subtractRect(a, b));
+        return cur;
+      }
+
+      /* ---------- リスト (localStorage) ---------- */
+      function loadLists() {
+        try {
+          const raw = localStorage.getItem(LISTS_KEY);
+          if (raw === null) {
+            state.lists = [{ id: uid(), name: 'はい/いいえ', text: 'はい\nいいえ' }];
+            saveLists();
+            return;
+          }
+          const arr = JSON.parse(raw);
+          state.lists = Array.isArray(arr) ? arr.filter((l) => l && l.id) : [];
+        } catch (e) {
+          state.lists = [];
+        }
+      }
+      function saveLists() {
+        try { localStorage.setItem(LISTS_KEY, JSON.stringify(state.lists)); } catch (e) { /* 保存不可の環境 */ }
+      }
+      const listItems = (l) => l.text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      const listColor = (id) => {
+        const i = state.lists.findIndex((l) => l.id === id);
+        return PALETTE[(i < 0 ? 0 : i) % PALETTE.length];
+      };
+      const listById = (id) => state.lists.find((l) => l.id === id);
+
+      /* ---------- 割り当ての保存 ---------- */
+      function saveAssignments() {
+        if (!state.fileName) return;
+        try { localStorage.setItem(ASSIGN_KEY + state.fileName, JSON.stringify(state.assignments)); } catch (e) { /* noop */ }
+      }
+      function restoreAssignments() {
+        try {
+          const raw = localStorage.getItem(ASSIGN_KEY + state.fileName);
+          if (!raw) return false;
+          const arr = JSON.parse(raw);
+          if (!Array.isArray(arr)) return false;
+          state.assignments = arr.filter((a) => a && state.sheetNames.includes(a.sheet) && Array.isArray(a.rects) && a.rects.length);
+          return state.assignments.length > 0;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      /* ---------- ファイル読込 ---------- */
+      async function loadFile(file) {
+        if (!file) return;
+        if (typeof XLSX === 'undefined') {
+          toast('SheetJSの読み込みに失敗しました。ネットワークを確認してください');
+          return;
+        }
+        if (!/\.(xls|xlsx|xlsm)$/i.test(file.name)) {
+          toast('.xls / .xlsx / .xlsm のファイルを選択してください');
+          return;
+        }
+        try {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+          state.workbook = wb;
+          state.fileName = file.name;
+          state.sheetNames = wb.SheetNames.slice();
+          state.views = {};
+          state.selRects = [];
+          state.anchor = null;
+          state.assignments = [];
+          const restored = restoreAssignments();
+          state.current = state.sheetNames[0] || '';
+          $('#file-badge').textContent = file.name;
+          $('#file-badge').classList.remove('hidden');
+          $('#preview-section').classList.remove('hidden');
+          renderTabs();
+          renderGrid();
+          refreshAll();
+          toast(restored ? '前回の割り当てを復元しました' : `${state.sheetNames.length} シートを読み込みました`);
+        } catch (err) {
+          console.error(err);
+          toast('ファイルを読み込めませんでした（パスワード付き・破損ファイルの可能性）');
+        }
+      }
+
+      /* ---------- プレビュー ---------- */
+      function sheetInfo(name) {
+        const ws = state.workbook.Sheets[name];
+        let rows = 0, cols = 0;
+        if (ws && ws['!ref']) {
+          const rg = XLSX.utils.decode_range(ws['!ref']);
+          rows = rg.e.r + 1;
+          cols = rg.e.c + 1;
+        }
+        return { ws, usedRows: rows, usedCols: cols };
+      }
+      function viewOf(name) {
+        if (!state.views[name]) {
+          const { usedRows, usedCols } = sheetInfo(name);
+          state.views[name] = {
+            rows: Math.min(Math.max(usedRows + 20, 50), 300),
+            cols: Math.min(Math.max(usedCols + 3, 15), 80),
+          };
+        }
+        return state.views[name];
+      }
+
+      function renderTabs() {
+        $('#sheet-tabs').innerHTML = state.sheetNames.map((n) => {
+          const active = n === state.current;
+          const cnt = state.assignments.filter((a) => a.sheet === n).length;
+          return `<button type="button" role="tab" aria-selected="${active}" data-sheet="${esc(n)}"
+            class="shrink-0 h-10 px-4 rounded-lg text-sm whitespace-nowrap border transition-colors ${active
+              ? 'bg-emerald-500 text-slate-950 border-emerald-500 font-bold'
+              : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700 active:bg-slate-600'}">${esc(n)}${cnt ? ` <span class="ml-1 text-xs opacity-80">(${cnt})</span>` : ''}</button>`;
+        }).join('');
+      }
+
+      let cellMap = new Map();
+      function buildCellMap() {
+        cellMap = new Map();
+        const v = viewOf(state.current);
+        for (const a of state.assignments) {
+          if (a.sheet !== state.current) continue;
+          for (const rc of a.rects) {
+            const r2 = Math.min(rc.r2, v.rows), c2 = Math.min(rc.c2, v.cols);
+            for (let r = rc.r1; r <= r2; r++) for (let c = rc.c1; c <= c2; c++) cellMap.set(r * 100000 + c, a);
+          }
+        }
+      }
+
+      function cellText(ws, r, c) {
+        const cell = ws && ws[XLSX.utils.encode_cell({ r: r - 1, c: c - 1 })];
+        if (!cell) return '';
+        if (cell.w !== undefined) return String(cell.w);
+        if (cell.v === undefined || cell.v === null) return '';
+        if (cell.v instanceof Date) return cell.v.toLocaleDateString('ja-JP');
+        return String(cell.v);
+      }
+
+      function assignInfo(a) {
+        if (a.type === 'date') return { color: DATE_COLOR, badge: '日', label: '日付入力規則' };
+        const l = listById(a.listId);
+        return { color: listColor(a.listId), badge: '▼', label: l ? `リスト: ${l.name}` : 'リスト（削除済み）' };
+      }
+
+      function renderGrid() {
+        const tbl = $('#grid');
+        if (!state.workbook || !state.current) { tbl.innerHTML = ''; return; }
+        const { ws } = sheetInfo(state.current);
+        const v = viewOf(state.current);
+        buildCellMap();
+        const parts = ['<thead><tr><th class="rh" data-corner="1"></th>'];
+        for (let c = 1; c <= v.cols; c++) parts.push(`<th data-col="${c}">${numToCol(c)}</th>`);
+        parts.push('</tr></thead><tbody>');
+        for (let r = 1; r <= v.rows; r++) {
+          parts.push(`<tr><th class="rh" data-row="${r}">${r}</th>`);
+          for (let c = 1; c <= v.cols; c++) {
+            const a = cellMap.get(r * 100000 + c);
+            const txt = esc(cellText(ws, r, c));
+            if (a) {
+              const info = assignInfo(a);
+              parts.push(`<td data-r="${r}" data-c="${c}" style="background-color:${info.color}33" title="${esc(info.label)}"><span class="txt">${txt}</span><i class="badge" style="background:${info.color}">${info.badge}</i></td>`);
+            } else {
+              parts.push(`<td data-r="${r}" data-c="${c}"><span class="txt">${txt}</span></td>`);
+            }
+          }
+          parts.push('</tr>');
+        }
+        parts.push('</tbody>');
+        tbl.innerHTML = parts.join('');
+        markedCells = [];
+        paintSelection();
+      }
+
+      let markedCells = [];
+      function paintSelection() {
+        for (const el of markedCells) el.classList.remove('sel');
+        markedCells = [];
+        const tbl = $('#grid');
+        if (!tbl.rows.length) return;
+        const v = viewOf(state.current);
+        for (const rc of state.selRects) {
+          const r2 = Math.min(rc.r2, v.rows), c2 = Math.min(rc.c2, v.cols);
+          for (let r = rc.r1; r <= r2; r++) {
+            const row = tbl.rows[r];
+            if (!row) continue;
+            for (let c = rc.c1; c <= c2; c++) {
+              const el = row.cells[c];
+              if (el) { el.classList.add('sel'); markedCells.push(el); }
+            }
+          }
+        }
+      }
+
+      function updateSelectionUI(fromInput) {
+        const addr = rectsToAddr(state.selRects);
+        if (!fromInput) $('#addr').value = addr;
+        $('#sel-summary').textContent = addr || '（なし）';
+        $('#bar-sel').textContent = addr || '（なし）';
+        const ok = state.selRects.length > 0 && !!state.workbook;
+        $('#btn-assign').disabled = !ok;
+        $('#btn-unassign').disabled = !ok;
+        paintSelection();
+      }
+
+      /* ---------- セル選択 ---------- */
+      const rectFrom = (a, b) => ({
+        r1: Math.min(a.r, b.r), r2: Math.max(a.r, b.r),
+        c1: Math.min(a.c, b.c), c2: Math.max(a.c, b.c),
+      });
+      function toggleActive(b, on) {
+        b.classList.toggle('bg-amber-400', on);
+        b.classList.toggle('border-amber-400', on);
+        b.classList.toggle('text-slate-950', on);
+        b.classList.toggle('font-bold', on);
+        b.classList.toggle('bg-slate-800', !on);
+        b.classList.toggle('border-slate-700', !on);
+      }
+      function setRangeMode(on) {
+        state.rangeMode = on;
+        const b = $('#btn-range-mode');
+        b.setAttribute('aria-pressed', on);
+        toggleActive(b, on);
+      }
+      function setAddMode(on) {
+        state.addMode = on;
+        const b = $('#btn-add-mode');
+        b.setAttribute('aria-pressed', on);
+        toggleActive(b, on);
+      }
+
+      function cellFromTarget(t) {
+        const td = t && t.closest ? t.closest('td[data-r]') : null;
+        return td ? { r: +td.dataset.r, c: +td.dataset.c } : null;
+      }
+
+      function startSelect(cell, e) {
+        const additive = e.ctrlKey || e.metaKey || state.addMode;
+        if (e.shiftKey && state.anchor && state.selRects.length) {
+          state.selRects[state.selRects.length - 1] = rectFrom(state.anchor, cell);
+        } else if (state.rangeMode && state.anchor && state.selRects.length) {
+          state.selRects[state.selRects.length - 1] = rectFrom(state.anchor, cell);
+          setRangeMode(false);
+        } else {
+          state.anchor = cell;
+          const rc = rectFrom(cell, cell);
+          if (additive) state.selRects.push(rc); else state.selRects = [rc];
+        }
+        updateSelectionUI();
+      }
+
+      let dragging = false;
+      let lastPointerType = '';
+      const grid = $('#grid');
+      grid.addEventListener('pointerdown', (e) => {
+        lastPointerType = e.pointerType;
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        const th = e.target.closest('th');
+        if (th) { headerSelect(th, e); return; }
+        const cell = cellFromTarget(e.target);
+        if (!cell) return;
+        e.preventDefault();
+        dragging = true;
+        startSelect(cell, e);
+      });
+      grid.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const cell = cellFromTarget(document.elementFromPoint(e.clientX, e.clientY));
+        if (!cell || !state.anchor || !state.selRects.length) return;
+        const next = rectFrom(state.anchor, cell);
+        const cur = state.selRects[state.selRects.length - 1];
+        if (cur.r1 === next.r1 && cur.r2 === next.r2 && cur.c1 === next.c1 && cur.c2 === next.c2) return;
+        state.selRects[state.selRects.length - 1] = next;
+        updateSelectionUI();
+      });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      window.addEventListener('pointercancel', () => { dragging = false; });
+      grid.addEventListener('click', (e) => {
+        if (lastPointerType === 'mouse') return;
+        const th = e.target.closest('th');
+        if (th) { headerSelect(th, e); return; }
+        const cell = cellFromTarget(e.target);
+        if (cell) startSelect(cell, e);
+      });
+
+      function headerSelect(th, e) {
+        let rc = null;
+        if (th.dataset.col) {
+          const c = +th.dataset.col;
+          rc = { r1: 1, r2: MAXR, c1: c, c2: c };
+          state.anchor = { r: 1, c };
+        } else if (th.dataset.row) {
+          const r = +th.dataset.row;
+          rc = { r1: r, r2: r, c1: 1, c2: MAXC };
+          state.anchor = { r, c: 1 };
+        }
+        if (!rc) return;
+        if (e.ctrlKey || e.metaKey || state.addMode) state.selRects.push(rc); else state.selRects = [rc];
+        updateSelectionUI();
+      }
+
+      $('#addr').addEventListener('input', () => {
+        const val = $('#addr').value.trim();
+        if (!val) { state.selRects = []; updateSelectionUI(true); return; }
+        try {
+          state.selRects = parseAddress(val);
+          const f = state.selRects[0];
+          state.anchor = { r: f.r1, c: f.c1 };
+          $('#addr').classList.remove('ring-2', 'ring-red-500');
+          updateSelectionUI(true);
+        } catch (err) {
+          $('#addr').classList.add('ring-2', 'ring-red-500');
+        }
+      });
+      $('#addr').addEventListener('blur', () => {
+        $('#addr').classList.remove('ring-2', 'ring-red-500');
+        updateSelectionUI();
+      });
+      $('#addr').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#addr').blur(); });
+
+      $('#btn-range-mode').addEventListener('click', () => setRangeMode(!state.rangeMode));
+      $('#btn-add-mode').addEventListener('click', () => setAddMode(!state.addMode));
+      $('#btn-more-rows').addEventListener('click', () => {
+        if (!state.current) return;
+        const v = viewOf(state.current);
+        v.rows = Math.min(v.rows + 100, 2000);
+        renderGrid();
+      });
+      $('#btn-more-cols').addEventListener('click', () => {
+        if (!state.current) return;
+        const v = viewOf(state.current);
+        v.cols = Math.min(v.cols + 10, 200);
+        renderGrid();
+      });
+      $('#sheet-tabs').addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-sheet]');
+        if (!b) return;
+        state.current = b.dataset.sheet;
+        state.selRects = [];
+        state.anchor = null;
+        renderTabs();
+        renderGrid();
+        updateSelectionUI();
+      });
+
+      /* ---------- 割り当て ---------- */
+      function renderAssignTypeOptions() {
+        const sel = $('#assign-type');
+        const prev = sel.value;
+        const opts = state.lists.map((l) => `<option value="list:${esc(l.id)}">ドロップダウン: ${esc(l.name || '(無題)')}</option>`);
+        opts.push('<option value="date">日付入力（入力規則）</option>');
+        sel.innerHTML = opts.join('');
+        if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+        $('#date-opts').classList.toggle('hidden', sel.value !== 'date');
+      }
+      $('#assign-type').addEventListener('change', () => {
+        $('#date-opts').classList.toggle('hidden', $('#assign-type').value !== 'date');
+      });
+
+      function setAssignMsg(msg, bad) {
+        const el = $('#assign-msg');
+        el.textContent = msg;
+        el.className = 'text-xs min-h-[1rem] ' + (bad ? 'text-red-300' : 'text-slate-500');
+      }
+
+      function removeFromSheet(sheet, cut) {
+        state.assignments = state.assignments
+          .map((a) => (a.sheet === sheet ? { ...a, rects: subtractRects(a.rects, cut) } : a))
+          .filter((a) => a.rects.length > 0);
+      }
+
+      $('#btn-assign').addEventListener('click', () => {
+        if (!state.selRects.length) return;
+        const val = $('#assign-type').value;
+        let entry;
+        if (val === 'date') {
+          const min = $('#date-min').value, max = $('#date-max').value;
+          if (min && max && min > max) { setAssignMsg('最小日が最大日より後になっています', true); return; }
+          entry = { type: 'date', min, max };
+        } else {
+          const id = val.replace(/^list:/, '');
+          const l = listById(id);
+          if (!l) { setAssignMsg('リストを選択してください（先にリストを作成してください）', true); return; }
+          if (!listItems(l).length) { setAssignMsg('このリストには項目がありません', true); return; }
+          entry = { type: 'list', listId: id };
+        }
+        const rects = state.selRects.map((r) => ({ ...r }));
+        removeFromSheet(state.current, rects);
+        state.assignments.push({ id: uid(), sheet: state.current, rects, ...entry });
+        saveAssignments();
+        setAssignMsg(`${rectsToAddr(rects)} に設定しました`, false);
+        renderTabs();
+        renderGrid();
+        refreshAll();
+      });
+
+      $('#btn-unassign').addEventListener('click', () => {
+        if (!state.selRects.length) return;
+        const before = JSON.stringify(state.assignments);
+        removeFromSheet(state.current, state.selRects);
+        if (before === JSON.stringify(state.assignments)) { setAssignMsg('選択範囲に設定はありません', false); return; }
+        saveAssignments();
+        setAssignMsg('選択範囲の設定を解除しました', false);
+        renderTabs();
+        renderGrid();
+        refreshAll();
+      });
+
+      $('#btn-clear-all').addEventListener('click', () => {
+        if (!state.assignments.length) return;
+        if (!confirm('すべての割り当てを解除しますか？')) return;
+        state.assignments = [];
+        saveAssignments();
+        renderTabs();
+        renderGrid();
+        refreshAll();
+      });
+
+      function renderAssignList() {
+        const ul = $('#assign-list');
+        if (!state.assignments.length) {
+          ul.innerHTML = '<li class="text-xs text-slate-500">まだ設定がありません。セルを選択して「割り当てる」を押してください。</li>';
+          return;
+        }
+        ul.innerHTML = state.assignments.map((a) => {
+          const info = assignInfo(a);
+          let detail = info.label;
+          if (a.type === 'date') {
+            detail += a.min || a.max ? `（${a.min || '制限なし'} 〜 ${a.max || '制限なし'}）` : '';
+          }
+          return `<li class="flex items-center gap-2 rounded-lg bg-slate-950 border border-slate-800 p-2">
+            <span class="shrink-0 w-3 h-3 rounded-full" style="background:${info.color}"></span>
+            <button type="button" data-goto="${a.id}" class="min-w-0 flex-1 text-left rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 hover:text-emerald-300 transition-colors">
+              <span class="block text-xs text-slate-400 truncate">${esc(a.sheet)}</span>
+              <span class="block font-mono text-sm truncate">${esc(rectsToAddr(a.rects))}</span>
+              <span class="block text-xs text-slate-400 truncate">${esc(detail)}</span>
+            </button>
+            <button type="button" data-del="${a.id}" aria-label="この設定を解除" class="shrink-0 h-9 w-9 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-red-300 active:bg-slate-700 transition-colors">&times;</button>
+          </li>`;
+        }).join('');
+      }
+      $('#assign-list').addEventListener('click', (e) => {
+        const del = e.target.closest('[data-del]');
+        if (del) {
+          state.assignments = state.assignments.filter((a) => a.id !== del.dataset.del);
+          saveAssignments();
+          renderTabs();
+          renderGrid();
+          refreshAll();
+          return;
+        }
+        const go = e.target.closest('[data-goto]');
+        if (go) {
+          const a = state.assignments.find((x) => x.id === go.dataset.goto);
+          if (!a) return;
+          state.current = a.sheet;
+          state.selRects = a.rects.map((r) => ({ ...r }));
+          state.anchor = { r: a.rects[0].r1, c: a.rects[0].c1 };
+          renderTabs();
+          renderGrid();
+          updateSelectionUI();
+          const el = $('#grid').rows[a.rects[0].r1]?.cells[a.rects[0].c1];
+          if (el) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+        }
+      });
+
+      /* ---------- リスト編集UI ---------- */
+      function renderLists() {
+        const box = $('#lists');
+        if (!state.lists.length) {
+          box.innerHTML = '<p class="text-xs text-slate-500">リストがありません。「+ 新規リスト」から作成してください。</p>';
+          return;
+        }
+        box.innerHTML = state.lists.map((l, i) => `
+          <div class="rounded-xl border border-slate-800 bg-slate-950 p-3 flex flex-col gap-2" data-list="${esc(l.id)}">
+            <div class="flex items-center gap-2">
+              <span class="shrink-0 w-3 h-3 rounded-full" style="background:${PALETTE[i % PALETTE.length]}"></span>
+              <input type="text" data-field="name" value="${esc(l.name)}" placeholder="リスト名" aria-label="リスト名"
+                class="min-w-0 flex-1 h-10 rounded-lg bg-slate-900 border border-slate-700 px-3 text-base focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+              <button type="button" data-action="delete" aria-label="このリストを削除"
+                class="shrink-0 h-10 px-3 rounded-lg border border-slate-700 text-sm text-slate-300 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/50 active:bg-red-500/30 transition-colors">削除</button>
+            </div>
+            <textarea data-field="text" rows="4" placeholder="1行に1項目" aria-label="選択肢"
+              class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-emerald-400">${esc(l.text)}</textarea>
+            <p class="text-xs text-slate-500" data-count>${listItems(l).length} 項目</p>
+          </div>`).join('');
+      }
+
+      let refreshTimer;
+      function scheduleRefresh() {
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => {
+          renderAssignTypeOptions();
+          renderAssignList();
+          renderGrid();
+          updateVBA();
+        }, 250);
+      }
+
+      $('#lists').addEventListener('input', (e) => {
+        const card = e.target.closest('[data-list]');
+        const field = e.target.dataset.field;
+        if (!card || !field) return;
+        const l = listById(card.dataset.list);
+        if (!l) return;
+        l[field] = e.target.value;
+        if (field === 'text') card.querySelector('[data-count]').textContent = `${listItems(l).length} 項目`;
+        saveLists();
+        scheduleRefresh();
+      });
+      $('#lists').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action="delete"]');
+        if (!btn) return;
+        const card = btn.closest('[data-list]');
+        const l = listById(card.dataset.list);
+        if (!l) return;
+        const used = state.assignments.filter((a) => a.type === 'list' && a.listId === l.id).length;
+        const msg = used
+          ? `リスト「${l.name}」を削除すると、割り当て済みの ${used} 件の設定も解除されます。削除しますか？`
+          : `リスト「${l.name}」を削除しますか？`;
+        if (!confirm(msg)) return;
+        state.lists = state.lists.filter((x) => x.id !== l.id);
+        state.assignments = state.assignments.filter((a) => !(a.type === 'list' && a.listId === l.id));
+        saveLists();
+        saveAssignments();
+        renderLists();
+        renderTabs();
+        renderGrid();
+        refreshAll();
+      });
+      $('#btn-add-list').addEventListener('click', () => {
+        state.lists.push({ id: uid(), name: `リスト${state.lists.length + 1}`, text: '' });
+        saveLists();
+        renderLists();
+        refreshAll();
+        const areas = $('#lists').querySelectorAll('textarea');
+        if (areas.length) areas[areas.length - 1].focus();
+      });
+
+      /* ---------- VBA生成 ---------- */
+      function vbaStr(s, chrw) {
+        if (!chrw) return '"' + s.replace(/"/g, '""') + '"';
+        const parts = [];
+        let buf = '';
+        const flush = () => { if (buf) { parts.push('"' + buf + '"'); buf = ''; } };
+        for (let i = 0; i < s.length; i++) {
+          const code = s.charCodeAt(i);
+          if (code >= 0x20 && code < 0x7f) buf += s[i] === '"' ? '""' : s[i];
+          else { flush(); parts.push('ChrW(' + code + ')'); }
+        }
+        flush();
+        return parts.length ? parts.join(' & ') : '""';
+      }
+
+      const serial = (iso) => {
+        const [y, m, d] = iso.split('-').map(Number);
+        return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000);
+      };
+
+      function collectWarnings() {
+        const w = [];
+        const usedIds = [...new Set(state.assignments.filter((a) => a.type === 'list').map((a) => a.listId))];
+        for (const id of usedIds) {
+          const l = listById(id);
+          if (!l) continue;
+          const items = listItems(l);
+          if (!items.length) w.push(`リスト「${l.name}」に項目がないため、このリストの割り当てはVBAから除外されます。`);
+          const comma = items.filter((s) => s.includes(','));
+          if (comma.length) w.push(`リスト「${l.name}」にカンマ(,)を含む項目があります（${comma.slice(0, 3).join(' / ')}）。Excelでは別の項目に分割されます。`);
+          if (items.join(',').length > 255) w.push(`リスト「${l.name}」の合計文字数が255文字を超えています（Excelの直接入力リストの上限）。項目を減らしてください。`);
+        }
+        return w;
+      }
+
+      function generateVBA() {
+        const chrw = $('#opt-chrw').checked;
+        const S = (s) => vbaStr(s, chrw);
+        const valid = state.assignments.filter((a) => {
+          if (a.type === 'date') return true;
+          const l = listById(a.listId);
+          return l && listItems(l).length > 0;
+        });
+        if (!valid.length) {
+          return "' 設定がありません。セルを選択してドロップダウン／日付入力規則を割り当てると、ここにVBAコードが生成されます。";
+        }
+
+        const listVar = new Map();
+        for (const a of valid) {
+          if (a.type === 'list' && !listVar.has(a.listId)) listVar.set(a.listId, 'lst' + (listVar.size + 1));
+        }
+        const sheets = [...new Set(valid.map((a) => a.sheet))];
+
+        const L = [];
+        L.push("' ============================================================");
+        L.push("' Excel 入力規則 一括設定マクロ（Excelドロップダウン設定VBAジェネレーター で生成）");
+        L.push("' 使い方: 標準モジュールに貼り付けて ApplyDropdownValidations を実行");
+        L.push("' ============================================================");
+        L.push('');
+        L.push('Private Function FindSheet(ByVal sheetName As String) As Worksheet');
+        L.push('    Dim ws As Worksheet');
+        L.push('    For Each ws In ThisWorkbook.Worksheets');
+        L.push('        If ws.Name = sheetName Then');
+        L.push('            Set FindSheet = ws');
+        L.push('            Exit Function');
+        L.push('        End If');
+        L.push('    Next ws');
+        L.push('End Function');
+        L.push('');
+        L.push("' ドロップダウンリスト（直接入力）を設定");
+        L.push('Private Sub SetListValidation(ByVal rng As Range, ByVal listText As String)');
+        L.push('    With rng.Validation');
+        L.push('        .Delete');
+        L.push('        .Add Type:=xlValidateList, AlertStyle:=xlValidAlertStop, Operator:=xlBetween, Formula1:=listText');
+        L.push('        .IgnoreBlank = True');
+        L.push('        .InCellDropdown = True');
+        L.push('        .ShowError = True');
+        L.push(`        .ErrorTitle = ${S('入力エラー')}`);
+        L.push(`        .ErrorMessage = ${S('リストから選択してください。')}`);
+        L.push('    End With');
+        L.push('End Sub');
+        L.push('');
+        L.push("' 日付入力規則を設定（日付はシリアル値で指定するため地域設定に依存しません）");
+        L.push('Private Sub SetDateValidation(ByVal rng As Range, ByVal minSerial As String, ByVal maxSerial As String)');
+        L.push('    With rng.Validation');
+        L.push('        .Delete');
+        L.push('        .Add Type:=xlValidateDate, AlertStyle:=xlValidAlertStop, Operator:=xlBetween, Formula1:=minSerial, Formula2:=maxSerial');
+        L.push('        .IgnoreBlank = True');
+        L.push('        .ShowError = True');
+        L.push(`        .ErrorTitle = ${S('入力エラー')}`);
+        L.push(`        .ErrorMessage = ${S('日付を入力してください。')}`);
+        L.push('    End With');
+        L.push('End Sub');
+        L.push('');
+        L.push('Sub ApplyDropdownValidations()');
+        L.push('    Dim ws As Worksheet');
+        L.push('    Dim sep As String');
+        L.push('    Dim missing As String');
+        for (const v of listVar.values()) L.push(`    Dim ${v} As String`);
+        L.push('');
+        L.push('    sep = Application.International(xlListSeparator)');
+        for (const [id, v] of listVar) {
+          const items = listItems(listById(id));
+          L.push('');
+          L.push(`    ${v} = ${S(items[0])}`);
+          for (let i = 1; i < items.length; i++) L.push(`    ${v} = ${v} & sep & ${S(items[i])}`);
+        }
+        for (const sh of sheets) {
+          L.push('');
+          L.push(`    Set ws = FindSheet(${S(sh)})`);
+          L.push('    If ws Is Nothing Then');
+          L.push(`        missing = missing & vbCrLf & ${S(sh)}`);
+          L.push('    Else');
+          for (const a of valid.filter((x) => x.sheet === sh)) {
+            for (const rc of a.rects) {
+              const addr = rectToAddr(rc);
+              if (a.type === 'date') {
+                const mn = a.min ? serial(a.min) : 1;
+                const mx = a.max ? serial(a.max) : 2958465;
+                L.push(`        SetDateValidation ws.Range("${addr}"), "${mn}", "${mx}"`);
+              } else {
+                L.push(`        SetListValidation ws.Range("${addr}"), ${listVar.get(a.listId)}`);
+              }
+            }
+          }
+          L.push('    End If');
+        }
+        L.push('');
+        L.push('    If Len(missing) > 0 Then');
+        L.push(`        MsgBox ${S('次のシートが見つからなかったため、設定をスキップしました:')} & missing, vbExclamation`);
+        L.push('    Else');
+        L.push(`        MsgBox ${S('入力規則を設定しました。')}, vbInformation`);
+        L.push('    End If');
+        L.push('End Sub');
+        return L.join('\n');
+      }
+
+      function updateVBA() {
+        $('#vba-out').value = generateVBA();
+        const w = collectWarnings();
+        const box = $('#warnings');
+        if (w.length) {
+          box.innerHTML = '<ul class="list-disc list-inside space-y-1">' + w.map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>';
+          box.classList.remove('hidden');
+        } else {
+          box.classList.add('hidden');
+        }
+      }
+      $('#opt-chrw').addEventListener('change', updateVBA);
+
+      async function copyVBA() {
+        const ta = $('#vba-out');
+        const text = ta.value;
+        if (!state.assignments.length) { toast('コピーできる設定がありません'); return; }
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            throw new Error('fallback');
+          }
+        } catch (e) {
+          ta.focus();
+          ta.select();
+          try { document.execCommand('copy'); } catch (e2) { toast('コピーに失敗しました。手動で選択してコピーしてください'); return; }
+        }
+        toast('VBAコードをコピーしました');
+        const b = $('#btn-copy');
+        b.textContent = 'コピーしました';
+        setTimeout(() => { b.textContent = 'コードをコピー'; }, 1600);
+      }
+      $('#btn-copy').addEventListener('click', copyVBA);
+
+      /* ---------- 共通 ---------- */
+      function renderLegend() {
+        const lg = $('#legend');
+        lg.textContent = state.workbook ? '色付きセル = 設定済み（▼ リスト / 日 日付）' : '';
+      }
+      function refreshAll() {
+        renderAssignTypeOptions();
+        renderAssignList();
+        renderLegend();
+        updateSelectionUI();
+        updateVBA();
+      }
+
+      $('#btn-goto-assign').addEventListener('click', () => $('#assign-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      $('#btn-goto-vba').addEventListener('click', () => $('#vba-section').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+
+      const fileInput = $('#file-input');
+      fileInput.addEventListener('change', () => {
+        loadFile(fileInput.files[0]);
+        fileInput.value = '';
+      });
+      const dz = $('#dropzone');
+      ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dz.classList.add('border-emerald-400', 'bg-slate-800');
+      }));
+      ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dz.classList.remove('border-emerald-400', 'bg-slate-800');
+      }));
+      dz.addEventListener('drop', (e) => loadFile(e.dataTransfer.files[0]));
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('drop', (e) => e.preventDefault());
+
+      loadLists();
+      renderLists();
+      refreshAll();
+    })();
+  </script>
+</body>
+</html>
