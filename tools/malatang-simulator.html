@@ -60,34 +60,6 @@
       box-shadow: 0 10px 26px -14px rgba(139, 58, 25, 0.22);
     }
 
-    /* Bowl steam animation */
-    @keyframes steam-rise {
-      0% {
-        transform: translateY(10px) scaleX(0.92);
-        opacity: 0;
-      }
-      35% {
-        opacity: 0.72;
-      }
-      100% {
-        transform: translateY(-22px) scaleX(1.1);
-        opacity: 0;
-      }
-    }
-
-    .steam-path {
-      animation: steam-rise 3.1s ease-in-out infinite;
-      transform-origin: center bottom;
-    }
-    .steam-path-2 {
-      animation-delay: 1.05s;
-      animation-duration: 3.5s;
-    }
-    .steam-path-3 {
-      animation-delay: 2.05s;
-      animation-duration: 2.9s;
-    }
-
     /* Ingredient drop-in bounce inside bowl */
     @keyframes ingredient-drop {
       0% {
@@ -228,8 +200,6 @@
     @keyframes kp-twinkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.2); } }
     .kp-sparkle { position: absolute; animation: kp-twinkle 1.6s ease-in-out infinite; pointer-events: none; }
 
-    .dish-garnish { position: absolute; pointer-events: none; border-radius: 9999px; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); }
-
     .tab-scroll {
       scrollbar-width: none;
     }
@@ -238,7 +208,6 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .steam-path,
       .bowl-token-enter,
       .bowl-token-steady,
       .num-bump,
@@ -294,7 +263,7 @@
           <span>麻辣湯シミュレーター</span>
         </h1>
         <p class="mt-1.5 text-sm sm:text-base font-medium text-spice">
-          好きな具材をタップしてどんぶりに入れよう！ 基本スープ <strong class="text-ink font-extrabold">300円</strong> ＋ 具材 <strong class="text-ink font-extrabold">4円/g</strong>（例：800gで3,500円）
+          好きな具材をタップしてどんぶりに入れよう！ 基本スープ <strong class="text-ink font-extrabold">550円</strong> ＋ 具材 <strong class="text-ink font-extrabold">3.2円/g</strong>（例：800gで3,110円）
         </p>
       </div>
 
@@ -404,7 +373,7 @@
             <div class="mt-1 pt-3 border-t border-sand/70">
               <div class="flex items-center justify-between gap-2 mb-2">
                 <span class="text-xs font-bold text-spice">スープの辛さ（見た目変更・無料）</span>
-                <span class="text-xs font-bold text-chili-700">基本スープ 300円</span>
+                <span class="text-xs font-bold text-chili-700">基本スープ 550円</span>
               </div>
               <div id="spice-selector" class="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="スープの辛さ">
                 <button type="button" data-spice="0" role="radio" aria-checked="false" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-sand bg-cream px-1.5 py-2 leading-tight text-spice hover:bg-tangerine-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
@@ -439,14 +408,14 @@
               <div class="rounded-2xl bg-chili-50 border border-chili-100 p-3.5 text-center">
                 <p class="text-xs sm:text-sm font-bold text-chili-700">合計金額</p>
                 <p class="mt-1 font-display text-3xl sm:text-4xl font-extrabold text-chili-600 tabular-nums leading-none">
-                  <span id="total-price" class="inline-block">300</span><span class="text-base sm:text-lg font-bold text-chili-700 ml-0.5">円</span>
+                  <span id="total-price" class="inline-block">550</span><span class="text-base sm:text-lg font-bold text-chili-700 ml-0.5">円</span>
                 </p>
               </div>
             </div>
 
             <!-- Calculation Breakdown -->
             <p id="price-breakdown" class="mt-3 text-center text-xs sm:text-sm font-bold text-spice tabular-nums">
-              スープ 300円 ＋ 具材 0g × 4円（0円）
+              スープ 550円 ＋ 具材 0g × 3.2円（0円）
             </p>
 
             <!-- Order Action Button -->
@@ -549,99 +518,22 @@
 
         <!-- Complete Bowl Showcase -->
         <div class="max-w-[500px] mx-auto my-4 sm:my-6 rounded-[2rem] p-3 sm:p-5 shadow-xl shadow-chili-700/25" style="background: radial-gradient(circle at 50% 48%, #7f1d1d 0%, #3b0a0a 62%, #1c0505 100%)">
-        <div class="complete-bowl-enter relative w-full mx-auto aspect-[10/8] select-none">
-          <svg
-            viewBox="0 0 400 320"
-            class="w-full h-full block"
+        <div class="complete-bowl-enter relative w-full mx-auto aspect-[800/680] select-none">
+          <canvas
+            id="complete-dish-canvas"
+            width="800"
+            height="680"
+            class="absolute inset-0 w-full h-full block"
             role="img"
-            aria-label="完成した麻辣湯のどんぶりイメージ"
-          >
-            <defs>
-              <radialGradient id="complete-broth-grad" cx="48%" cy="42%" r="58%">
-                <stop id="complete-broth-stop-1" offset="0%" stop-color="#F16A36" />
-                <stop id="complete-broth-stop-2" offset="68%" stop-color="#D3361D" />
-                <stop id="complete-broth-stop-3" offset="100%" stop-color="#9A1B12" />
-              </radialGradient>
-              <linearGradient id="complete-bowl-body-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#8C1D14" />
-                <stop offset="22%" stop-color="#C92E1C" />
-                <stop offset="52%" stop-color="#E04225" />
-                <stop offset="82%" stop-color="#B92616" />
-                <stop offset="100%" stop-color="#7B160F" />
-              </linearGradient>
-              <linearGradient id="complete-rim-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#FFFDF8" />
-                <stop offset="100%" stop-color="#F2DEC4" />
-              </linearGradient>
-              <filter id="complete-steam-blur" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="320">
-                <feGaussianBlur stdDeviation="3.5" />
-              </filter>
-              <radialGradient id="complete-table-shadow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#7C2D12" stop-opacity="0.3" />
-                <stop offset="70%" stop-color="#7C2D12" stop-opacity="0.12" />
-                <stop offset="100%" stop-color="#7C2D12" stop-opacity="0" />
-              </radialGradient>
-            </defs>
-
-            <ellipse cx="200" cy="288" rx="136" ry="23" fill="url(#complete-table-shadow)" />
-
-            <g id="complete-steam-group" opacity="0.9" fill="none" stroke="#FFFFFF" stroke-linecap="round" filter="url(#complete-steam-blur)">
-              <path class="steam-path" d="M136 74 C126 56, 146 42, 134 22" stroke-width="9" stroke-opacity="0.7" />
-              <path class="steam-path steam-path-2" d="M200 66 C188 46, 212 30, 198 10" stroke-width="11" stroke-opacity="0.75" />
-              <path class="steam-path steam-path-3" d="M266 74 C256 56, 276 42, 264 22" stroke-width="9" stroke-opacity="0.7" />
-            </g>
-
-            <path d="M138 266 L148 286 C168 294, 232 294, 252 286 L262 266 Z" fill="#6F150E" />
-            <ellipse cx="200" cy="285" rx="52" ry="7" fill="#520F0A" opacity="0.55" />
-
-            <path
-              d="M36 144 C38 238, 108 278, 200 278 C292 278, 362 238, 364 144 Z"
-              fill="url(#complete-bowl-body-grad)"
-            />
-
-            <path
-              d="M52 178 C108 214, 292 214, 348 178"
-              fill="none"
-              stroke="#FCD34D"
-              stroke-width="3.5"
-              stroke-dasharray="10 7"
-              stroke-linecap="round"
-              opacity="0.85"
-            />
-            <path
-              d="M62 192 C118 224, 282 224, 338 192"
-              fill="none"
-              stroke="#FDE68A"
-              stroke-width="1.8"
-              opacity="0.58"
-            />
-
-            <ellipse cx="200" cy="144" rx="166" ry="76" fill="url(#complete-rim-grad)" stroke="#C92E1C" stroke-width="5" />
-            <ellipse cx="200" cy="146" rx="152" ry="67" fill="#FBEBD4" />
-            <ellipse cx="200" cy="152" rx="143" ry="60" fill="url(#complete-broth-grad)" />
-
-            <g opacity="0.65">
-              <ellipse cx="145" cy="130" rx="28" ry="8" fill="#FFFFFF" opacity="0.22" transform="rotate(-8 145 130)" />
-              <ellipse cx="268" cy="168" rx="18" ry="5" fill="#FDE68A" opacity="0.25" transform="rotate(10 268 168)" />
-              <circle cx="112" cy="158" r="3" fill="#FDE68A" opacity="0.65" />
-              <circle cx="292" cy="146" r="2.5" fill="#FDE68A" opacity="0.65" />
-              <circle cx="236" cy="122" r="2.5" fill="#FEF3C7" opacity="0.7" />
-              <circle cx="174" cy="186" r="3" fill="#FEF3C7" opacity="0.55" />
-              <ellipse cx="218" cy="176" rx="7" ry="3.5" fill="#FB923C" opacity="0.45" />
-              <ellipse cx="132" cy="168" rx="6" ry="3" fill="#F97316" opacity="0.4" />
-            </g>
-
-            <path
-              d="M54 152 C78 202, 322 202, 346 152"
-              fill="none"
-              stroke="#FFF7ED"
-              stroke-width="2.5"
-              opacity="0.45"
-            />
-          </svg>
-
-          <!-- Complete Bowl Ingredient Tokens -->
-          <div id="complete-bowl-layer" class="absolute inset-0 pointer-events-none"></div>
+            aria-label="完成した麻辣湯のイメージ"
+          ></canvas>
+          <canvas
+            id="complete-steam-canvas"
+            width="400"
+            height="340"
+            class="absolute inset-0 w-full h-full block pointer-events-none"
+            aria-hidden="true"
+          ></canvas>
 
           <!-- Overflow indicator on complete bowl -->
           <div
@@ -662,13 +554,13 @@
           <div class="rounded-2xl bg-chili-50 border border-chili-100 p-4 text-center">
             <p class="text-xs sm:text-sm font-bold text-chili-700">お会計</p>
             <p class="mt-1 font-display text-3xl sm:text-5xl font-extrabold text-chili-600 tabular-nums leading-none">
-              <span id="complete-price">300</span><span class="text-base sm:text-xl font-bold text-chili-700 ml-0.5">円</span>
+              <span id="complete-price">550</span><span class="text-base sm:text-xl font-bold text-chili-700 ml-0.5">円</span>
             </p>
           </div>
         </div>
 
         <p id="complete-breakdown" class="mt-3 text-center text-xs sm:text-sm font-bold text-spice tabular-nums">
-          基本スープ 300円 ＋ 具材 0g × 4円（0円）
+          基本スープ 550円 ＋ 具材 0g × 3.2円（0円）
         </p>
 
         <!-- Receipt / Ingredient Breakdown -->
@@ -776,7 +668,7 @@
       <div class="flex items-baseline gap-2.5 tabular-nums min-w-0">
         <div>
           <span class="block text-[11px] font-bold text-spice leading-none">合計金額</span>
-          <span id="mobile-price" class="font-display text-xl sm:text-2xl font-extrabold text-chili-600 leading-tight">300円</span>
+          <span id="mobile-price" class="font-display text-xl sm:text-2xl font-extrabold text-chili-600 leading-tight">550円</span>
         </div>
         <div class="border-l border-sand pl-2.5">
           <span class="block text-[11px] font-bold text-spice leading-none">重さ</span>
@@ -806,8 +698,12 @@
 
   <script>
     (function () {
-      var BASE_SOUP_PRICE = 300;
-      var PRICE_PER_GRAM = 4;
+      var BASE_SOUP_PRICE = 550;
+      var PRICE_PER_GRAM = 3.2;
+
+      function priceOf(grams) {
+        return Math.round(grams * PRICE_PER_GRAM);
+      }
       var MAX_VISIBLE_TOKENS = 44;
 
       var CATEGORIES = [
@@ -922,11 +818,6 @@
         // Complete view elements
         completeHeading: $("complete-heading"),
         completeMeta: $("complete-meta"),
-        completeBrothStop1: $("complete-broth-stop-1"),
-        completeBrothStop2: $("complete-broth-stop-2"),
-        completeBrothStop3: $("complete-broth-stop-3"),
-        completeSteamGroup: $("complete-steam-group"),
-        completeBowlLayer: $("complete-bowl-layer"),
         completeBowlOverflow: $("complete-bowl-overflow"),
         completeGrams: $("complete-grams"),
         completePrice: $("complete-price"),
@@ -979,7 +870,7 @@
           }
         });
 
-        var ingredientsPrice = totalGrams * PRICE_PER_GRAM;
+        var ingredientsPrice = priceOf(totalGrams);
         var totalPrice = BASE_SOUP_PRICE + ingredientsPrice;
 
         return {
@@ -1043,16 +934,6 @@
         return buildPileSlots(rows, 44, 26);
       })();
       var PILE_EXTRA = { cx: 50, cy: 46, rx: 24, ry: 26 };
-
-      // Finished dish: ingredients heaped on the broth ellipse (cx=200, cy=152, rx=143, ry=60).
-      var DISH_SLOTS = (function () {
-        var rows = [
-          { y: 184, hw: 100 }, { y: 162, hw: 132 }, { y: 140, hw: 142 }, { y: 118, hw: 132 },
-          { y: 96, hw: 104 }, { y: 74, hw: 74 }, { y: 52, hw: 44 },
-        ];
-        return buildPileSlots(rows, 38, 20);
-      })();
-      var DISH_EXTRA = { cx: 50, cy: 44, rx: 26, ry: 18 };
 
       function getTokenPosition(slots, extra, idx, uid) {
         var leftPct, topPct;
@@ -1210,7 +1091,7 @@
           if (qty <= 0) return;
 
           var subGrams = item.grams * qty;
-          var subPrice = subGrams * PRICE_PER_GRAM;
+          var subPrice = priceOf(subGrams);
 
           var li = document.createElement("li");
           li.className =
@@ -1323,7 +1204,7 @@
         filtered.forEach(function (item) {
           var qty = getCount(item.id);
           var isSelected = qty > 0;
-          var unitPrice = item.grams * PRICE_PER_GRAM;
+          var unitPrice = priceOf(item.grams);
 
           var card = document.createElement("div");
           card.setAttribute("data-ingredient-id", item.id);
@@ -1429,7 +1310,7 @@
         state.bowlItems.push({ uid: uid, id: id });
 
         playSfx("add");
-        showBowlToast(item.emoji + " +" + item.grams + "g（+" + (item.grams * PRICE_PER_GRAM) + "円）", false);
+        showBowlToast(item.emoji + " +" + item.grams + "g（+" + priceOf(item.grams) + "円）", false);
         renderBowl(uid);
         renderSummary(true);
         renderIngredientGrid();
@@ -1522,6 +1403,1161 @@
         });
       }
 
+      // ===== Realistic finished-dish renderer (Canvas 2D, no external assets) =====
+      var DISH_W = 800;
+      var DISH_H = 680;
+      var DISH_MAX_PIECES = 60;
+      var GEO = { cx: 400, rimCy: 350, rimRx: 338, rimRy: 126, inRx: 314, inRy: 111, brCy: 360, brRx: 296, brRy: 100 };
+      var SPICE_LOOK = {
+        "0": { oil: 0.1, flakes: 0, pepper: 0, oilRgb: "255,232,160", filmRgb: "240,205,120" },
+        "1": { oil: 0.4, flakes: 0.35, pepper: 0, oilRgb: "255,160,60", filmRgb: "215,80,25" },
+        "2": { oil: 0.7, flakes: 0.7, pepper: 1, oilRgb: "255,140,45", filmRgb: "190,35,12" },
+        "3": { oil: 1, flakes: 1, pepper: 1, oilRgb: "255,110,35", filmRgb: "150,15,8" },
+      };
+      var dishView = {
+        topY: 300,
+        canvas: document.getElementById("complete-dish-canvas"),
+        steam: document.getElementById("complete-steam-canvas"),
+        steamRaf: 0,
+      };
+      var TAU = Math.PI * 2;
+
+      function hashString(str) {
+        var h = 2166136261;
+        for (var i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      function makeRng(seed) {
+        var a = seed >>> 0;
+        return function () {
+          a = (a + 0x6d2b79f5) >>> 0;
+          var t = a;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function gradStops(g, stops) {
+        stops.forEach(function (s) { g.addColorStop(s[0], s[1]); });
+        return g;
+      }
+      function radial(ctx, x, y, r0, r1, stops, x2, y2) {
+        return gradStops(ctx.createRadialGradient(x, y, r0, x2 === undefined ? x : x2, y2 === undefined ? y : y2, r1), stops);
+      }
+      function linear(ctx, x0, y0, x1, y1, stops) {
+        return gradStops(ctx.createLinearGradient(x0, y0, x1, y1), stops);
+      }
+
+      function makeBlob(rng, rx, ry, wob, n) {
+        var pts = [];
+        for (var i = 0; i < n; i++) {
+          var a = (i / n) * TAU;
+          var k = 1 + (rng() - 0.5) * wob;
+          pts.push([Math.cos(a) * rx * k, Math.sin(a) * ry * k]);
+        }
+        return pts;
+      }
+      function traceBlob(ctx, p) {
+        var n = p.length;
+        ctx.beginPath();
+        ctx.moveTo((p[n - 1][0] + p[0][0]) / 2, (p[n - 1][1] + p[0][1]) / 2);
+        for (var i = 0; i < n; i++) {
+          var c = p[i];
+          var nx = p[(i + 1) % n];
+          ctx.quadraticCurveTo(c[0], c[1], (c[0] + nx[0]) / 2, (c[1] + nx[1]) / 2);
+        }
+        ctx.closePath();
+      }
+
+      function gloss(ctx, x, y, rx, ry, rot, alpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot || 0);
+        ctx.scale(1, ry / rx);
+        ctx.fillStyle = radial(ctx, 0, 0, 0, rx, [[0, "rgba(255,255,255," + alpha + ")"], [1, "rgba(255,255,255,0)"]]);
+        ctx.beginPath();
+        ctx.arc(0, 0, rx, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function ball(ctx, x, y, r, c0, c1, c2) {
+        ctx.fillStyle = radial(ctx, x - r * 0.3, y - r * 0.35, r * 0.1, r * 1.05, [[0, c0], [0.55, c1], [1, c2]], x, y);
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, TAU);
+        ctx.fill();
+      }
+
+      function speckle(ctx, rng, count, spread, color, rMin, rMax, ratio) {
+        ctx.fillStyle = color;
+        for (var i = 0; i < count; i++) {
+          var a = rng() * TAU;
+          var d = Math.sqrt(rng()) * spread;
+          ctx.beginPath();
+          ctx.ellipse(Math.cos(a) * d, Math.sin(a) * d * (ratio || 1), rMin + rng() * (rMax - rMin), (rMin + rng() * (rMax - rMin)) * 0.8, rng() * 3, 0, TAU);
+          ctx.fill();
+        }
+      }
+
+      function meatSlice(ctx, u, rng, o) {
+        var blob = makeBlob(rng, u * o.rx, u * o.ry, 0.26, 10);
+        ctx.save();
+        traceBlob(ctx, blob);
+        ctx.fillStyle = linear(ctx, 0, -u * o.ry, 0, u * o.ry, [[0, o.top], [1, o.bottom]]);
+        ctx.fill();
+        ctx.clip();
+        var bands = o.bands;
+        for (var k = -bands; k <= bands; k++) {
+          var yy = (k / bands) * u * o.ry * 0.95;
+          var fat = k % 2 !== 0;
+          ctx.beginPath();
+          ctx.moveTo(-u * 1.3, yy);
+          ctx.bezierCurveTo(-u * 0.5, yy - u * (0.12 + rng() * 0.1), u * 0.4, yy + u * (0.1 + rng() * 0.12), u * 1.3, yy + (rng() - 0.5) * u * 0.1);
+          ctx.lineWidth = u * (fat ? o.fatW : o.leanW);
+          ctx.strokeStyle = fat ? o.fat : o.lean;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.ellipse(u * 0.15, u * o.ry * 0.55, u * o.rx * 0.8, u * o.ry * 0.28, -0.1, 0, TAU);
+        ctx.fillStyle = "rgba(90,20,15,0.22)";
+        ctx.fill();
+        speckle(ctx, rng, 14, u * 0.9, "rgba(255,230,220,0.35)", 0.8, 1.8, 0.6);
+        ctx.restore();
+        traceBlob(ctx, blob);
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = o.edge;
+        ctx.stroke();
+        gloss(ctx, -u * 0.25, -u * o.ry * 0.45, u * 0.5, u * 0.16, -0.12, 0.5);
+      }
+
+      function curlTube(ctx, u, a0, a1, w, rx, ry, colorEdge, colorMid, colorHi) {
+        ctx.lineCap = "round";
+        [[w * 2 + 3, colorEdge], [w * 2, colorMid], [w * 0.7, colorHi]].forEach(function (s, i) {
+          ctx.beginPath();
+          ctx.ellipse(0, i === 2 ? -w * 0.35 : 0, rx, ry, 0, a0, a1);
+          ctx.lineWidth = s[0];
+          ctx.strokeStyle = s[1];
+          ctx.stroke();
+        });
+      }
+
+      var DRAWERS = {
+        "pork-belly": function (ctx, u, rng) {
+          meatSlice(ctx, u, rng, { rx: 1.0, ry: 0.62, top: "#F7CFC3", bottom: "#E58D80", bands: 5, fat: "rgba(255,246,240,0.95)", lean: "rgba(190,70,62,0.6)", fatW: 0.11, leanW: 0.08, edge: "rgba(120,40,30,0.4)" });
+        },
+        "beef-slice": function (ctx, u, rng) {
+          meatSlice(ctx, u, rng, { rx: 1.0, ry: 0.58, top: "#C0604F", bottom: "#8A2C25", bands: 6, fat: "rgba(255,225,215,0.5)", lean: "rgba(80,18,14,0.45)", fatW: 0.045, leanW: 0.1, edge: "rgba(60,10,8,0.5)" });
+        },
+        lamb: function (ctx, u, rng) {
+          meatSlice(ctx, u, rng, { rx: 1.0, ry: 0.6, top: "#D99484", bottom: "#A2503F", bands: 4, fat: "rgba(255,242,232,0.9)", lean: "rgba(130,45,35,0.55)", fatW: 0.16, leanW: 0.1, edge: "rgba(90,25,18,0.45)" });
+        },
+        chicken: function (ctx, u, rng) {
+          var blob = makeBlob(rng, u * 0.88, u * 0.7, 0.3, 9);
+          ctx.save();
+          ctx.translate(u * 0.06, u * 0.08);
+          traceBlob(ctx, blob);
+          ctx.fillStyle = "#F6E2B8";
+          ctx.fill();
+          ctx.restore();
+          traceBlob(ctx, blob);
+          ctx.fillStyle = radial(ctx, -u * 0.25, -u * 0.25, u * 0.1, u * 1.0, [[0, "#F0C27A"], [0.6, "#D9953F"], [1, "#B2692A"]]);
+          ctx.fill();
+          ctx.save();
+          traceBlob(ctx, blob);
+          ctx.clip();
+          speckle(ctx, rng, 26, u * 0.8, "rgba(150,80,25,0.35)", 0.9, 2, 0.8);
+          speckle(ctx, rng, 8, u * 0.8, "rgba(255,235,190,0.45)", 1, 2.4, 0.8);
+          ctx.restore();
+          traceBlob(ctx, blob);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = "rgba(110,55,20,0.5)";
+          ctx.stroke();
+          gloss(ctx, -u * 0.25, -u * 0.3, u * 0.45, u * 0.2, -0.3, 0.55);
+        },
+        sausage: function (ctx, u, rng) {
+          var L = u * 0.95;
+          var W = u * 0.36;
+          ctx.save();
+          ctx.rotate(-0.15);
+          ctx.beginPath();
+          ctx.moveTo(-L + W, -W);
+          ctx.lineTo(L - W, -W);
+          ctx.quadraticCurveTo(L + W * 0.1, -W, L + W * 0.1, 0);
+          ctx.quadraticCurveTo(L + W * 0.1, W, L - W, W);
+          ctx.lineTo(-L + W, W);
+          ctx.quadraticCurveTo(-L - W * 0.1, W, -L - W * 0.1, 0);
+          ctx.quadraticCurveTo(-L - W * 0.1, -W, -L + W, -W);
+          ctx.closePath();
+          ctx.fillStyle = linear(ctx, 0, -W, 0, W, [[0, "#E27A55"], [0.45, "#B84328"], [1, "#6E1E12"]]);
+          ctx.fill();
+          ctx.clip();
+          ctx.strokeStyle = "rgba(255,200,150,0.55)";
+          ctx.lineWidth = 2.2;
+          for (var i = -3; i <= 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(i * L * 0.28 - W * 0.6, -W);
+            ctx.lineTo(i * L * 0.28 + W * 0.6, W);
+            ctx.stroke();
+          }
+          ctx.fillStyle = "rgba(255,255,255,0.45)";
+          ctx.beginPath();
+          ctx.ellipse(-u * 0.05, -W * 0.5, L * 0.78, W * 0.16, 0, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        },
+        shrimp: function (ctx, u, rng) {
+          var segs = 9;
+          var R = u * 0.62;
+          for (var i = 0; i < segs; i++) {
+            var t = i / (segs - 1);
+            var ang = -2.3 + t * 4.3;
+            var x = Math.cos(ang) * R;
+            var y = Math.sin(ang) * R * 0.9;
+            var r = u * (0.36 - t * 0.2);
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(ang + Math.PI / 2);
+            ctx.fillStyle = radial(ctx, -r * 0.2, -r * 0.4, r * 0.1, r * 1.2, [[0, "#FFC7A4"], [0.5, "#F58A5C"], [1, "#C84A28"]]);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, r * 1.1, r * 0.82, 0, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(150,40,15,0.55)";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+          }
+          var tx = Math.cos(2.0) * R;
+          var ty = Math.sin(2.0) * R * 0.9;
+          ctx.save();
+          ctx.translate(tx, ty);
+          ctx.rotate(2.0 + Math.PI / 2 + 0.3);
+          [-0.5, 0, 0.5].forEach(function (a) {
+            ctx.save();
+            ctx.rotate(a);
+            ctx.fillStyle = "#E8643A";
+            ctx.strokeStyle = "#A63016";
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.ellipse(0, u * 0.16, u * 0.09, u * 0.2, 0, 0, TAU);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          });
+          ctx.restore();
+          gloss(ctx, Math.cos(-1.3) * R * 1.05, Math.sin(-1.3) * R * 0.95, u * 0.34, u * 0.1, 0.5, 0.65);
+        },
+        squid: function (ctx, u) {
+          ctx.save();
+          ctx.rotate(-0.4);
+          curlTube(ctx, u, 0.25, 5.6, u * 0.2, u * 0.62, u * 0.5, "rgba(170,110,130,0.9)", "#F7EDE0", "rgba(255,255,255,0.75)");
+          ctx.strokeStyle = "rgba(190,150,150,0.7)";
+          ctx.lineWidth = 1.3;
+          for (var a = 0.4; a < 5.5; a += 0.28) {
+            var cx = Math.cos(a) * u * 0.62;
+            var cy = Math.sin(a) * u * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 7, cy - 7);
+            ctx.lineTo(cx + 7, cy + 7);
+            ctx.moveTo(cx + 7, cy - 7);
+            ctx.lineTo(cx - 7, cy + 7);
+            ctx.stroke();
+          }
+          ctx.restore();
+        },
+        scallop: function (ctx, u) {
+          var rx = u * 0.78;
+          var ry = u * 0.62;
+          ctx.fillStyle = linear(ctx, 0, 0, 0, u * 0.5, [[0, "#E8D2AC"], [1, "#BFA173"]]);
+          ctx.beginPath();
+          ctx.ellipse(0, u * 0.2, rx, ry, 0, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = radial(ctx, -rx * 0.2, -ry * 0.3, 2, rx * 1.1, [[0, "#FFF8E8"], [0.65, "#F5E3C0"], [1, "#DCC293"]]);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = radial(ctx, 0, 0, 2, rx * 0.65, [[0, "rgba(190,115,45,0.8)"], [0.7, "rgba(210,150,70,0.45)"], [1, "rgba(210,150,70,0)"]]);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx * 0.75, ry * 0.75, 0, 0, TAU);
+          ctx.fill();
+          gloss(ctx, -rx * 0.3, -ry * 0.35, rx * 0.4, ry * 0.2, -0.2, 0.7);
+        },
+        crab: function (ctx, u, rng) {
+          for (var k = 0; k < 2; k++) {
+            ctx.save();
+            ctx.translate(k ? u * 0.15 : -u * 0.1, k ? u * 0.3 : -u * 0.22);
+            ctx.rotate(k ? 0.12 : -0.18);
+            var L = u * 0.85;
+            var W = u * 0.26;
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(-L, -W, L * 2, W * 2, W) : ctx.rect(-L, -W, L * 2, W * 2);
+            ctx.fillStyle = linear(ctx, 0, -W, 0, W, [[0, "#FFFFFF"], [1, "#E9D9C8"]]);
+            ctx.fill();
+            ctx.save();
+            ctx.clip();
+            ctx.fillStyle = linear(ctx, 0, -W, 0, 0, [[0, "#F0623A"], [1, "#D93E22"]]);
+            ctx.fillRect(-L * 0.1, -W, L * 1.2, W * 0.95);
+            ctx.strokeStyle = "rgba(180,150,130,0.45)";
+            ctx.lineWidth = 1;
+            for (var i = -L; i < L; i += 7) {
+              ctx.beginPath();
+              ctx.moveTo(i, -W);
+              ctx.lineTo(i + 2, W);
+              ctx.stroke();
+            }
+            ctx.restore();
+            gloss(ctx, -L * 0.2, -W * 0.45, L * 0.5, W * 0.22, 0, 0.5);
+            ctx.restore();
+          }
+        },
+        bokchoy: function (ctx, u, rng) {
+          var n = 5;
+          for (var i = 0; i < n; i++) {
+            var a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.5;
+            ctx.save();
+            ctx.translate(0, u * 0.65);
+            ctx.rotate(a + Math.PI / 2);
+            ctx.fillStyle = linear(ctx, -u * 0.12, 0, u * 0.12, 0, [[0, "#EAF4CC"], [1, "#BFD98E"]]);
+            ctx.beginPath();
+            ctx.moveTo(-u * 0.1, 0);
+            ctx.quadraticCurveTo(-u * 0.2, -u * 0.55, -u * 0.12, -u * 0.95);
+            ctx.lineTo(u * 0.12, -u * 0.95);
+            ctx.quadraticCurveTo(u * 0.2, -u * 0.55, u * 0.1, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = radial(ctx, 0, -u * 1.2, 2, u * 0.7, [[0, "#6FB84A"], [0.6, "#3F8E36"], [1, "#2A6A27"]]);
+            ctx.beginPath();
+            ctx.ellipse(0, -u * 1.15, u * 0.4, u * 0.38, 0, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(210,240,170,0.7)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(0, -u * 0.95);
+            ctx.lineTo(0, -u * 1.45);
+            ctx.stroke();
+            ctx.restore();
+          }
+          gloss(ctx, -u * 0.1, -u * 0.35, u * 0.3, u * 0.1, 0.4, 0.4);
+        },
+        sprouts: function (ctx, u, rng) {
+          for (var i = 0; i < 9; i++) {
+            var a = rng() * TAU;
+            var len = u * (0.8 + rng() * 0.5);
+            var x0 = Math.cos(a) * u * 0.1;
+            var y0 = Math.sin(a) * u * 0.1;
+            var x1 = Math.cos(a) * len;
+            var y1 = Math.sin(a) * len * 0.8;
+            var cxp = (x0 + x1) / 2 + (rng() - 0.5) * u * 0.7;
+            var cyp = (y0 + y1) / 2 + (rng() - 0.5) * u * 0.7;
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.quadraticCurveTo(cxp, cyp, x1, y1);
+            ctx.lineCap = "round";
+            ctx.lineWidth = u * 0.12;
+            ctx.strokeStyle = "#F3F0D6";
+            ctx.stroke();
+            ctx.lineWidth = u * 0.03;
+            ctx.strokeStyle = "rgba(255,255,255,0.9)";
+            ctx.stroke();
+            ball(ctx, x1, y1, u * 0.1, "#F6E58B", "#E6C95A", "#B89A2E");
+          }
+        },
+        mushroom: function (ctx, u, rng) {
+          ctx.fillStyle = "#EAD9BA";
+          ctx.beginPath();
+          ctx.ellipse(u * 0.1, u * 0.55, u * 0.26, u * 0.22, 0, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = radial(ctx, -u * 0.25, -u * 0.3, u * 0.1, u * 0.95, [[0, "#9A6A3E"], [0.55, "#6B4426"], [1, "#3E2415"]]);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, u * 0.85, u * 0.72, 0, 0, TAU);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(235,215,175,0.85)";
+          ctx.lineWidth = 3;
+          ctx.lineCap = "round";
+          [[-0.6, -0.1, 0.2, -0.45], [-0.5, 0.25, 0.4, 0.05], [-0.1, -0.5, 0.1, 0.4], [0.2, -0.35, 0.55, 0.3]].forEach(function (c) {
+            ctx.beginPath();
+            ctx.moveTo(c[0] * u, c[1] * u);
+            ctx.lineTo(c[2] * u, c[3] * u);
+            ctx.stroke();
+          });
+          gloss(ctx, -u * 0.3, -u * 0.35, u * 0.4, u * 0.17, -0.5, 0.6);
+        },
+        broccoli: function (ctx, u, rng) {
+          ctx.fillStyle = linear(ctx, -u * 0.2, 0, u * 0.2, 0, [[0, "#B9D98A"], [1, "#8DB25E"]]);
+          ctx.beginPath();
+          ctx.moveTo(-u * 0.18, u * 0.1);
+          ctx.lineTo(-u * 0.12, u * 0.85);
+          ctx.lineTo(u * 0.12, u * 0.85);
+          ctx.lineTo(u * 0.18, u * 0.1);
+          ctx.closePath();
+          ctx.fill();
+          for (var i = 0; i < 9; i++) {
+            var a = i * 2.4 + rng();
+            var d = i === 0 ? 0 : u * (0.3 + rng() * 0.35);
+            var x = Math.cos(a) * d;
+            var y = Math.sin(a) * d * 0.8 - u * 0.15;
+            var r = u * (0.38 - i * 0.012);
+            ctx.fillStyle = radial(ctx, x - r * 0.3, y - r * 0.4, 1, r * 1.1, [[0, "#6DBE4B"], [0.6, "#2F8A32"], [1, "#1B5E20"]], x, y);
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = "rgba(170,230,120,0.5)";
+            for (var j = 0; j < 5; j++) {
+              ctx.beginPath();
+              ctx.arc(x + (rng() - 0.5) * r * 1.3, y + (rng() - 0.5) * r * 1.3, 1.6, 0, TAU);
+              ctx.fill();
+            }
+          }
+        },
+        potato: function (ctx, u, rng) {
+          var blob = makeBlob(rng, u * 0.82, u * 0.7, 0.2, 9);
+          traceBlob(ctx, blob);
+          ctx.fillStyle = radial(ctx, -u * 0.2, -u * 0.2, 2, u * 0.95, [[0, "#FBEBB0"], [0.65, "#EBCF85"], [1, "#C79A4B"]]);
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "rgba(160,110,50,0.55)";
+          ctx.stroke();
+          ctx.save();
+          traceBlob(ctx, blob);
+          ctx.clip();
+          speckle(ctx, rng, 12, u * 0.7, "rgba(190,140,70,0.28)", 1.2, 2.6, 0.8);
+          ctx.restore();
+          gloss(ctx, -u * 0.25, -u * 0.25, u * 0.38, u * 0.15, -0.4, 0.55);
+        },
+        corn: function (ctx, u) {
+          ctx.fillStyle = "#D9A30F";
+          ctx.beginPath();
+          ctx.ellipse(0, u * 0.14, u * 0.7, u * 0.62, 0, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = radial(ctx, -u * 0.2, -u * 0.2, 2, u * 0.8, [[0, "#FFE066"], [0.7, "#F5C514"], [1, "#D9A30F"]]);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, u * 0.7, u * 0.62, 0, 0, TAU);
+          ctx.fill();
+          [[0.22, 6], [0.44, 12], [0.62, 18]].forEach(function (r) {
+            for (var i = 0; i < r[1]; i++) {
+              var a = (i / r[1]) * TAU;
+              var x = Math.cos(a) * r[0] * u;
+              var y = Math.sin(a) * r[0] * u * 0.9;
+              ball(ctx, x, y, u * 0.09, "#FFF0A0", "#F8CF2A", "#C99408");
+            }
+          });
+          ctx.fillStyle = "#FFF7C9";
+          ctx.beginPath();
+          ctx.arc(0, 0, u * 0.1, 0, TAU);
+          ctx.fill();
+        },
+        tomato: function (ctx, u) {
+          ball(ctx, 0, 0, u * 0.72, "#FF9A86", "#E5392A", "#8E1209");
+          ctx.fillStyle = "#3C8A34";
+          for (var i = 0; i < 5; i++) {
+            ctx.save();
+            ctx.translate(0, -u * 0.05);
+            ctx.rotate(i * 1.257);
+            ctx.beginPath();
+            ctx.ellipse(0, -u * 0.17, u * 0.07, u * 0.2, 0, 0, TAU);
+            ctx.fill();
+            ctx.restore();
+          }
+          gloss(ctx, -u * 0.28, -u * 0.32, u * 0.28, u * 0.15, -0.6, 0.85);
+        },
+        dumpling: function (ctx, u, rng) {
+          ctx.save();
+          ctx.rotate(-0.15);
+          ctx.beginPath();
+          ctx.moveTo(-u * 0.95, u * 0.25);
+          ctx.bezierCurveTo(-u * 0.95, -u * 0.7, u * 0.95, -u * 0.7, u * 0.95, u * 0.25);
+          ctx.bezierCurveTo(u * 0.5, u * 0.55, -u * 0.5, u * 0.55, -u * 0.95, u * 0.25);
+          ctx.closePath();
+          ctx.fillStyle = radial(ctx, -u * 0.2, -u * 0.35, 2, u * 1.1, [[0, "#FFFFFF"], [0.6, "#FBF1DC"], [1, "#DCC9A2"]]);
+          ctx.fill();
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = "rgba(150,120,70,0.45)";
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(170,135,80,0.6)";
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = "round";
+          for (var i = 0; i < 8; i++) {
+            var t = 0.1 + i * 0.11;
+            var ang = Math.PI * (1 + t * 0.9) + 0.04;
+            var x = Math.cos(ang) * u * 0.92;
+            var y = u * 0.25 + Math.sin(ang) * u * 0.78;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x * 0.84, y * 0.92 + u * 0.1);
+            ctx.stroke();
+          }
+          ctx.fillStyle = "rgba(235,150,140,0.28)";
+          ctx.beginPath();
+          ctx.ellipse(u * 0.1, -u * 0.05, u * 0.4, u * 0.18, 0, 0, TAU);
+          ctx.fill();
+          gloss(ctx, -u * 0.3, -u * 0.32, u * 0.4, u * 0.14, -0.2, 0.7);
+          ctx.restore();
+        },
+        fishball: function (ctx, u, rng) {
+          ball(ctx, 0, 0, u * 0.7, "#FFF6E0", "#EBD6AA", "#B99A63");
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, 0, u * 0.7, 0, TAU);
+          ctx.clip();
+          speckle(ctx, rng, 16, u * 0.6, "rgba(150,115,60,0.3)", 0.8, 1.6, 1);
+          ctx.restore();
+          gloss(ctx, -u * 0.25, -u * 0.3, u * 0.27, u * 0.15, -0.6, 0.8);
+        },
+        naruto: function (ctx, u) {
+          var n = 12;
+          ctx.beginPath();
+          for (var i = 0; i <= n * 8; i++) {
+            var a = (i / (n * 8)) * TAU;
+            var r = u * 0.72 * (1 + Math.sin(a * n) * 0.05);
+            var x = Math.cos(a) * r;
+            var y = Math.sin(a) * r * 0.9;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          ctx.fillStyle = radial(ctx, -u * 0.2, -u * 0.2, 2, u * 0.9, [[0, "#FFFFFF"], [1, "#EDE3D6"]]);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(190,170,150,0.7)";
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.beginPath();
+          for (var t = 0; t < 3.2 * TAU; t += 0.12) {
+            var rr = (t / (3.2 * TAU)) * u * 0.52;
+            var sx = Math.cos(t) * rr;
+            var sy = Math.sin(t) * rr * 0.9;
+            if (t === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.strokeStyle = "#EC5F85";
+          ctx.lineWidth = u * 0.1;
+          ctx.lineCap = "round";
+          ctx.stroke();
+          gloss(ctx, -u * 0.25, -u * 0.3, u * 0.3, u * 0.12, -0.4, 0.5);
+        },
+        oden: function (ctx, u, rng) {
+          ctx.save();
+          ctx.rotate(0.3);
+          var L = u * 0.9;
+          var W = u * 0.36;
+          ctx.fillStyle = linear(ctx, 0, -W, 0, W, [[0, "#EBB66E"], [0.5, "#CE8A44"], [1, "#935A25"]]);
+          ctx.beginPath();
+          ctx.moveTo(-L, -W);
+          ctx.lineTo(L, -W);
+          ctx.lineTo(L, W);
+          ctx.lineTo(-L, W);
+          ctx.closePath();
+          ctx.fill();
+          ctx.save();
+          ctx.clip();
+          for (var i = 0; i < 6; i++) {
+            ctx.fillStyle = "rgba(90,45,15,0.55)";
+            ctx.beginPath();
+            ctx.ellipse(-L + (i + 0.5) * (L * 2 / 6) + (rng() - 0.5) * 8, (rng() - 0.5) * W, u * 0.17, W * 0.45, 0, 0, TAU);
+            ctx.fill();
+          }
+          ctx.restore();
+          ctx.fillStyle = "#FFF3DC";
+          ctx.beginPath();
+          ctx.ellipse(L, 0, W * 0.5, W, 0, 0, TAU);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(160,110,60,0.6)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = "#6E4A28";
+          ctx.beginPath();
+          ctx.ellipse(L, 0, W * 0.18, W * 0.4, 0, 0, TAU);
+          ctx.fill();
+          gloss(ctx, -L * 0.2, -W * 0.5, L * 0.55, W * 0.2, 0, 0.55);
+          ctx.restore();
+        },
+        meatball: function (ctx, u, rng) {
+          ball(ctx, 0, 0, u * 0.74, "#C98A5E", "#8D4E2E", "#4A2412");
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, 0, u * 0.74, 0, TAU);
+          ctx.clip();
+          speckle(ctx, rng, 28, u * 0.7, "rgba(60,25,10,0.4)", 1, 2.4, 1);
+          speckle(ctx, rng, 14, u * 0.7, "rgba(230,170,120,0.35)", 1, 2, 1);
+          ctx.restore();
+          gloss(ctx, -u * 0.28, -u * 0.32, u * 0.3, u * 0.15, -0.6, 0.6);
+        },
+        vermicelli: function (ctx, u, rng) {
+          noodleTangle(ctx, u, rng, 15, 4.2, "rgba(176,170,150,0.8)", "rgba(244,241,230,0.95)", 0.55);
+        },
+        bunmoja: function (ctx, u, rng) {
+          noodleTangle(ctx, u, rng, 8, 7.5, "rgba(160,155,138,0.75)", "rgba(240,237,226,0.92)", 0.6);
+        },
+        ramen: function (ctx, u, rng) {
+          noodleTangle(ctx, u, rng, 11, 5.2, "rgba(190,140,40,0.95)", "rgba(246,214,110,1)", 1);
+        },
+        "quail-egg": function (ctx, u, rng) {
+          [[-0.25, 0.1, 0.2, 0.62], [0.35, -0.1, -0.3, 0.52]].forEach(function (e) {
+            ctx.save();
+            ctx.translate(e[0] * u, e[1] * u);
+            ctx.rotate(e[2]);
+            var R = u * e[3];
+            ctx.fillStyle = "rgba(60,20,10,0.25)";
+            ctx.beginPath();
+            ctx.ellipse(1, 3, R * 1.2, R * 0.95, 0, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = radial(ctx, -R * 0.2, -R * 0.3, 2, R * 1.3, [[0, "#FFFFFF"], [1, "#EFE7D8"]]);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, R * 1.15, R * 0.92, 0, 0, TAU);
+            ctx.fill();
+            ball(ctx, 0, 0, R * 0.55, "#FFD76A", "#F3A91B", "#C77A08");
+            gloss(ctx, -R * 0.2, -R * 0.2, R * 0.2, R * 0.12, -0.5, 0.8);
+            ctx.restore();
+          });
+        },
+        cheese: function (ctx, u, rng) {
+          ctx.save();
+          ctx.rotate(-0.2);
+          ctx.fillStyle = "#DC9B1B";
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(-u * 0.75, -u * 0.5 + u * 0.16, u * 1.5, u * 1.0, u * 0.18) : ctx.rect(-u * 0.75, -u * 0.34, u * 1.5, u);
+          ctx.fill();
+          ctx.fillStyle = linear(ctx, 0, -u * 0.5, 0, u * 0.5, [[0, "#FFE27A"], [1, "#F6B92E"]]);
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(-u * 0.75, -u * 0.5, u * 1.5, u * 1.0, u * 0.2) : ctx.rect(-u * 0.75, -u * 0.5, u * 1.5, u);
+          ctx.fill();
+          ctx.fillStyle = "#F2B32C";
+          ctx.beginPath();
+          ctx.ellipse(u * 0.2, u * 0.56, u * 0.2, u * 0.26, 0, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = "rgba(200,125,10,0.55)";
+          [[-0.35, -0.1, 0.12], [0.2, 0.15, 0.1], [0.45, -0.22, 0.08], [-0.1, 0.25, 0.07]].forEach(function (h) {
+            ctx.beginPath();
+            ctx.ellipse(h[0] * u, h[1] * u, h[2] * u, h[2] * u * 0.8, 0, 0, TAU);
+            ctx.fill();
+          });
+          gloss(ctx, -u * 0.25, -u * 0.3, u * 0.5, u * 0.16, 0, 0.6);
+          ctx.restore();
+        },
+        yuba: function (ctx, u, rng) {
+          [[-0.1, 0.12, 0.08], [0.1, -0.1, -0.15]].forEach(function (s) {
+            ctx.save();
+            ctx.translate(s[0] * u, s[1] * u);
+            ctx.rotate(s[2]);
+            var blob = makeBlob(rng, u * 0.82, u * 0.5, 0.38, 11);
+            traceBlob(ctx, blob);
+            ctx.fillStyle = linear(ctx, 0, -u * 0.5, 0, u * 0.5, [[0, "#F6E7BE"], [1, "#DDBF82"]]);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(160,120,60,0.55)";
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+            ctx.save();
+            traceBlob(ctx, blob);
+            ctx.clip();
+            ctx.lineWidth = 1.8;
+            ctx.strokeStyle = "rgba(170,125,60,0.5)";
+            for (var k = -3; k <= 3; k++) {
+              ctx.beginPath();
+              ctx.moveTo(-u, k * u * 0.15);
+              ctx.bezierCurveTo(-u * 0.3, k * u * 0.15 - u * 0.12, u * 0.3, k * u * 0.15 + u * 0.12, u, k * u * 0.15);
+              ctx.stroke();
+            }
+            ctx.restore();
+            ctx.restore();
+          });
+          gloss(ctx, -u * 0.2, -u * 0.25, u * 0.4, u * 0.12, -0.3, 0.45);
+        },
+        youtiao: function (ctx, u, rng) {
+          ctx.save();
+          ctx.rotate(-0.35);
+          [-1, 1].forEach(function (s, idx) {
+            var L = u * 0.85;
+            var W = u * 0.2;
+            ctx.save();
+            ctx.translate(0, s * W * 0.95);
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(-L, -W, L * 2, W * 2, W) : ctx.rect(-L, -W, L * 2, W * 2);
+            ctx.fillStyle = linear(ctx, 0, -W, 0, W, [[0, "#EDAE55"], [0.5, "#CC7F2A"], [1, "#8F4F14"]]);
+            ctx.fill();
+            ctx.save();
+            ctx.clip();
+            speckle(ctx, rng, 24, L * 0.9, "rgba(255,225,150,0.5)", 0.8, 1.8, 0.2);
+            speckle(ctx, rng, 14, L * 0.9, "rgba(90,40,8,0.4)", 0.8, 1.6, 0.2);
+            ctx.restore();
+            gloss(ctx, -L * 0.15, -W * 0.45, L * 0.5, W * 0.22, 0, 0.5);
+            if (idx === 0) {
+              ctx.fillStyle = "#F7E2AC";
+              ctx.beginPath();
+              ctx.ellipse(L, 0, W * 0.35, W * 0.9, 0, 0, TAU);
+              ctx.fill();
+            }
+            ctx.restore();
+          });
+          ctx.restore();
+        },
+        coriander: function (ctx, u, rng) {
+          for (var i = 0; i < 4; i++) {
+            ctx.save();
+            ctx.rotate(-1.2 + i * 0.75);
+            ctx.strokeStyle = "#5C9E3C";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -u * 0.55);
+            ctx.stroke();
+            [[-0.22, -0.78], [0.22, -0.78], [0, -0.95]].forEach(function (p) {
+              ctx.fillStyle = radial(ctx, p[0] * u, p[1] * u, 1, u * 0.28, [[0, "#7CC356"], [1, "#2F7B2E"]]);
+              ctx.beginPath();
+              ctx.ellipse(p[0] * u, p[1] * u, u * 0.2, u * 0.17, p[0] * 2, 0, TAU);
+              ctx.fill();
+            });
+            ctx.restore();
+          }
+        },
+        mochi: function (ctx, u) {
+          [[-0.35, 0.1], [0.35, -0.05]].forEach(function (p, idx) {
+            var rx = u * 0.5;
+            var ry = u * 0.4;
+            ctx.save();
+            ctx.translate(p[0] * u, p[1] * u);
+            ctx.fillStyle = linear(ctx, 0, 0, 0, u * 0.5, [[0, "#EBDCC0"], [1, "#C9B38A"]]);
+            ctx.beginPath();
+            ctx.ellipse(0, u * 0.18, rx, ry, 0, 0, TAU);
+            ctx.fill();
+            ctx.fillRect(-rx, 0, rx * 2, u * 0.18);
+            ctx.fillStyle = radial(ctx, -rx * 0.2, -ry * 0.3, 2, rx * 1.2, [[0, "#FFFFFF"], [0.7, "#FBF1DF"], [1, "#E3D2AF"]]);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(170,110,50,0.5)";
+            ctx.lineWidth = 3;
+            ctx.lineCap = "round";
+            for (var k = -1; k <= 1; k++) {
+              ctx.beginPath();
+              ctx.moveTo(-rx * 0.6 + k * 3, k * ry * 0.35 - 2);
+              ctx.lineTo(rx * 0.6 + k * 3, k * ry * 0.35 + 2);
+              ctx.stroke();
+            }
+            gloss(ctx, -rx * 0.3, -ry * 0.35, rx * 0.4, ry * 0.2, 0, idx ? 0.5 : 0.7);
+            ctx.restore();
+          });
+        },
+      };
+
+      function noodleTangle(ctx, u, rng, strands, width, edge, fill, curl) {
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        for (var pass = 0; pass < 2; pass++) {
+          var r2 = makeRng(hashString("n" + strands + width) + 7);
+          for (var i = 0; i < strands; i++) {
+            var cx = (r2() - 0.5) * u * 0.9;
+            var cy = (r2() - 0.5) * u * 0.3;
+            var rad = u * (0.35 + r2() * 0.6);
+            var a0 = r2() * TAU;
+            var span = 1.6 + r2() * 2.6;
+            var freq = 3 + r2() * 4;
+            var amp = u * 0.07 * curl;
+            var phase = r2() * TAU;
+            ctx.beginPath();
+            for (var k = 0; k <= 26; k++) {
+              var t = k / 26;
+              var ang = a0 + t * span;
+              var rr = rad + Math.sin(t * freq * Math.PI + phase) * amp;
+              var x = cx + Math.cos(ang) * rr;
+              var y = cy + Math.sin(ang) * rr * 0.45;
+              if (k === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.lineWidth = pass === 0 ? width + 2.4 : width * 0.6;
+            ctx.strokeStyle = pass === 0 ? edge : fill;
+            ctx.stroke();
+          }
+        }
+      }
+
+      function drawDishItem(ctx, id, x, y, u, rot, rng) {
+        ctx.save();
+        ctx.translate(x, y + u * 0.42);
+        ctx.scale(1, 0.34);
+        ctx.fillStyle = radial(ctx, 0, 0, 0, u * 1.2, [[0, "rgba(30,0,0,0.5)"], [0.6, "rgba(30,0,0,0.22)"], [1, "rgba(30,0,0,0)"]]);
+        ctx.beginPath();
+        ctx.arc(0, 0, u * 1.2, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        var fn = DRAWERS[id];
+        if (fn) fn(ctx, u, rng);
+        ctx.restore();
+      }
+
+      function drawBowlShell(ctx) {
+        var g = GEO;
+        ctx.fillStyle = radial(ctx, 400, 640, 0, 340, [[0, "rgba(60,10,0,0.55)"], [0.6, "rgba(60,10,0,0.25)"], [1, "rgba(60,10,0,0)"]]);
+        ctx.save();
+        ctx.translate(400, 640);
+        ctx.scale(1, 0.12);
+        ctx.translate(-400, -640);
+        ctx.beginPath();
+        ctx.arc(400, 640, 340, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = linear(ctx, 270, 0, 530, 0, [[0, "#5C0F0A"], [0.5, "#A8231A"], [1, "#4E0C08"]]);
+        ctx.beginPath();
+        ctx.moveTo(270, 585);
+        ctx.lineTo(250, 640);
+        ctx.quadraticCurveTo(400, 662, 550, 640);
+        ctx.lineTo(530, 585);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(g.cx - g.rimRx + 4, g.rimCy);
+        ctx.bezierCurveTo(g.cx - g.rimRx + 14, 520, 230, 628, 400, 628);
+        ctx.bezierCurveTo(570, 628, g.cx + g.rimRx - 14, 520, g.cx + g.rimRx - 4, g.rimCy);
+        ctx.closePath();
+        ctx.fillStyle = linear(ctx, 60, 0, 740, 0, [[0, "#5E100B"], [0.18, "#B52619"], [0.34, "#E8502E"], [0.55, "#C42B1D"], [0.82, "#8F1B12"], [1, "#4D0B07"]]);
+        ctx.fill();
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = linear(ctx, 0, 380, 0, 630, [[0, "rgba(0,0,0,0)"], [1, "rgba(40,0,0,0.5)"]]);
+        ctx.fillRect(0, 380, DISH_W, 260);
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(255,215,120,0.9)";
+        ctx.lineWidth = 4;
+        ctx.setLineDash([14, 9]);
+        ctx.beginPath();
+        ctx.ellipse(400, 420, 316, 112, 0, 0.12, Math.PI - 0.12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(255,230,160,0.6)";
+        ctx.beginPath();
+        ctx.ellipse(400, 440, 296, 106, 0, 0.14, Math.PI - 0.14);
+        ctx.stroke();
+        ctx.fillStyle = linear(ctx, 120, 0, 250, 0, [[0, "rgba(255,255,255,0)"], [0.5, "rgba(255,225,200,0.38)"], [1, "rgba(255,255,255,0)"]]);
+        ctx.beginPath();
+        ctx.moveTo(130, 420);
+        ctx.quadraticCurveTo(160, 540, 270, 600);
+        ctx.lineTo(300, 590);
+        ctx.quadraticCurveTo(200, 530, 180, 420);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.ellipse(g.cx, g.rimCy, g.rimRx, g.rimRy, 0, 0, TAU);
+        ctx.fillStyle = linear(ctx, 0, g.rimCy - g.rimRy, 0, g.rimCy + g.rimRy, [[0, "#FFFDF6"], [1, "#EBD4B2"]]);
+        ctx.fill();
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = "#BD2A1B";
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(g.cx, g.rimCy + 2, g.inRx, g.inRy, 0, 0, TAU);
+        ctx.fillStyle = linear(ctx, 0, g.rimCy - g.inRy, 0, g.rimCy + g.inRy, [[0, "#B99D74"], [0.5, "#E8D3B1"], [1, "#FFF5E2"]]);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(120,80,40,0.35)";
+        ctx.stroke();
+      }
+
+      function drawBroth(ctx, theme, look, rng) {
+        var g = GEO;
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(g.cx, g.brCy, g.brRx, g.brRy, 0, 0, TAU);
+        ctx.clip();
+        ctx.fillStyle = radial(ctx, 380, 340, 10, 340, [[0, theme.stops[0]], [0.62, theme.stops[1]], [1, theme.stops[2]]]);
+        ctx.fillRect(0, 200, DISH_W, 300);
+
+        for (var i = 0; i < 40; i++) {
+          var px = g.cx + (rng() - 0.5) * g.brRx * 2;
+          var py = g.brCy + (rng() - 0.5) * g.brRy * 2;
+          var r = 20 + rng() * 60;
+          var dark = rng() > 0.5;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.scale(1, 0.38);
+          ctx.fillStyle = radial(ctx, 0, 0, 0, r, [[0, dark ? "rgba(70,8,0,0.22)" : "rgba(255,190,120,0.2)"], [1, "rgba(0,0,0,0)"]]);
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        var films = Math.round(6 + look.oil * 14);
+        for (var f = 0; f < films; f++) {
+          var fx = g.cx + (rng() - 0.5) * g.brRx * 1.8;
+          var fy = g.brCy + (rng() - 0.5) * g.brRy * 1.6;
+          var fr = 30 + rng() * 70;
+          ctx.save();
+          ctx.translate(fx, fy);
+          ctx.scale(1, 0.4);
+          ctx.fillStyle = radial(ctx, 0, 0, 0, fr, [[0, "rgba(" + look.filmRgb + "," + (0.35 * look.oil + 0.05).toFixed(2) + ")"], [1, "rgba(" + look.filmRgb + ",0)"]]);
+          ctx.beginPath();
+          ctx.arc(0, 0, fr, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        var drops = Math.round(60 + look.oil * 200);
+        for (var d = 0; d < drops; d++) {
+          var a = rng() * TAU;
+          var rr = Math.sqrt(rng());
+          var dx = g.cx + Math.cos(a) * rr * g.brRx * 0.97;
+          var dy = g.brCy + Math.sin(a) * rr * g.brRy * 0.95;
+          var dr = 3 + rng() * rng() * 18;
+          ctx.save();
+          ctx.translate(dx, dy);
+          ctx.scale(1, 0.42);
+          ctx.fillStyle = radial(ctx, 0, 0, 0, dr, [[0, "rgba(" + look.oilRgb + "," + (0.35 + 0.35 * look.oil).toFixed(2) + ")"], [0.8, "rgba(" + look.oilRgb + ",0.18)"], [1, "rgba(" + look.oilRgb + ",0)"]]);
+          ctx.beginPath();
+          ctx.arc(0, 0, dr, 0, TAU);
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = "rgba(255,240,200,0.45)";
+          ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,0.7)";
+          ctx.beginPath();
+          ctx.ellipse(-dr * 0.3, -dr * 0.35, dr * 0.22, dr * 0.14, 0, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.fillStyle = linear(ctx, 0, g.brCy - g.brRy, 0, g.brCy + g.brRy * 0.2, [[0, "rgba(40,4,0,0.5)"], [0.45, "rgba(40,4,0,0.08)"], [1, "rgba(40,4,0,0)"]]);
+        ctx.fillRect(0, g.brCy - g.brRy, DISH_W, g.brRy * 1.3);
+
+        ctx.save();
+        ctx.translate(g.cx, g.brCy);
+        ctx.scale(1, g.brRy / g.brRx);
+        ctx.fillStyle = radial(ctx, 0, 0, g.brRx * 0.6, g.brRx, [[0, "rgba(40,4,0,0)"], [1, "rgba(40,4,0,0.5)"]]);
+        ctx.beginPath();
+        ctx.arc(0, 0, g.brRx, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+
+        gloss(ctx, 290, g.brCy - 52, 130, 22, -0.08, 0.3);
+        gloss(ctx, 520, g.brCy + 38, 70, 10, 0.1, 0.22);
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.ellipse(g.cx, g.brCy, g.brRx, g.brRy, 0, 0.1, Math.PI - 0.1);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "rgba(255,235,210,0.35)";
+        ctx.stroke();
+      }
+
+      function liftAt(area, x, y, height) {
+        var dx = (x - area.cx) / area.rx;
+        var dy = (y - area.cy) / area.ry;
+        var d2 = Math.min(1, dx * dx + dy * dy);
+        return height * (1 - d2);
+      }
+
+      function drawGarnish(ctx, rng, n, look, spice, area, height) {
+        function rp() {
+          var a = rng() * TAU;
+          var r = Math.sqrt(rng());
+          var x = area.cx + Math.cos(a) * r * area.rx * 1.05;
+          var y = area.cy + Math.sin(a) * r * area.ry * 1.05;
+          return [x, y - liftAt(area, x, y, height)];
+        }
+        var i;
+        var onions = Math.round(14 + n * 0.7);
+        for (i = 0; i < onions; i++) {
+          var p = rp();
+          var rr = 6 + rng() * 5;
+          ctx.save();
+          ctx.translate(p[0], p[1]);
+          ctx.rotate(rng() * 3);
+          ctx.scale(1, 0.75);
+          ctx.fillStyle = "rgba(30,0,0,0.25)";
+          ctx.beginPath();
+          ctx.arc(1.5, 3, rr, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = "#DDF2B0";
+          ctx.beginPath();
+          ctx.arc(0, 0, rr, 0, TAU);
+          ctx.fill();
+          ctx.lineWidth = rr * 0.42;
+          ctx.strokeStyle = i % 3 ? "#52B043" : "#3C9A34";
+          ctx.beginPath();
+          ctx.arc(0, 0, rr * 0.82, 0, TAU);
+          ctx.stroke();
+          ctx.restore();
+        }
+        var sesame = Math.round(30 + n * 1.5);
+        for (i = 0; i < sesame; i++) {
+          var s = rp();
+          ctx.save();
+          ctx.translate(s[0], s[1]);
+          ctx.rotate(rng() * 3);
+          ctx.fillStyle = "rgba(30,0,0,0.3)";
+          ctx.beginPath();
+          ctx.ellipse(1, 1.5, 3.6, 2, 0, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = i % 5 === 0 ? "#6B4A2A" : "#F5E6C4";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 3.4, 1.9, 0, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+        var flakes = Math.round((40 + n * 1.8) * look.flakes);
+        for (i = 0; i < flakes; i++) {
+          var fl = rp();
+          ctx.save();
+          ctx.translate(fl[0], fl[1]);
+          ctx.rotate(rng() * 3);
+          ctx.fillStyle = i % 3 ? "#C21A0E" : "#E8481C";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 3 + rng() * 3, 1.8 + rng() * 1.2, 0, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+        if (look.pepper) {
+          var peppers = Math.round(4 + n * 0.35);
+          for (i = 0; i < peppers; i++) {
+            var pp = rp();
+            ball(ctx, pp[0], pp[1], 3.6 + rng() * 1.6, "#9A6A4C", "#4A2A1B", "#1E0E08");
+          }
+        }
+      }
+
+      function renderDish(order, totals, theme) {
+        var canvas = dishView.canvas;
+        if (!canvas || !canvas.getContext) return;
+        var ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        var scale = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+        canvas.width = Math.round(DISH_W * scale);
+        canvas.height = Math.round(DISH_H * scale);
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        ctx.clearRect(0, 0, DISH_W, DISH_H);
+
+        var look = SPICE_LOOK[order.spice] || SPICE_LOOK["2"];
+        var ids = canonicalIds(order.counts).slice(0, DISH_MAX_PIECES);
+        var seed = hashString(ids.join(",") + "|" + order.spice);
+        var rng = makeRng(seed);
+        var n = ids.length;
+
+        drawBowlShell(ctx);
+        drawBroth(ctx, theme, look, makeRng(seed ^ 0x9e3779b9));
+
+        var area = { cx: 400, cy: 356, rx: 236, ry: 64 };
+        var height = Math.min(125, 18 + n * 3.4);
+        var size = Math.max(54, Math.min(90, 104 - n * 0.9));
+        var NOODLES = { vermicelli: 1, bunmoja: 1, ramen: 1 };
+        var TOP = { "quail-egg": 1, cheese: 1, coriander: 1, yuba: 1 };
+        var placed = [];
+        ids.forEach(function (id) {
+          var best = null;
+          var bestD = -1;
+          var zone = NOODLES[id] ? { cx: area.cx, cy: area.cy + 6, rx: area.rx * 0.6, ry: area.ry * 0.4 } : area;
+          for (var c = 0; c < 16; c++) {
+            var a = rng() * TAU;
+            var r = Math.sqrt(rng());
+            var px = zone.cx + Math.cos(a) * r * zone.rx;
+            var py = zone.cy + Math.sin(a) * r * zone.ry;
+            var dmin = placed.length ? Infinity : 1;
+            for (var k = 0; k < placed.length; k++) {
+              var ddx = px - placed[k].x;
+              var ddy = (py - placed[k].y) * 2.4;
+              var dd = ddx * ddx + ddy * ddy;
+              if (dd < dmin) dmin = dd;
+            }
+            if (dmin > bestD) {
+              bestD = dmin;
+              best = [px, py];
+            }
+          }
+          var isNoodle = !!NOODLES[id];
+          var lift = liftAt(area, best[0], best[1], height) * (isNoodle ? 0.35 : 1);
+          placed.push({
+            id: id,
+            x: best[0],
+            y: best[1],
+            drawY: best[1] - lift,
+            u: size * (isNoodle ? 1.15 : 1) * (0.92 + rng() * 0.16),
+            rot: isNoodle || id === "sprouts" ? rng() * TAU : (rng() - 0.5) * 1.1,
+            layer: isNoodle ? 0 : TOP[id] ? 2 : 1,
+            seed: Math.floor(rng() * 1e9),
+          });
+        });
+        placed.sort(function (a, b) {
+          return a.layer - b.layer || a.y - b.y;
+        });
+        var topY = 330;
+        placed.forEach(function (p) {
+          drawDishItem(ctx, p.id, p.x, p.drawY, p.u, p.rot, makeRng(p.seed));
+          topY = Math.min(topY, p.drawY - p.u * 0.7);
+        });
+        drawGarnish(ctx, makeRng(seed ^ 0x51ed270b), n, look, order.spice, area, height);
+
+        ctx.beginPath();
+        ctx.ellipse(GEO.cx, GEO.rimCy, GEO.rimRx, GEO.rimRy, 0, 0.18, Math.PI - 0.18);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(255,255,255,0.55)";
+        ctx.stroke();
+
+        dishView.topY = Math.max(40, topY);
+        var names = [];
+        INGREDIENTS.forEach(function (item) {
+          if (order.counts[item.id] > 0) names.push(item.name);
+        });
+        canvas.setAttribute("aria-label", "完成した麻辣湯のイメージ（" + theme.label + "）。具材：" + names.join("、"));
+      }
+
+      function drawSteamFrame(t) {
+        var c = dishView.steam;
+        if (!c) return;
+        var ctx = c.getContext("2d");
+        if (!ctx) return;
+        var k = c.width / DISH_W;
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        ctx.clearRect(0, 0, DISH_W, DISH_H);
+        var baseY = dishView.topY + 40;
+        for (var i = 0; i < 16; i++) {
+          var life = 4.6 + (i % 4) * 0.6;
+          var ph = (t / life + i / 16) % 1;
+          var x = 400 + ((i * 83) % 360) - 180 + Math.sin(ph * 5 + i) * 26 * ph;
+          var y = baseY - ph * (baseY - 10);
+          var r = 30 + ph * 80;
+          var alpha = Math.sin(ph * Math.PI) * 0.26;
+          ctx.fillStyle = radial(ctx, x, y, 0, r, [[0, "rgba(255,250,244," + alpha.toFixed(3) + ")"], [1, "rgba(255,250,244,0)"]]);
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, TAU);
+          ctx.fill();
+        }
+      }
+
+      function stopSteam() {
+        if (dishView.steamRaf) {
+          window.cancelAnimationFrame(dishView.steamRaf);
+          dishView.steamRaf = 0;
+        }
+      }
+
+      function startSteam() {
+        stopSteam();
+        if (!dishView.steam) return;
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduce) {
+          drawSteamFrame(2.4);
+          return;
+        }
+        var t0 = window.performance.now();
+        function loop(now) {
+          if (!state.isCompleteView) {
+            dishView.steamRaf = 0;
+            return;
+          }
+          drawSteamFrame((now - t0) / 1000);
+          dishView.steamRaf = window.requestAnimationFrame(loop);
+        }
+        dishView.steamRaf = window.requestAnimationFrame(loop);
+      }
+
       // Same ingredient order for the owner and for anyone opening the shared URL,
       // mixed round-robin so the heap looks natural.
       function canonicalIds(counts) {
@@ -1564,9 +2600,6 @@
         var theme = SPICE_THEMES[order.spice] || SPICE_THEMES["2"];
         var isShared = mode === "shared";
 
-        el.completeBrothStop1.setAttribute("stop-color", theme.stops[0]);
-        el.completeBrothStop2.setAttribute("stop-color", theme.stops[1]);
-        el.completeBrothStop3.setAttribute("stop-color", theme.stops[2]);
 
         if (isShared) {
           el.completeBadgeText.textContent = "シェアされた麻辣湯をどうぞ！";
@@ -1592,68 +2625,14 @@
           "円）";
         el.shareUrlInput.value = buildShareUrl(order);
 
-        // Heaped ingredients on the broth
-        el.completeBowlLayer.textContent = "";
-        var allIds = canonicalIds(counts);
-        var totalPieces = allIds.length;
-        var visibleIds = allIds.slice(-MAX_VISIBLE_TOKENS);
-        var overflowCount = Math.max(0, totalPieces - MAX_VISIBLE_TOKENS);
-
+        renderDish(order, totals, theme);
+        var totalPieces = totals.totalPieces;
+        var overflowCount = Math.max(0, totalPieces - DISH_MAX_PIECES);
         if (overflowCount > 0) {
           el.completeBowlOverflow.textContent = "ほか +" + overflowCount + "個";
           el.completeBowlOverflow.classList.remove("hidden");
         } else {
           el.completeBowlOverflow.classList.add("hidden");
-        }
-
-        var garnishSpots = [];
-        visibleIds.forEach(function (id, vi) {
-          var item = ingredientMap[id];
-          if (!item) return;
-
-          var pos = getTokenPosition(DISH_SLOTS, DISH_EXTRA, vi, vi + 1);
-          garnishSpots.push(pos);
-          var token = document.createElement("span");
-          token.setAttribute("title", item.name + "（" + item.grams + "g）");
-          token.setAttribute("aria-hidden", "true");
-          token.className =
-            "bowl-token bowl-token-steady flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 text-3xl sm:text-4xl leading-none";
-          token.textContent = item.emoji;
-          token.style.left = pos.left;
-          token.style.top = pos.top;
-          token.style.setProperty("--rot", pos.rot);
-          token.style.zIndex = String(pos.z);
-          el.completeBowlLayer.appendChild(token);
-        });
-
-        // Garnish: green onion, sesame and chili flakes sprinkled over the heap
-        var garnishCount = Math.min(30, 8 + visibleIds.length);
-        for (var g = 0; g < garnishCount; g++) {
-          var base = garnishSpots[(g * 7) % Math.max(1, garnishSpots.length)] || { left: "50%", top: "44%" };
-          var kind = g % 4;
-          var gx = parseFloat(base.left) + (((g * 37) % 13) - 6) * 0.7;
-          var gy = parseFloat(base.top) + (((g * 23) % 11) - 5) * 0.8;
-          var dot = document.createElement("span");
-          dot.setAttribute("aria-hidden", "true");
-          dot.className = "dish-garnish";
-          if (kind === 0 || kind === 1) {
-            dot.style.width = "11px";
-            dot.style.height = "4px";
-            dot.style.background = kind === 0 ? "#4ADE80" : "#16A34A";
-          } else if (kind === 2) {
-            dot.style.width = "5px";
-            dot.style.height = "3px";
-            dot.style.background = "#FEF3C7";
-          } else {
-            dot.style.width = "6px";
-            dot.style.height = "3px";
-            dot.style.background = "#B91C1C";
-          }
-          dot.style.left = gx.toFixed(2) + "%";
-          dot.style.top = gy.toFixed(2) + "%";
-          dot.style.setProperty("--rot", ((g * 47) % 180) + "deg");
-          dot.style.zIndex = "250";
-          el.completeBowlLayer.appendChild(dot);
         }
 
         // Receipt (base soup + selected ingredients)
@@ -1685,7 +2664,7 @@
           if (qty <= 0) return;
 
           var subGrams = item.grams * qty;
-          var subPrice = subGrams * PRICE_PER_GRAM;
+          var subPrice = priceOf(subGrams);
 
           var li = document.createElement("li");
           li.className =
@@ -1788,6 +2767,7 @@
         state.viewMode = mode;
         clearShareFeedback();
         renderCompleteView(order, mode);
+        startSteam();
 
         el.simulatorView.classList.add("hidden");
         el.orderCompleteView.classList.remove("hidden");
@@ -1815,6 +2795,7 @@
 
       function closeOrderComplete() {
         state.isCompleteView = false;
+        stopSteam();
         clearShareFeedback();
         try {
           window.history.replaceState(null, "", baseUrl());
@@ -1851,7 +2832,7 @@
           var qty = order.counts[item.id] || 0;
           if (qty <= 0) return;
           var subGrams = item.grams * qty;
-          var subPrice = subGrams * PRICE_PER_GRAM;
+          var subPrice = priceOf(subGrams);
           lines.push(
             "・" +
               item.emoji +
