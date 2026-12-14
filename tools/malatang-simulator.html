@@ -3,721 +3,2274 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="麻辣湯（マーラータン）の具材を選んで、重さ・料金・どんぶりの見た目をリアルタイムにシミュレーションできるツール。" />
   <title>麻辣湯（マーラータン）シミュレーター</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+JP:wght@500;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"M PLUS Rounded 1c"', '"Noto Sans JP"', 'sans-serif'],
+            sans: ['"Noto Sans JP"', '"M PLUS Rounded 1c"', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFF8F0',
+            ivory: '#FFFDF9',
+            sand: '#F2DFC8',
+            ink: '#2A1810',
+            spice: '#6B4C3B',
+            chili: {
+              50: '#FEF2F0',
+              100: '#FDE2DD',
+              500: '#E54426',
+              600: '#D6321D',
+              700: '#B52514',
+            },
+            tangerine: {
+              50: '#FFF5EB',
+              100: '#FFE6CC',
+              500: '#F97316',
+              600: '#EA580C',
+            },
+          },
+        },
+      },
+    };
+  </script>
   <style>
-    html { -webkit-tap-highlight-color: transparent; }
-    body { font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; }
-    .emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
-    .tabular { font-variant-numeric: tabular-nums; }
+    :root {
+      color-scheme: light;
+    }
 
-    @keyframes drop { 0% { transform: translateY(-140px) scale(.5); opacity: 0; } 60% { opacity: 1; } 80% { transform: translateY(6px) scale(1.1); } 100% { transform: translateY(0) scale(1); opacity: 1; } }
-    .drop { animation: drop .5s cubic-bezier(.3, 1.2, .5, 1) both; }
-    @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
-    .bump { animation: bump .28s ease-out; }
-    @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.25); } 100% { transform: scale(1); } }
-    .pop { animation: pop .25s ease-out; }
-    @keyframes wobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
-    .wobble { animation: wobble .5s ease-in-out; }
-    @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-    .floaty { animation: floaty 3s ease-in-out infinite; }
+    body {
+      background-color: #FFF8F0;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(251, 146, 60, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 4%, rgba(229, 68, 38, 0.12), transparent 34%);
+      color: #2A1810;
+    }
 
-    .card-ing { transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease, background-color .12s ease; }
-    .card-ing:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -8px rgba(225, 29, 72, .45); border-color: #fb7185; }
-    .card-ing:active { transform: scale(.95); }
-    .card-ing.selected { border-color: #e11d48; background: #fff1f2; }
+    .warm-card {
+      background: #FFFDF9;
+      border: 1px solid #F0DAC0;
+      box-shadow: 0 10px 26px -14px rgba(139, 58, 25, 0.22);
+    }
 
-    #stage { background: #05010f; }
-    .beam { position: absolute; top: -10%; width: 22vmax; height: 140%; left: var(--l); background: linear-gradient(to bottom, var(--c), transparent 80%); opacity: .55; filter: blur(6px); transform-origin: top center; mix-blend-mode: screen; clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); animation: sway 1s ease-in-out infinite alternate; animation-delay: var(--d); }
-    @keyframes sway { from { transform: rotate(calc(var(--r) - 20deg)); } to { transform: rotate(calc(var(--r) + 20deg)); } }
-    .eq { flex: 1; transform-origin: bottom; background: linear-gradient(to top, #ff2d95, #fde047 60%, #22d3ee); border-radius: 4px 4px 0 0; animation: eq .45s ease-in-out infinite alternate; }
-    @keyframes eq { from { transform: scaleY(.1); } to { transform: scaleY(1); } }
-    .neon { font-weight: 900; line-height: 1; text-align: center; color: #fff; letter-spacing: .02em; text-shadow: 0 0 8px #fff, 0 0 22px #ff2d95, 0 0 44px #ff2d95, 0 0 80px #22d3ee; }
-    @keyframes slam { 0% { transform: scale(3.2) rotate(-6deg); opacity: 0; filter: blur(14px); } 55% { transform: scale(.92) rotate(1deg); opacity: 1; filter: blur(0); } 100% { transform: scale(1) rotate(0); opacity: 1; } }
-    .slam { animation: slam .45s cubic-bezier(.2, .9, .3, 1.2) both; }
-    @keyframes ring { 0% { transform: translate(-50%, -50%) scale(.2); opacity: .9; } 100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; } }
-    #stRing { position: absolute; left: 50%; top: 50%; width: 40vmin; height: 40vmin; border-radius: 9999px; border: 6px solid #22d3ee; box-shadow: 0 0 40px #22d3ee, inset 0 0 40px #ff2d95; opacity: 0; pointer-events: none; }
-    #stRing.go { animation: ring .55s ease-out; }
-    @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
-    #stFlash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
-    #stFlash.go { animation: flash .7s ease-out; }
-    @keyframes twinkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.2); } }
-    .sparkle { position: absolute; animation: twinkle 1.6s ease-in-out infinite; pointer-events: none; }
+    /* Bowl steam animation */
+    @keyframes steam-rise {
+      0% {
+        transform: translateY(10px) scaleX(0.92);
+        opacity: 0;
+      }
+      35% {
+        opacity: 0.72;
+      }
+      100% {
+        transform: translateY(-22px) scaleX(1.1);
+        opacity: 0;
+      }
+    }
 
-    @keyframes dishIn { 0% { transform: scale(.55) translateY(40px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
-    .dish-in { animation: dishIn .7s cubic-bezier(.2, 1.1, .3, 1) both; }
-    @keyframes steam { 0% { transform: translateY(24px) scaleX(.9); opacity: 0; } 25% { opacity: .75; } 100% { transform: translateY(-70px) scaleX(1.25); opacity: 0; } }
-    .steam { transform-box: fill-box; transform-origin: center; animation: steam 3.2s ease-out infinite; }
+    .steam-path {
+      animation: steam-rise 3.1s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+    .steam-path-2 {
+      animation-delay: 1.05s;
+      animation-duration: 3.5s;
+    }
+    .steam-path-3 {
+      animation-delay: 2.05s;
+      animation-duration: 2.9s;
+    }
+
+    /* Ingredient drop-in bounce inside bowl */
+    @keyframes ingredient-drop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -155%) scale(0.35) rotate(var(--rot, 0deg));
+      }
+      62% {
+        opacity: 1;
+        transform: translate(-50%, -42%) scale(1.18) rotate(var(--rot, 0deg));
+      }
+      82% {
+        transform: translate(-50%, -54%) scale(0.94) rotate(var(--rot, 0deg));
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1) rotate(var(--rot, 0deg));
+      }
+    }
+
+    @keyframes gentle-simmer {
+      0%, 100% {
+        transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+      }
+      50% {
+        transform: translate(-50%, calc(-50% - 2px)) rotate(calc(var(--rot, 0deg) + 2deg));
+      }
+    }
+
+    .bowl-token {
+      position: absolute;
+      transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+      transition: left 260ms ease, top 260ms ease, transform 180ms ease;
+      filter: drop-shadow(0 3px 4px rgba(58, 18, 6, 0.32));
+    }
+
+    .bowl-token-enter {
+      animation:
+        ingredient-drop 420ms cubic-bezier(0.22, 1.25, 0.36, 1) forwards,
+        gentle-simmer 3.4s ease-in-out 480ms infinite;
+    }
+
+    .bowl-token-steady {
+      animation: gentle-simmer 3.4s ease-in-out infinite;
+    }
+
+    .bowl-token:hover,
+    .bowl-token:focus-visible {
+      z-index: 90 !important;
+      filter: drop-shadow(0 6px 8px rgba(58, 18, 6, 0.45));
+    }
+
+    /* Number bump feedback */
+    @keyframes num-bump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    .num-bump {
+      animation: num-bump 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Floating toast feedback on bowl */
+    @keyframes float-pop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 8px) scale(0.9);
+      }
+      20% {
+        opacity: 1;
+        transform: translate(-50%, 0px) scale(1);
+      }
+      80% {
+        opacity: 1;
+        transform: translate(-50%, -10px) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -20px) scale(0.96);
+      }
+    }
+
+    .float-toast {
+      animation: float-pop 950ms ease-out forwards;
+    }
+
+    /* Order complete screen entrance */
+    @keyframes complete-fade-up {
+      0% {
+        opacity: 0;
+        transform: translateY(16px) scale(0.98);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes complete-bowl-pop {
+      0% {
+        opacity: 0;
+        transform: scale(0.88);
+      }
+      65% {
+        opacity: 1;
+        transform: scale(1.03);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .complete-enter {
+      animation: complete-fade-up 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .complete-bowl-enter {
+      animation: complete-bowl-pop 480ms cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
+    }
+
+
+    /* K-pop style order stage */
+    #kp-stage { background: #05010f; }
+    .kp-beam { position: absolute; top: -10%; width: 22vmax; height: 140%; left: var(--l); background: linear-gradient(to bottom, var(--c), transparent 80%); opacity: .55; filter: blur(6px); transform-origin: top center; mix-blend-mode: screen; clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); animation: kp-sway 1s ease-in-out infinite alternate; animation-delay: var(--d); }
+    @keyframes kp-sway { from { transform: rotate(calc(var(--r) - 20deg)); } to { transform: rotate(calc(var(--r) + 20deg)); } }
+    .kp-eq { flex: 1; transform-origin: bottom; background: linear-gradient(to top, #ff2d95, #fde047 60%, #22d3ee); border-radius: 4px 4px 0 0; animation: kp-eq .45s ease-in-out infinite alternate; }
+    @keyframes kp-eq { from { transform: scaleY(.1); } to { transform: scaleY(1); } }
+    .kp-neon { font-weight: 900; line-height: 1; text-align: center; color: #fff; letter-spacing: .02em; text-shadow: 0 0 8px #fff, 0 0 22px #ff2d95, 0 0 44px #ff2d95, 0 0 80px #22d3ee; }
+    @keyframes kp-slam { 0% { transform: scale(3.2) rotate(-6deg); opacity: 0; filter: blur(14px); } 55% { transform: scale(.92) rotate(1deg); opacity: 1; filter: blur(0); } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+    .kp-slam { animation: kp-slam .45s cubic-bezier(.2, .9, .3, 1.2) both; }
+    @keyframes kp-ring { 0% { transform: translate(-50%, -50%) scale(.2); opacity: .9; } 100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; } }
+    #kp-ring { position: absolute; left: 50%; top: 50%; width: 40vmin; height: 40vmin; border-radius: 9999px; border: 6px solid #22d3ee; box-shadow: 0 0 40px #22d3ee, inset 0 0 40px #ff2d95; opacity: 0; pointer-events: none; }
+    #kp-ring.go { animation: kp-ring .55s ease-out; }
+    @keyframes kp-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+    #kp-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+    #kp-flash.go { animation: kp-flash .7s ease-out; }
+    @keyframes kp-twinkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.2); } }
+    .kp-sparkle { position: absolute; animation: kp-twinkle 1.6s ease-in-out infinite; pointer-events: none; }
+
+    .dish-garnish { position: absolute; pointer-events: none; border-radius: 9999px; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); }
+
+    .tab-scroll {
+      scrollbar-width: none;
+    }
+    .tab-scroll::-webkit-scrollbar {
+      display: none;
+    }
 
     @media (prefers-reduced-motion: reduce) {
-      .beam, .eq, .sparkle, .floaty, .steam { animation: none !important; }
-      #stFlash.go { animation-duration: 1.2s; }
+      .steam-path,
+      .bowl-token-enter,
+      .bowl-token-steady,
+      .num-bump,
+      .float-toast,
+      .complete-enter,
+      .complete-bowl-enter,
+      .kp-beam,
+      .kp-eq,
+      .kp-sparkle {
+        animation: none !important;
+      }
     }
   </style>
 </head>
-<body class="bg-orange-50 text-slate-900 min-h-screen">
+<body class="font-sans antialiased min-h-screen pb-28 lg:pb-12">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
+    <!-- Top Header -->
+    <header class="flex items-center justify-between gap-3 mb-4 sm:mb-6">
+      <a
+        href="../index.html"
+        class="inline-flex items-center gap-1.5 rounded-full border border-sand bg-ivory px-3.5 py-2 text-sm font-bold text-spice hover:bg-tangerine-50 hover:text-ink transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500"
+      >
+        <span aria-hidden="true">&larr;</span>
+        <span>一覧へ</span>
+      </a>
 
-  <header class="bg-gradient-to-r from-rose-600 via-red-500 to-orange-500 text-white shadow-lg">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-      <a href="../index.html" class="shrink-0 inline-flex items-center justify-center h-11 w-11 rounded-full bg-white/20 hover:bg-white/30 active:scale-95 transition text-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="ツール一覧へ戻る">←</a>
-      <div class="min-w-0 flex-1">
-        <h1 class="text-lg sm:text-2xl font-extrabold leading-tight truncate"><span class="emoji">🌶️</span> 麻辣湯シミュレーター</h1>
-        <p class="text-xs sm:text-sm text-white/90 truncate">具材を選んで、自分だけの一杯をつくろう！</p>
+      <div class="flex items-center gap-2">
+      <button
+        id="btn-sound"
+        type="button"
+        aria-pressed="true"
+        aria-label="効果音のオン・オフ"
+        class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-sand bg-ivory text-lg hover:bg-tangerine-50 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500"
+      >🔊</button>
+      <button
+        id="btn-reset-top"
+        type="button"
+        disabled
+        class="inline-flex items-center gap-1.5 rounded-full border border-chili-500/40 bg-ivory px-4 py-2 text-sm font-bold text-chili-700 hover:bg-chili-50 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+      >
+        <span aria-hidden="true">↺</span>
+        <span>リセット</span>
+      </button>
       </div>
-      <button id="soundBtn" type="button" class="shrink-0 h-11 w-11 rounded-full bg-white/20 hover:bg-white/30 active:scale-95 transition text-xl emoji focus:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="効果音のオン・オフ" aria-pressed="false">🔊</button>
-    </div>
-  </header>
+    </header>
 
-  <!-- シミュレーション画面 -->
-  <main id="sim" class="max-w-6xl mx-auto px-3 sm:px-4 pb-28 lg:pb-10">
-    <div class="lg:grid lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:gap-8 lg:items-start">
+    <!-- Simulator View -->
+    <div id="simulator-view">
+      <!-- Title Banner -->
+      <div class="mb-5 sm:mb-7">
+        <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-ink flex items-center gap-2.5 flex-wrap">
+          <span aria-hidden="true" class="text-3xl sm:text-4xl">🍲</span>
+          <span>麻辣湯シミュレーター</span>
+        </h1>
+        <p class="mt-1.5 text-sm sm:text-base font-medium text-spice">
+          好きな具材をタップしてどんぶりに入れよう！ 基本スープ <strong class="text-ink font-extrabold">300円</strong> ＋ 具材 <strong class="text-ink font-extrabold">4円/g</strong>（例：800gで3,500円）
+        </p>
+      </div>
 
-      <aside class="sticky top-0 z-20 lg:top-4 -mx-3 sm:mx-0 px-3 sm:px-0 pt-3 pb-2 lg:pt-6 bg-orange-50/95 lg:bg-transparent backdrop-blur lg:backdrop-blur-none">
-        <div class="rounded-3xl bg-white border-2 border-rose-100 shadow-xl shadow-rose-200/40 p-3 sm:p-5">
-          <div class="relative">
-            <span id="fullBadge" class="hidden absolute right-0 top-0 z-10 rounded-full bg-amber-400 text-slate-900 text-sm font-extrabold px-3 py-1 shadow floaty">山盛り！</span>
-            <div id="bowlWrap" class="mx-auto w-full max-w-[420px] max-h-[26vh] lg:max-h-none"></div>
-            <p id="bowlHint" class="absolute inset-x-0 bottom-[22%] text-center text-sm sm:text-base font-bold text-rose-500 pointer-events-none">下の具材をタップして入れてね</p>
-          </div>
-
-          <div class="mt-2 grid grid-cols-2 gap-2 sm:gap-3">
-            <div class="rounded-2xl bg-orange-100 px-3 py-2 text-center">
-              <p class="text-xs sm:text-sm font-bold text-orange-800">具材の重さ</p>
-              <p class="text-3xl sm:text-4xl font-black tabular text-orange-900"><span id="weightVal">0</span><span class="text-lg sm:text-xl ml-0.5">g</span></p>
+      <!-- Main 2-Column Responsive Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start">
+        <!-- Left Column: Bowl Stage + Live Meter + Selected Summary -->
+        <section id="bowl-section" aria-label="どんぶりプレビューと料金計算" class="lg:col-span-5 lg:sticky lg:top-5 flex flex-col gap-4">
+          <!-- Bowl Visual Card -->
+          <div class="warm-card rounded-3xl p-4 sm:p-5 overflow-hidden">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span id="status-badge" class="inline-flex items-center gap-1.5 rounded-full bg-tangerine-100 px-3 py-1 text-xs sm:text-sm font-extrabold text-ink">
+                <span aria-hidden="true">🥢</span>
+                <span>具材を選んでスタート！</span>
+              </span>
+              <span id="item-count-badge" class="text-xs sm:text-sm font-bold text-spice tabular-nums">
+                具材 0品（0個）
+              </span>
             </div>
-            <div class="rounded-2xl bg-rose-600 px-3 py-2 text-center text-white">
-              <p class="text-xs sm:text-sm font-bold text-rose-100">お会計</p>
-              <p class="text-3xl sm:text-4xl font-black tabular"><span id="priceVal">300</span><span class="text-lg sm:text-xl ml-0.5">円</span></p>
+
+            <!-- Bowl Canvas -->
+            <div class="relative w-full max-w-[380px] mx-auto aspect-[10/8] select-none my-1">
+              <!-- Floating Toast on Add/Remove -->
+              <div id="bowl-toast-layer" class="pointer-events-none absolute inset-x-0 top-1 z-50 h-10" aria-hidden="true"></div>
+
+              <!-- SVG Glass Bowl (ingredients pile up inside) -->
+              <svg
+                viewBox="0 0 400 320"
+                class="w-full h-full block"
+                role="img"
+                aria-label="具材が溜まっていくガラスのボウルのイラスト"
+              >
+                <defs>
+                  <radialGradient id="broth-grad" cx="48%" cy="42%" r="58%">
+                    <stop id="broth-stop-1" offset="0%" stop-color="#F16A36" />
+                    <stop id="broth-stop-2" offset="68%" stop-color="#D3361D" />
+                    <stop id="broth-stop-3" offset="100%" stop-color="#9A1B12" />
+                  </radialGradient>
+                  <linearGradient id="bowl-glass-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.5" />
+                    <stop offset="100%" stop-color="#FDA4AF" stop-opacity="0.28" />
+                  </linearGradient>
+                  <linearGradient id="bowl-foot-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#F43F5E" />
+                    <stop offset="100%" stop-color="#BE123C" />
+                  </linearGradient>
+                  <radialGradient id="table-shadow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#7C2D12" stop-opacity="0.28" />
+                    <stop offset="70%" stop-color="#7C2D12" stop-opacity="0.1" />
+                    <stop offset="100%" stop-color="#7C2D12" stop-opacity="0" />
+                  </radialGradient>
+                  <clipPath id="bowl-inner-clip">
+                    <path d="M30 110 C34 215 112 280 200 280 C288 280 366 215 370 110 Z" />
+                  </clipPath>
+                </defs>
+
+                <ellipse cx="200" cy="298" rx="140" ry="16" fill="url(#table-shadow)" />
+                <path d="M140 274 H260 L270 296 H130 Z" fill="url(#bowl-foot-grad)" />
+
+                <!-- Back wall + rim interior -->
+                <path d="M30 110 C34 215 112 280 200 280 C288 280 366 215 370 110 Z" fill="#FFE4E6" fill-opacity="0.6" />
+                <ellipse cx="200" cy="110" rx="170" ry="34" fill="#FECDD3" fill-opacity="0.85" />
+
+                <!-- Shallow soup at the bottom -->
+                <g clip-path="url(#bowl-inner-clip)">
+                  <rect x="0" y="212" width="400" height="80" fill="url(#broth-grad)" />
+                </g>
+                <ellipse cx="200" cy="212" rx="132" ry="13" fill="url(#broth-grad)" />
+                <ellipse cx="200" cy="210" rx="132" ry="13" fill="#FFFFFF" opacity="0.12" />
+
+                <!-- Front glass -->
+                <path
+                  d="M30 110 A170 34 0 0 0 370 110 C366 215 288 280 200 280 C112 280 34 215 30 110 Z"
+                  fill="url(#bowl-glass-grad)"
+                  stroke="#FB7185"
+                  stroke-width="3"
+                />
+                <ellipse cx="200" cy="110" rx="170" ry="34" fill="none" stroke="#E11D48" stroke-width="7" />
+                <path d="M54 150 C62 196 84 232 120 254" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="7" stroke-linecap="round" />
+                <path d="M350 160 C344 190 330 214 312 232" fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="5" stroke-linecap="round" />
+              </svg>
+
+              <!-- Empty state prompt inside the bowl -->
+              <div
+                id="bowl-empty-hint"
+                class="pointer-events-none absolute inset-0 flex items-center justify-center pt-1"
+              >
+                <span class="rounded-full bg-ivory/90 px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-ink shadow-sm">
+                  具材をタップして入れよう！
+                </span>
+              </div>
+
+              <!-- Interactive Ingredient Tokens Layer (mapped to broth ellipse) -->
+              <div
+                id="bowl-ingredients-layer"
+                class="absolute inset-0 pointer-events-none"
+                aria-live="polite"
+              ></div>
+
+              <!-- Overflow indicator if > 44 pieces -->
+              <div
+                id="bowl-overflow-badge"
+                class="hidden pointer-events-none absolute right-4 bottom-8 z-40 rounded-full bg-ink px-2.5 py-1 text-xs font-extrabold text-ivory shadow"
+              ></div>
+            </div>
+
+            <!-- Spiciness Selector (visual flavor, free) -->
+            <div class="mt-1 pt-3 border-t border-sand/70">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-spice">スープの辛さ（見た目変更・無料）</span>
+                <span class="text-xs font-bold text-chili-700">基本スープ 300円</span>
+              </div>
+              <div id="spice-selector" class="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="スープの辛さ">
+                <button type="button" data-spice="0" role="radio" aria-checked="false" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-sand bg-cream px-1.5 py-2 leading-tight text-spice hover:bg-tangerine-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
+                  <span class="text-[11px] font-extrabold opacity-80">0辛</span>
+                  <span class="text-xs font-extrabold">白湯</span>
+                </button>
+                <button type="button" data-spice="1" role="radio" aria-checked="false" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-sand bg-cream px-1.5 py-2 leading-tight text-spice hover:bg-tangerine-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
+                  <span class="text-[11px] font-extrabold opacity-80">1辛</span>
+                  <span class="text-xs font-extrabold">ピリ辛</span>
+                </button>
+                <button type="button" data-spice="2" role="radio" aria-checked="true" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-chili-600 bg-chili-600 px-1.5 py-2 leading-tight text-white shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
+                  <span class="text-[11px] font-extrabold opacity-90">2辛</span>
+                  <span class="text-xs font-extrabold">中辛</span>
+                </button>
+                <button type="button" data-spice="3" role="radio" aria-checked="false" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-sand bg-cream px-1.5 py-2 leading-tight text-spice hover:bg-tangerine-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
+                  <span class="text-[11px] font-extrabold opacity-80">3辛</span>
+                  <span class="text-xs font-extrabold">激辛</span>
+                </button>
+              </div>
             </div>
           </div>
-          <p id="priceDetail" class="mt-2 text-center text-xs sm:text-sm font-semibold text-slate-600 tabular"></p>
 
-          <div class="hidden lg:flex mt-4 gap-3">
-            <button type="button" data-action="reset" class="h-14 px-5 rounded-2xl border-2 border-slate-200 bg-white font-bold text-slate-700 hover:bg-slate-50 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400">リセット</button>
-            <button type="button" data-action="order" class="orderBtn flex-1 h-14 rounded-2xl bg-gradient-to-r from-rose-600 to-orange-500 text-white text-xl font-extrabold shadow-lg shadow-rose-300/60 hover:brightness-110 active:scale-95 transition disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-300"><span class="emoji">🎤</span> 注文する！</button>
+          <!-- Live Weight & Price Readout Card + Order CTA -->
+          <div class="warm-card rounded-3xl p-4 sm:p-5">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-2xl bg-tangerine-50 border border-tangerine-100 p-3.5 text-center">
+                <p class="text-xs sm:text-sm font-bold text-spice">具材の重さ</p>
+                <p class="mt-1 font-display text-3xl sm:text-4xl font-extrabold text-ink tabular-nums leading-none">
+                  <span id="total-grams" class="inline-block">0</span><span class="text-base sm:text-lg font-bold text-spice ml-1">g</span>
+                </p>
+              </div>
+              <div class="rounded-2xl bg-chili-50 border border-chili-100 p-3.5 text-center">
+                <p class="text-xs sm:text-sm font-bold text-chili-700">合計金額</p>
+                <p class="mt-1 font-display text-3xl sm:text-4xl font-extrabold text-chili-600 tabular-nums leading-none">
+                  <span id="total-price" class="inline-block">300</span><span class="text-base sm:text-lg font-bold text-chili-700 ml-0.5">円</span>
+                </p>
+              </div>
+            </div>
+
+            <!-- Calculation Breakdown -->
+            <p id="price-breakdown" class="mt-3 text-center text-xs sm:text-sm font-bold text-spice tabular-nums">
+              スープ 300円 ＋ 具材 0g × 4円（0円）
+            </p>
+
+            <!-- Order Action Button -->
+            <div class="mt-4">
+              <button
+                id="btn-order"
+                type="button"
+                disabled
+                class="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-chili-600 px-5 py-3.5 font-display text-base sm:text-lg font-extrabold text-white shadow-md shadow-chili-600/25 hover:bg-chili-500 active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 focus-visible:ring-offset-2 disabled:bg-sand disabled:text-spice/70 disabled:shadow-none disabled:cursor-not-allowed disabled:active:scale-100"
+              >
+                <span aria-hidden="true" class="text-xl leading-none">🍲</span>
+                <span>注文する</span>
+              </button>
+              <p id="order-hint" class="mt-1.5 text-center text-xs font-bold text-spice/80">
+                具材を1つ以上選ぶと注文できます
+              </p>
+            </div>
+          </div>
+
+          <!-- Selected Ingredients List -->
+          <div class="warm-card rounded-3xl p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h2 class="font-display text-base sm:text-lg font-extrabold text-ink flex items-center gap-1.5">
+                <span aria-hidden="true">📋</span>
+                <span>選んだ具材</span>
+              </h2>
+              <button
+                id="btn-reset-list"
+                type="button"
+                disabled
+                class="text-xs font-extrabold text-chili-700 hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 rounded px-1"
+              >
+                すべてクリア
+              </button>
+            </div>
+
+            <div id="selected-empty" class="rounded-2xl border border-dashed border-sand bg-cream/70 py-5 px-4 text-center text-sm font-medium text-spice">
+              まだ具材が入っていません。<br class="sm:hidden" />右のメニューからタップして追加しよう！
+            </div>
+
+            <ul id="selected-list" class="hidden flex-col gap-2 max-h-60 overflow-y-auto pr-1"></ul>
+          </div>
+        </section>
+
+        <!-- Right Column: Category Filter + Ingredient Picker -->
+        <section aria-label="具材を選ぶ" class="lg:col-span-7 flex flex-col gap-4">
+          <div class="warm-card rounded-3xl p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
+              <h2 class="font-display text-lg sm:text-xl font-extrabold text-ink flex items-center gap-2 shrink-0">
+                <span aria-hidden="true">🛒</span>
+                <span>具材をえらぶ</span>
+              </h2>
+              <p class="text-xs font-bold text-spice">
+                タップで追加 ／ どんぶりタップで削除
+              </p>
+            </div>
+
+            <!-- Category Tabs -->
+            <div
+              id="category-tabs"
+              role="tablist"
+              aria-label="具材カテゴリ"
+              class="tab-scroll flex gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1 mb-4"
+            ></div>
+
+            <!-- Ingredient Grid -->
+            <div
+              id="ingredient-grid"
+              class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3"
+            ></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Order Complete View -->
+    <section
+      id="order-complete-view"
+      aria-label="注文・完成イメージ画面"
+      class="hidden max-w-3xl mx-auto"
+    >
+      <div class="complete-enter warm-card rounded-3xl p-5 sm:p-8 overflow-hidden">
+        <!-- Complete Header -->
+        <div class="text-center">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-tangerine-100 border border-tangerine-500/20 px-4 py-1 text-xs sm:text-sm font-extrabold text-chili-700">
+            <span aria-hidden="true">✨</span>
+            <span id="complete-badge-text">ご注文ありがとうございます！</span>
+          </span>
+          <h2
+            id="complete-heading"
+            tabindex="-1"
+            class="mt-3 font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-ink focus:outline-none"
+          >
+            <span class="inline-block">あなたの麻辣湯が</span><span class="inline-block">完成しました！</span>
+          </h2>
+          <p id="complete-meta" class="mt-2 text-sm sm:text-base font-bold text-spice">
+            2辛（中辛） ／ 具材 0品（0個）
+          </p>
+        </div>
+
+        <!-- Complete Bowl Showcase -->
+        <div class="max-w-[500px] mx-auto my-4 sm:my-6 rounded-[2rem] p-3 sm:p-5 shadow-xl shadow-chili-700/25" style="background: radial-gradient(circle at 50% 48%, #7f1d1d 0%, #3b0a0a 62%, #1c0505 100%)">
+        <div class="complete-bowl-enter relative w-full mx-auto aspect-[10/8] select-none">
+          <svg
+            viewBox="0 0 400 320"
+            class="w-full h-full block"
+            role="img"
+            aria-label="完成した麻辣湯のどんぶりイメージ"
+          >
+            <defs>
+              <radialGradient id="complete-broth-grad" cx="48%" cy="42%" r="58%">
+                <stop id="complete-broth-stop-1" offset="0%" stop-color="#F16A36" />
+                <stop id="complete-broth-stop-2" offset="68%" stop-color="#D3361D" />
+                <stop id="complete-broth-stop-3" offset="100%" stop-color="#9A1B12" />
+              </radialGradient>
+              <linearGradient id="complete-bowl-body-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#8C1D14" />
+                <stop offset="22%" stop-color="#C92E1C" />
+                <stop offset="52%" stop-color="#E04225" />
+                <stop offset="82%" stop-color="#B92616" />
+                <stop offset="100%" stop-color="#7B160F" />
+              </linearGradient>
+              <linearGradient id="complete-rim-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FFFDF8" />
+                <stop offset="100%" stop-color="#F2DEC4" />
+              </linearGradient>
+              <filter id="complete-steam-blur" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="320">
+                <feGaussianBlur stdDeviation="3.5" />
+              </filter>
+              <radialGradient id="complete-table-shadow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#7C2D12" stop-opacity="0.3" />
+                <stop offset="70%" stop-color="#7C2D12" stop-opacity="0.12" />
+                <stop offset="100%" stop-color="#7C2D12" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <ellipse cx="200" cy="288" rx="136" ry="23" fill="url(#complete-table-shadow)" />
+
+            <g id="complete-steam-group" opacity="0.9" fill="none" stroke="#FFFFFF" stroke-linecap="round" filter="url(#complete-steam-blur)">
+              <path class="steam-path" d="M136 74 C126 56, 146 42, 134 22" stroke-width="9" stroke-opacity="0.7" />
+              <path class="steam-path steam-path-2" d="M200 66 C188 46, 212 30, 198 10" stroke-width="11" stroke-opacity="0.75" />
+              <path class="steam-path steam-path-3" d="M266 74 C256 56, 276 42, 264 22" stroke-width="9" stroke-opacity="0.7" />
+            </g>
+
+            <path d="M138 266 L148 286 C168 294, 232 294, 252 286 L262 266 Z" fill="#6F150E" />
+            <ellipse cx="200" cy="285" rx="52" ry="7" fill="#520F0A" opacity="0.55" />
+
+            <path
+              d="M36 144 C38 238, 108 278, 200 278 C292 278, 362 238, 364 144 Z"
+              fill="url(#complete-bowl-body-grad)"
+            />
+
+            <path
+              d="M52 178 C108 214, 292 214, 348 178"
+              fill="none"
+              stroke="#FCD34D"
+              stroke-width="3.5"
+              stroke-dasharray="10 7"
+              stroke-linecap="round"
+              opacity="0.85"
+            />
+            <path
+              d="M62 192 C118 224, 282 224, 338 192"
+              fill="none"
+              stroke="#FDE68A"
+              stroke-width="1.8"
+              opacity="0.58"
+            />
+
+            <ellipse cx="200" cy="144" rx="166" ry="76" fill="url(#complete-rim-grad)" stroke="#C92E1C" stroke-width="5" />
+            <ellipse cx="200" cy="146" rx="152" ry="67" fill="#FBEBD4" />
+            <ellipse cx="200" cy="152" rx="143" ry="60" fill="url(#complete-broth-grad)" />
+
+            <g opacity="0.65">
+              <ellipse cx="145" cy="130" rx="28" ry="8" fill="#FFFFFF" opacity="0.22" transform="rotate(-8 145 130)" />
+              <ellipse cx="268" cy="168" rx="18" ry="5" fill="#FDE68A" opacity="0.25" transform="rotate(10 268 168)" />
+              <circle cx="112" cy="158" r="3" fill="#FDE68A" opacity="0.65" />
+              <circle cx="292" cy="146" r="2.5" fill="#FDE68A" opacity="0.65" />
+              <circle cx="236" cy="122" r="2.5" fill="#FEF3C7" opacity="0.7" />
+              <circle cx="174" cy="186" r="3" fill="#FEF3C7" opacity="0.55" />
+              <ellipse cx="218" cy="176" rx="7" ry="3.5" fill="#FB923C" opacity="0.45" />
+              <ellipse cx="132" cy="168" rx="6" ry="3" fill="#F97316" opacity="0.4" />
+            </g>
+
+            <path
+              d="M54 152 C78 202, 322 202, 346 152"
+              fill="none"
+              stroke="#FFF7ED"
+              stroke-width="2.5"
+              opacity="0.45"
+            />
+          </svg>
+
+          <!-- Complete Bowl Ingredient Tokens -->
+          <div id="complete-bowl-layer" class="absolute inset-0 pointer-events-none"></div>
+
+          <!-- Overflow indicator on complete bowl -->
+          <div
+            id="complete-bowl-overflow"
+            class="hidden pointer-events-none absolute right-4 bottom-8 z-[300] rounded-full bg-ivory px-2.5 py-1 text-xs font-extrabold text-ink shadow"
+          ></div>
+        </div>
+        </div>
+
+        <!-- Complete Totals -->
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 max-w-xl mx-auto">
+          <div class="rounded-2xl bg-tangerine-50 border border-tangerine-100 p-4 text-center">
+            <p class="text-xs sm:text-sm font-bold text-spice">合計グラム数</p>
+            <p class="mt-1 font-display text-3xl sm:text-5xl font-extrabold text-ink tabular-nums leading-none">
+              <span id="complete-grams">0</span><span class="text-base sm:text-xl font-bold text-spice ml-1">g</span>
+            </p>
+          </div>
+          <div class="rounded-2xl bg-chili-50 border border-chili-100 p-4 text-center">
+            <p class="text-xs sm:text-sm font-bold text-chili-700">お会計</p>
+            <p class="mt-1 font-display text-3xl sm:text-5xl font-extrabold text-chili-600 tabular-nums leading-none">
+              <span id="complete-price">300</span><span class="text-base sm:text-xl font-bold text-chili-700 ml-0.5">円</span>
+            </p>
           </div>
         </div>
-      </aside>
 
-      <section class="pt-3 lg:pt-6 min-w-0">
-        <div class="rounded-2xl bg-white border border-rose-100 p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-          <label for="nameInput" class="text-sm font-bold text-slate-700 shrink-0">ニックネーム<span class="text-slate-500 font-medium">（共有用・任意）</span></label>
-          <input id="nameInput" type="text" maxlength="12" placeholder="例：たろう" class="w-full sm:flex-1 h-12 rounded-xl border-2 border-slate-200 px-3 text-base focus:outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200" />
+        <p id="complete-breakdown" class="mt-3 text-center text-xs sm:text-sm font-bold text-spice tabular-nums">
+          基本スープ 300円 ＋ 具材 0g × 4円（0円）
+        </p>
+
+        <!-- Receipt / Ingredient Breakdown -->
+        <div class="mt-6 rounded-2xl border border-sand bg-cream/75 p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-sand/80">
+            <h3 class="font-display text-base sm:text-lg font-extrabold text-ink flex items-center gap-1.5">
+              <span aria-hidden="true">🧾</span>
+              <span>注文内容</span>
+            </h3>
+            <span id="complete-spice-pill" class="rounded-full bg-chili-100 px-3 py-0.5 text-xs font-extrabold text-chili-700">
+              2辛（中辛）
+            </span>
+          </div>
+
+          <ul id="complete-ingredient-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></ul>
         </div>
 
-        <div id="tabs" class="mt-4 flex gap-2 overflow-x-auto pb-2 -mx-3 px-3 sm:mx-0 sm:px-0" role="tablist" aria-label="具材のカテゴリ"></div>
-        <div id="palette" class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
-        <p class="mt-6 text-center text-xs sm:text-sm text-slate-600">具材をタップで追加、「−」で取り消し。<span id="limitNote">最大40個まで入れられます。</span></p>
-      </section>
-    </div>
+        <!-- Share URL -->
+        <div class="mt-6 rounded-2xl border border-sand bg-cream/75 p-4">
+          <h3 class="font-display text-base font-extrabold text-ink flex items-center gap-1.5">
+            <span aria-hidden="true">🔗</span>
+            <span>この一杯の共有URL</span>
+          </h3>
+          <div class="mt-2 flex flex-col sm:flex-row gap-2">
+            <input
+              id="share-url-input"
+              type="text"
+              readonly
+              aria-label="共有用URL"
+              class="w-full sm:flex-1 min-h-[48px] rounded-xl border border-sand bg-ivory px-3 text-sm font-medium text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500"
+            />
+            <button
+              id="btn-copy-url"
+              type="button"
+              class="min-h-[48px] rounded-xl border-2 border-chili-500/50 bg-ivory px-5 text-sm font-extrabold text-chili-700 hover:bg-chili-50 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500"
+            >URLをコピー</button>
+          </div>
+        </div>
 
-    <div class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-rose-100 px-3 py-2 flex gap-2">
-      <button type="button" data-action="reset" class="h-14 px-4 rounded-2xl border-2 border-slate-200 bg-white font-bold text-slate-700 active:scale-95 transition">リセット</button>
-      <button type="button" data-action="order" class="orderBtn flex-1 h-14 rounded-2xl bg-gradient-to-r from-rose-600 to-orange-500 text-white text-lg font-extrabold shadow-lg shadow-rose-300/60 active:scale-95 transition disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed"><span class="emoji">🎤</span> 注文する！</button>
-    </div>
-  </main>
+        <!-- Share Feedback Banner -->
+        <div
+          id="share-feedback"
+          role="status"
+          aria-live="polite"
+          class="hidden mt-4 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-center text-sm font-extrabold text-emerald-800"
+        ></div>
 
-  <!-- 完成画面（注文後／共有URLを開いたとき） -->
-  <main id="result" class="hidden max-w-3xl mx-auto px-3 sm:px-4 py-6 pb-12">
-    <div class="text-center">
-      <span id="resBadge" class="inline-block rounded-full bg-rose-600 text-white text-sm sm:text-base font-extrabold px-4 py-1.5"></span>
-      <h2 id="resTitle" class="mt-3 text-3xl sm:text-5xl font-black text-rose-700 break-words"></h2>
-    </div>
+        <!-- Fallback Share Textbox (shown only if Web Share & Clipboard both fail) -->
+        <div id="share-fallback-box" class="hidden mt-4 rounded-2xl border border-sand bg-cream p-3.5">
+          <p class="text-xs font-bold text-spice mb-2">下のテキストをコピーして共有してください：</p>
+          <textarea
+            id="share-fallback-textarea"
+            readonly
+            rows="6"
+            class="w-full rounded-xl border border-sand bg-ivory p-2.5 text-xs sm:text-sm font-medium text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500"
+          ></textarea>
+        </div>
 
-    <div class="relative mt-4">
-      <span class="sparkle emoji text-3xl" style="left:6%;top:8%;animation-delay:0s">✨</span>
-      <span class="sparkle emoji text-4xl" style="right:8%;top:4%;animation-delay:.5s">✨</span>
-      <span class="sparkle emoji text-2xl" style="left:12%;bottom:18%;animation-delay:1s">⭐</span>
-      <span class="sparkle emoji text-3xl" style="right:10%;bottom:22%;animation-delay:.3s">✨</span>
-      <div class="mx-auto w-full max-w-[560px] rounded-[2rem] p-3 sm:p-6 shadow-2xl shadow-rose-900/30" style="background: radial-gradient(circle at 50% 45%, #7f1d1d 0%, #3b0a0a 60%, #1c0505 100%)"><div id="dishWrap"></div></div>
-    </div>
+        <!-- Complete Action Buttons -->
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            id="btn-share"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 rounded-2xl bg-chili-600 px-5 py-3.5 font-display text-base sm:text-lg font-extrabold text-white shadow-md shadow-chili-600/25 hover:bg-chili-500 active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 focus-visible:ring-offset-2"
+          >
+            <span aria-hidden="true">📤</span>
+            <span id="btn-share-label">共有</span>
+          </button>
 
-    <div class="mt-2 grid grid-cols-3 gap-2 sm:gap-3 text-center">
-      <div class="rounded-2xl bg-orange-100 px-2 py-3">
-        <p class="text-xs sm:text-sm font-bold text-orange-800">重さ</p>
-        <p class="text-2xl sm:text-4xl font-black tabular text-orange-900"><span id="resWeight"></span><span class="text-base sm:text-xl">g</span></p>
-      </div>
-      <div class="rounded-2xl bg-rose-600 px-2 py-3 text-white">
-        <p class="text-xs sm:text-sm font-bold text-rose-100">お会計</p>
-        <p class="text-2xl sm:text-4xl font-black tabular"><span id="resPrice"></span><span class="text-base sm:text-xl">円</span></p>
-      </div>
-      <div class="rounded-2xl bg-amber-300 px-2 py-3">
-        <p class="text-xs sm:text-sm font-bold text-amber-900">ボリューム</p>
-        <p id="resSize" class="text-xl sm:text-3xl font-black text-amber-950 leading-[1.6]"></p>
-      </div>
-    </div>
-
-    <div class="mt-4 rounded-3xl bg-white border-2 border-dashed border-rose-200 p-4 sm:p-5">
-      <h3 class="text-base sm:text-lg font-extrabold text-slate-800">ご注文内容</h3>
-      <ul id="resList" class="mt-2 divide-y divide-rose-50 text-base sm:text-lg"></ul>
-      <p class="mt-3 text-right text-sm sm:text-base font-semibold text-slate-600 tabular">スープ 300円 ＋ 具材 <span id="resMat"></span>円</p>
-    </div>
-
-    <div class="mt-4 rounded-3xl bg-gradient-to-br from-fuchsia-50 to-rose-50 border-2 border-fuchsia-200 p-4 sm:p-5">
-      <h3 class="text-base sm:text-lg font-extrabold text-fuchsia-900"><span class="emoji">🔗</span> この一杯をシェアしよう</h3>
-      <div class="mt-2 flex flex-col sm:flex-row gap-2">
-        <input id="shareUrl" type="text" readonly class="w-full sm:flex-1 h-12 rounded-xl border-2 border-fuchsia-200 bg-white px-3 text-sm focus:outline-none focus:border-fuchsia-400" aria-label="共有用URL" />
-        <div class="flex gap-2">
-          <button id="copyBtn" type="button" class="flex-1 sm:flex-none h-12 px-5 rounded-xl bg-fuchsia-600 text-white font-bold hover:bg-fuchsia-700 active:scale-95 transition focus:outline-none focus-visible:ring-4 focus-visible:ring-fuchsia-300">コピー</button>
-          <button id="shareBtn" type="button" class="hidden flex-1 sm:flex-none h-12 px-5 rounded-xl bg-white border-2 border-fuchsia-300 text-fuchsia-800 font-bold hover:bg-fuchsia-50 active:scale-95 transition focus:outline-none focus-visible:ring-4 focus-visible:ring-fuchsia-200">共有…</button>
+          <button
+            id="btn-back-to-sim"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-sand bg-ivory px-5 py-3.5 font-display text-base sm:text-lg font-extrabold text-ink hover:bg-tangerine-50 hover:border-tangerine-500/50 active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 focus-visible:ring-offset-2"
+          >
+            <span aria-hidden="true">&larr;</span>
+            <span>シミュレーションに戻る</span>
+          </button>
         </div>
       </div>
-    </div>
-
-    <div class="mt-6 flex flex-col sm:flex-row gap-3">
-      <button id="backBtn" type="button" class="flex-1 h-16 rounded-2xl bg-gradient-to-r from-rose-600 to-orange-500 text-white text-xl font-extrabold shadow-lg shadow-rose-300/60 hover:brightness-110 active:scale-95 transition focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-300">シミュレーションに戻る</button>
-      <button id="replayBtn" type="button" class="h-16 px-6 rounded-2xl border-2 border-rose-200 bg-white text-rose-700 font-bold hover:bg-rose-50 active:scale-95 transition focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-200"><span class="emoji">🎬</span> 演出をもう一度</button>
-    </div>
-  </main>
-
-  <!-- K-pop風 注文演出 -->
-  <div id="stage" class="hidden fixed inset-0 z-50 overflow-hidden opacity-0 transition-opacity duration-500" aria-live="polite">
-    <div id="stBg" class="absolute inset-0 transition-colors duration-300"></div>
-    <div id="stBeams" class="absolute inset-0"></div>
-    <div id="stRing"></div>
-    <div id="stSparkles" class="absolute inset-0 pointer-events-none"></div>
-    <div id="stEq" class="absolute inset-x-0 bottom-0 h-1/4 flex items-end gap-1 px-2 opacity-80"></div>
-    <div class="absolute inset-0 flex flex-col items-center justify-center px-4 gap-4">
-      <p id="stSub" class="text-lg sm:text-3xl font-black text-cyan-200 tracking-widest min-h-[2em] text-center"></p>
-      <div id="stText" class="neon" style="font-size: clamp(3rem, 15vw, 9rem)"></div>
-    </div>
-    <div id="stFlash"></div>
-    <button id="skipBtn" type="button" class="absolute right-4 bottom-4 sm:right-6 sm:bottom-6 h-12 px-5 rounded-full bg-white/15 border border-white/40 text-white font-bold hover:bg-white/25 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white">スキップ ▶▶</button>
+    </section>
   </div>
 
-  <canvas id="confetti" class="fixed inset-0 z-[60] pointer-events-none"></canvas>
-  <div id="toast" class="fixed left-1/2 bottom-24 lg:bottom-8 -translate-x-1/2 z-[70] hidden rounded-full bg-slate-900 text-white font-bold px-5 py-3 shadow-xl text-sm sm:text-base"></div>
+  <!-- K-pop style order stage -->
+  <div id="kp-stage" class="hidden fixed inset-0 z-[100] overflow-hidden opacity-0 transition-opacity duration-500" aria-live="polite">
+    <div id="kp-bg" class="absolute inset-0 transition-colors duration-300"></div>
+    <div id="kp-beams" class="absolute inset-0"></div>
+    <div id="kp-ring"></div>
+    <div id="kp-sparkles" class="absolute inset-0 pointer-events-none"></div>
+    <div id="kp-eq" class="absolute inset-x-0 bottom-0 h-1/4 flex items-end gap-1 px-2 opacity-80"></div>
+    <div class="absolute inset-0 flex flex-col items-center justify-center px-4 gap-4">
+      <p id="kp-sub" class="text-lg sm:text-3xl font-black text-cyan-200 tracking-widest min-h-[2em] text-center"></p>
+      <div id="kp-text" class="kp-neon" style="font-size: clamp(3rem, 15vw, 9rem)"></div>
+    </div>
+    <div id="kp-flash"></div>
+    <button id="kp-skip" type="button" class="absolute right-4 bottom-4 sm:right-6 sm:bottom-6 min-h-[48px] px-5 rounded-full bg-white/15 border border-white/40 text-white font-bold hover:bg-white/25 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white">スキップ ▶▶</button>
+  </div>
+  <canvas id="kp-confetti" class="fixed inset-0 z-[110] pointer-events-none"></canvas>
 
-<script>
-(() => {
-  'use strict';
+  <!-- Mobile Sticky Summary Footer -->
+  <div
+    id="mobile-sticky-bar"
+    class="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-sand bg-ivory/95 backdrop-blur-md px-3.5 py-2.5 shadow-[0_-8px_24px_-12px_rgba(139,58,25,0.28)]"
+  >
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-baseline gap-2.5 tabular-nums min-w-0">
+        <div>
+          <span class="block text-[11px] font-bold text-spice leading-none">合計金額</span>
+          <span id="mobile-price" class="font-display text-xl sm:text-2xl font-extrabold text-chili-600 leading-tight">300円</span>
+        </div>
+        <div class="border-l border-sand pl-2.5">
+          <span class="block text-[11px] font-bold text-spice leading-none">重さ</span>
+          <span id="mobile-grams" class="font-display text-base sm:text-lg font-extrabold text-ink leading-tight">0g</span>
+        </div>
+      </div>
 
-  const BASE_PRICE = 300;
-  const RATE = 4;
-  const MAX_TOTAL = 40;
-  const MAX_EACH = 10;
-
-  const CATS = [
-    ['all', 'すべて'],
-    ['main', '麺・主食'],
-    ['veg', '野菜'],
-    ['mush', 'きのこ・豆'],
-    ['meat', '肉・魚介'],
-    ['other', '練り物ほか']
-  ];
-  const ING = [
-    { id: 'a', n: '春雨', e: '🍜', g: 45, c: 'main' },
-    { id: 'b', n: 'ラーメン麺', e: '🍝', g: 80, c: 'main' },
-    { id: 'c', n: 'お餅', e: '🍡', g: 40, c: 'main' },
-    { id: 'd', n: '白菜', e: '🥬', g: 40, c: 'veg' },
-    { id: 'e', n: 'ブロッコリー', e: '🥦', g: 40, c: 'veg' },
-    { id: 'f', n: 'もやし', e: '🌱', g: 30, c: 'veg' },
-    { id: 'g', n: 'コーン', e: '🌽', g: 30, c: 'veg' },
-    { id: 'h', n: 'じゃがいも', e: '🥔', g: 50, c: 'veg' },
-    { id: 'i', n: 'にんじん', e: '🥕', g: 30, c: 'veg' },
-    { id: 'j', n: 'しいたけ', e: '🍄', g: 25, c: 'mush' },
-    { id: 'k', n: '豆腐', e: '🧊', g: 60, c: 'mush' },
-    { id: 'l', n: 'うずらの卵', e: '🥚', g: 20, c: 'mush' },
-    { id: 'm', n: '豚バラ', e: '🥓', g: 40, c: 'meat' },
-    { id: 'n', n: '鶏肉', e: '🍗', g: 50, c: 'meat' },
-    { id: 'o', n: '牛肉', e: '🥩', g: 50, c: 'meat' },
-    { id: 'p', n: 'エビ', e: '🦐', g: 30, c: 'meat' },
-    { id: 'q', n: 'イカ', e: '🦑', g: 40, c: 'meat' },
-    { id: 'r', n: 'つみれ', e: '🍢', g: 40, c: 'other' },
-    { id: 's', n: 'ナルト', e: '🍥', g: 20, c: 'other' },
-    { id: 't', n: '肉団子', e: '🧆', g: 45, c: 'other' },
-    { id: 'u', n: '水餃子', e: '🥟', g: 60, c: 'other' },
-    { id: 'v', n: 'チーズ', e: '🧀', g: 30, c: 'other' }
-  ];
-  const MAP = Object.fromEntries(ING.map(i => [i.id, i]));
-
-  const $ = id => document.getElementById(id);
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-  const state = { picks: [], tab: 'all', muted: false, timers: [], stageActive: false, lastResult: null };
-  try { state.muted = localStorage.getItem('malatang-muted') === '1'; } catch (e) {}
-
-  /* ---------- 計算 ---------- */
-  const countsOf = picks => picks.reduce((m, id) => (m[id] = (m[id] || 0) + 1, m), {});
-  const weightOf = picks => picks.reduce((s, id) => s + MAP[id].g, 0);
-  const priceOf = w => BASE_PRICE + RATE * w;
-  const fmt = n => n.toLocaleString('ja-JP');
-  const sizeLabel = w => w < 150 ? 'ちょい盛り' : w < 300 ? '並盛り' : w < 500 ? '大盛り' : '山盛り！';
-
-  function encodeCounts(m) { return ING.filter(i => m[i.id]).map(i => i.id + m[i.id]).join(''); }
-  function parseCounts(s) {
-    const m = {}; let total = 0;
-    for (const [, id, c] of String(s || '').matchAll(/([a-v])(\d{1,2})/g)) {
-      const n = Math.min(+c, MAX_EACH - (m[id] || 0), MAX_TOTAL - total);
-      if (n > 0) { m[id] = (m[id] || 0) + n; total += n; }
-    }
-    return total > 0 ? m : null;
-  }
-  function picksFromCounts(m) {
-    const left = { ...m }, ids = ING.map(i => i.id).filter(id => left[id]), out = [];
-    while (ids.some(id => left[id] > 0)) for (const id of ids) if (left[id] > 0) { out.push(id); left[id]--; }
-    return out;
-  }
-  const baseUrl = () => location.href.split(/[?#]/)[0];
-  function shareUrlFor(m, name) {
-    const p = new URLSearchParams({ o: encodeCounts(m) });
-    if (name) p.set('n', name);
-    return baseUrl() + '?' + p.toString();
-  }
-
-  /* ---------- 効果音 ---------- */
-  let ac = null;
-  function audio() {
-    if (state.muted) return null;
-    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); }
-    if (ac.state === 'suspended') ac.resume();
-    return ac;
-  }
-  function tone(out, t, freq, dur, type, vol, toFreq) {
-    const c = ac, o = c.createOscillator(), g = c.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, t);
-    if (toFreq) o.frequency.exponentialRampToValueAtTime(toFreq, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.05);
-  }
-  function noise(out, t, dur, vol, type, f0, f1) {
-    const c = ac, len = Math.max(1, Math.floor(c.sampleRate * dur)), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    const s = c.createBufferSource(); s.buffer = buf;
-    const f = c.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(f0, t);
-    if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + dur);
-  }
-  function sfx(kind) {
-    const c = audio(); if (!c) return;
-    const t = c.currentTime;
-    if (kind === 'add') { tone(c.destination, t, 520 + Math.random() * 160, 0.12, 'triangle', 0.14, 900); }
-    else if (kind === 'remove') { tone(c.destination, t, 420, 0.12, 'triangle', 0.12, 220); }
-    else if (kind === 'reset') { tone(c.destination, t, 600, 0.25, 'sawtooth', 0.07, 150); }
-    else if (kind === 'full') { tone(c.destination, t, 200, 0.18, 'square', 0.08); }
-    else if (kind === 'ok') { [784, 988, 1319].forEach((f, i) => tone(c.destination, t + i * 0.08, f, 0.3, 'triangle', 0.12)); }
-  }
-
-  const BEAT = 0.5;
-  let master = null;
-  function scheduleSong(t0) {
-    const c = audio(); if (!c) return;
-    master = c.createGain(); master.gain.value = 0.9; master.connect(c.destination);
-    const out = master;
-    const bass = [110, 87.31, 130.81, 98];
-    const chords = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 392], [196, 246.94, 293.66]];
-    for (let k = 0; k < 8; k++) {
-      const t = t0 + k * BEAT;
-      tone(out, t, 150, 0.22, 'sine', 0.55, 40);
-      noise(out, t, 0.04, 0.12, 'highpass', 5000);
-      noise(out, t + BEAT / 2, 0.05, 0.08, 'highpass', 7000);
-      if (k % 2 === 1) noise(out, t, 0.16, 0.35, 'bandpass', 1800);
-      tone(out, t, bass[k % 4], BEAT * 0.9, 'sawtooth', 0.12);
-      chords[k % 4].forEach(f => tone(out, t + BEAT / 2, f * 2, 0.18, 'square', 0.035));
-    }
-    noise(out, t0, BEAT * 8, 0.22, 'bandpass', 400, 7000);
-    tone(out, t0, 220, BEAT * 8, 'sine', 0.06, 1760);
-    [660, 880, 1109].forEach((f, i) => tone(out, t0 + (4 + i) * BEAT, f, 0.28, 'square', 0.12));
-    const tf = t0 + 7 * BEAT;
-    noise(out, tf, 1.6, 0.4, 'highpass', 3000);
-    tone(out, tf, 150, 0.3, 'sine', 0.7, 40);
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(out, tf + i * 0.06, f, 1.1, 'sawtooth', 0.07));
-    [1568, 2093, 2637].forEach((f, i) => tone(out, tf + 0.25 + i * 0.1, f, 0.6, 'triangle', 0.08));
-  }
-  function stopSong() {
-    if (master && ac) { try { master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(0, ac.currentTime, 0.05); } catch (e) {} }
-    master = null;
-  }
-
-  /* ---------- ボウル／どんぶりの配置 ---------- */
-  function rng(seed) {
-    let a = seed >>> 0;
-    return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  }
-  function layout(n, g) {
-    const rows = [];
-    for (let y = g.baseY; y >= g.minY; y -= g.step) {
-      const room = g.hw(y) - g.margin, half = Math.max(0, Math.floor(room / g.spacing));
-      rows.push({ y, room, cap: 2 * half + 1 });
-    }
-    const fill = rows.map(() => 0), out = [];
-    for (let i = 0; i < n; i++) {
-      const r = rng(i * 7919 + 13);
-      let ri = rows.findIndex((row, k) => fill[k] < row.cap), x, y;
-      if (ri >= 0) {
-        const k = fill[ri]++, off = k % 2 ? (k + 1) / 2 : -k / 2;
-        x = g.cx + off * g.spacing; y = rows[ri].y;
-      } else {
-        const row = rows[Math.floor(r() * Math.min(4, rows.length))];
-        x = g.cx + (r() * 2 - 1) * row.room; y = row.y;
-      }
-      out.push({
-        x: x + (r() - .5) * 8, y: y + (r() - .5) * 8,
-        rot: (r() - .5) * 50, size: g.size + (r() - .5) * 6, r
-      });
-    }
-    return out;
-  }
-  const SIM_G = {
-    baseY: 222, step: 26, spacing: 32, minY: 30, margin: 16, cx: 160, size: 36,
-    hw: y => y >= 100 ? 146 * Math.sqrt(Math.max(0, 1 - ((y - 100) / 150) ** 2)) : 140 - (100 - y) * 1.1
-  };
-  const DISH_G = {
-    baseY: 202, step: 24, spacing: 30, minY: 40, margin: 14, cx: 160, size: 36,
-    hw: y => 128 - (202 - y) * 0.8
-  };
-
-  function bowlSVG(picks, dropIndex) {
-    const pts = layout(picks.length, SIM_G);
-    const items = pts.map((p, i) => {
-      const e = MAP[picks[i]].e;
-      return `<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.rot.toFixed(0)})"><text class="emoji ${i === dropIndex ? 'drop' : ''}" font-size="${p.size.toFixed(0)}" text-anchor="middle" dominant-baseline="central">${e}</text></g>`;
-    }).join('');
-    return `<svg viewBox="0 20 320 250" class="w-full h-auto max-h-[inherit]" role="img" aria-label="ボウルに${picks.length}個の具材が入っています">
-      <defs>
-        <linearGradient id="bw-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fda4af" stop-opacity=".32"/></linearGradient>
-        <linearGradient id="bw-foot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f43f5e"/><stop offset="1" stop-color="#be123c"/></linearGradient>
-      </defs>
-      <ellipse cx="160" cy="262" rx="100" ry="8" fill="#000" opacity=".12"/>
-      <path d="M110 244 h100 l8 14 h-116 z" fill="url(#bw-foot)"/>
-      <path d="M14 100 C20 190 90 248 160 248 C230 248 300 190 306 100 Z" fill="#ffe4e6" fill-opacity=".65"/>
-      <ellipse cx="160" cy="100" rx="146" ry="24" fill="#fecdd3"/>
-      <path d="M14 100 A146 24 0 0 1 306 100" fill="none" stroke="#f43f5e" stroke-width="6" stroke-linecap="round"/>
-      ${items}
-      <path d="M14 100 A146 24 0 0 0 306 100 C300 190 230 248 160 248 C90 248 20 190 14 100 Z" fill="url(#bw-glass)" stroke="#fb7185" stroke-width="3"/>
-      <path d="M14 100 A146 24 0 0 0 306 100" fill="none" stroke="#e11d48" stroke-width="7" stroke-linecap="round"/>
-      <path d="M36 130 C46 170 66 200 98 222" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="6" stroke-linecap="round"/>
-      <path d="M284 150 C278 172 268 190 254 204" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>
-    </svg>`;
-  }
-
-  function dishSVG(picks) {
-    const pts = layout(picks.length, DISH_G);
-    const r = rng(2024);
-    const items = pts.map(p => ({ ...p }));
-    let items_svg = '', sprinkle = '';
-    picks.forEach((id, i) => {
-      const p = items[i];
-      items_svg += `<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.rot.toFixed(0)})" filter="url(#ds-shadow)"><text class="emoji" font-size="${p.size.toFixed(0)}" text-anchor="middle" dominant-baseline="central">${MAP[id].e}</text></g>`;
-    });
-    const spots = Math.min(34, 10 + picks.length * 2);
-    for (let i = 0; i < spots; i++) {
-      const p = items[Math.floor(r() * items.length)] || { x: 160, y: 200 };
-      const x = (p.x + (r() - .5) * 30).toFixed(1), y = (p.y + (r() - .5) * 24).toFixed(1), k = r();
-      if (k < .45) sprinkle += `<rect x="${x}" y="${y}" width="9" height="3.4" rx="1.6" fill="${r() < .5 ? '#4ade80' : '#16a34a'}" transform="rotate(${(r() * 180).toFixed(0)} ${x} ${y})"/>`;
-      else if (k < .75) sprinkle += `<ellipse cx="${x}" cy="${y}" rx="2.4" ry="1.5" fill="#fef3c7" transform="rotate(${(r() * 180).toFixed(0)} ${x} ${y})"/>`;
-      else sprinkle += `<ellipse cx="${x}" cy="${y}" rx="2.6" ry="1.6" fill="#b91c1c" transform="rotate(${(r() * 180).toFixed(0)} ${x} ${y})"/>`;
-    }
-    let oil = '';
-    for (let i = 0; i < 22; i++) {
-      const a = r() * Math.PI * 2, d = Math.sqrt(r());
-      const x = 160 + Math.cos(a) * 126 * d, y = 214 + Math.sin(a) * 20 * d, rx = 4 + r() * 9;
-      oil += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${(rx * .45).toFixed(1)}" fill="#fb923c" opacity="${(.35 + r() * .35).toFixed(2)}"/>`;
-    }
-    let chili = '';
-    for (let i = 0; i < 26; i++) {
-      const a = r() * Math.PI * 2, d = Math.sqrt(r());
-      chili += `<ellipse cx="${(160 + Math.cos(a) * 128 * d).toFixed(1)}" cy="${(214 + Math.sin(a) * 21 * d).toFixed(1)}" rx="3" ry="1.7" fill="#7f1d1d" opacity=".85"/>`;
-    }
-    const steam = [[110, 0], [160, .9], [212, 1.8], [135, 2.5], [188, 1.3]].map(([x, d]) =>
-      `<path class="steam" style="animation-delay:${d}s" d="M${x} 190 C${x - 16} 160 ${x + 16} 138 ${x} 108 C${x - 12} 84 ${x + 10} 66 ${x} 44" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="12" stroke-linecap="round" filter="url(#ds-blur)"/>`).join('');
-    return `<svg viewBox="0 20 320 330" class="w-full h-auto" role="img" aria-label="完成した麻辣湯">
-      <defs>
-        <linearGradient id="ds-body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d4d4d8"/><stop offset=".25" stop-color="#fafafa"/><stop offset=".6" stop-color="#fff"/><stop offset="1" stop-color="#c7c7cf"/></linearGradient>
-        <radialGradient id="ds-broth" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#c2410c"/><stop offset=".6" stop-color="#9a1b0a"/><stop offset="1" stop-color="#5b0d06"/></radialGradient>
-        <filter id="ds-shadow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#450a0a" flood-opacity=".55"/></filter>
-        <filter id="ds-blur" filterUnits="userSpaceOnUse" x="0" y="0" width="320" height="350"><feGaussianBlur stdDeviation="5"/></filter>
-      </defs>
-      <ellipse cx="160" cy="340" rx="118" ry="9" fill="#000" opacity=".18"/>
-      <path d="M104 326 h112 l9 16 h-130 z" fill="#d4d4d8"/>
-      <path d="M8 212 C14 296 88 330 160 330 C232 330 306 296 312 212 Z" fill="url(#ds-body)"/>
-      <path d="M16 244 C46 276 112 290 160 290 C208 290 274 276 304 244" fill="none" stroke="#dc2626" stroke-width="7" stroke-linecap="round"/>
-      <path d="M22 258 C52 288 114 302 160 302 C206 302 268 288 298 258" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
-      <path d="M34 232 C40 262 62 286 92 300" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="7" stroke-linecap="round"/>
-      <ellipse cx="160" cy="212" rx="152" ry="32" fill="#f4f4f5"/>
-      <ellipse cx="160" cy="212" rx="152" ry="32" fill="none" stroke="#dc2626" stroke-width="3"/>
-      <ellipse cx="160" cy="214" rx="138" ry="25" fill="url(#ds-broth)"/>
-      ${oil}${chili}
-      <ellipse cx="160" cy="206" rx="120" ry="14" fill="#fff" opacity=".07"/>
-      ${items_svg}
-      ${sprinkle}
-      <g stroke-linecap="round">
-        <line x1="258" y1="150" x2="172" y2="232" stroke="#b45309" stroke-width="6"/>
-        <line x1="270" y1="158" x2="186" y2="240" stroke="#d97706" stroke-width="6"/>
-      </g>
-      ${steam}
-    </svg>`;
-  }
-
-  /* ---------- シミュレーション画面 ---------- */
-  function buildPalette() {
-    $('tabs').innerHTML = CATS.map(([id, label]) =>
-      `<button type="button" role="tab" data-tab="${id}" class="shrink-0 h-11 px-4 rounded-full border-2 font-bold text-sm sm:text-base transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"></button>`).join('');
-    $('tabs').querySelectorAll('button').forEach((b, i) => { b.textContent = CATS[i][1]; });
-    $('palette').innerHTML = ING.map(i => `
-      <div class="card-ing relative rounded-2xl border-2 border-rose-100 bg-white" data-id="${i.id}" data-cat="${i.c}">
-        <button type="button" data-add="${i.id}" class="w-full min-h-[116px] flex flex-col items-center justify-center gap-0.5 px-2 py-3 rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-300" aria-label="${esc(i.n)}を追加（${i.g}グラム）">
-          <span class="emoji text-5xl leading-none" aria-hidden="true">${i.e}</span>
-          <span class="mt-1 text-base sm:text-lg font-extrabold">${esc(i.n)}</span>
-          <span class="text-sm font-bold text-orange-700 tabular">${i.g}g ・ +${i.g * RATE}円</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          id="btn-scroll-bowl"
+          type="button"
+          class="rounded-xl border border-sand bg-cream px-2.5 py-2.5 text-xs font-extrabold text-ink hover:bg-tangerine-50 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-tangerine-500"
+        >
+          🍲 見る
         </button>
-        <span data-badge class="hidden pointer-events-none absolute -left-2 -top-2 min-w-[32px] h-8 px-2 rounded-full bg-rose-600 text-white text-base font-black items-center justify-center shadow tabular"></span>
-        <button type="button" data-sub="${i.id}" class="hidden absolute right-1.5 top-1.5 h-11 w-11 rounded-full bg-slate-100 text-slate-700 text-2xl font-black leading-none hover:bg-slate-200 active:scale-90 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400" aria-label="${esc(i.n)}を1つ減らす">−</button>
-      </div>`).join('');
-  }
+        <button
+          id="btn-order-mobile"
+          type="button"
+          disabled
+          class="rounded-xl bg-chili-600 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-sm hover:bg-chili-500 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 disabled:bg-sand disabled:text-spice/70 disabled:shadow-none disabled:cursor-not-allowed disabled:active:scale-100"
+        >
+          注文する
+        </button>
+      </div>
+    </div>
+  </div>
 
-  function updateTabs() {
-    $('tabs').querySelectorAll('button').forEach(b => {
-      const on = b.dataset.tab === state.tab;
-      b.setAttribute('aria-selected', on);
-      ['bg-rose-600', 'text-white', 'border-rose-600'].forEach(c => b.classList.toggle(c, on));
-      ['bg-white', 'text-slate-700', 'border-slate-200'].forEach(c => b.classList.toggle(c, !on));
-    });
-    $('palette').querySelectorAll('.card-ing').forEach(el => {
-      el.classList.toggle('hidden', state.tab !== 'all' && el.dataset.cat !== state.tab);
-    });
-  }
+  <script>
+    (function () {
+      var BASE_SOUP_PRICE = 300;
+      var PRICE_PER_GRAM = 4;
+      var MAX_VISIBLE_TOKENS = 44;
 
-  function bumpEl(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+      var CATEGORIES = [
+        { id: "all", label: "すべて", icon: "✨" },
+        { id: "meat", label: "肉", icon: "🥩" },
+        { id: "seafood", label: "海鮮", icon: "🦐" },
+        { id: "veggie", label: "野菜", icon: "🥬" },
+        { id: "paste", label: "練り物", icon: "🍢" },
+        { id: "noodle", label: "麺", icon: "🍜" },
+        { id: "topping", label: "トッピング", icon: "🥚" },
+      ];
 
-  function renderSim(dropIndex = -1) {
-    const counts = countsOf(state.picks), w = weightOf(state.picks), p = priceOf(w);
-    $('bowlWrap').innerHTML = bowlSVG(state.picks, dropIndex);
-    $('bowlHint').classList.toggle('hidden', state.picks.length > 0);
-    $('fullBadge').classList.toggle('hidden', state.picks.length < MAX_TOTAL);
-    $('weightVal').textContent = fmt(w);
-    $('priceVal').textContent = fmt(p);
-    $('priceDetail').textContent = `スープ ${BASE_PRICE}円 ＋ 具材 ${fmt(w)}g × ${RATE}円 ＝ ${fmt(p)}円`;
-    $('palette').querySelectorAll('.card-ing').forEach(el => {
-      const n = counts[el.dataset.id] || 0, badge = el.querySelector('[data-badge]'), sub = el.querySelector('[data-sub]');
-      el.classList.toggle('selected', n > 0);
-      badge.classList.toggle('hidden', n === 0); badge.classList.toggle('flex', n > 0);
-      badge.textContent = '×' + n;
-      sub.classList.toggle('hidden', n === 0);
-    });
-    document.querySelectorAll('.orderBtn').forEach(b => { b.disabled = state.picks.length === 0; });
-  }
+      var INGREDIENTS = [
+        // 肉
+        { id: "pork-belly", name: "豚バラ肉", emoji: "🥩", grams: 50, category: "meat" },
+        { id: "beef-slice", name: "牛肉スライス", emoji: "🥓", grams: 50, category: "meat" },
+        { id: "lamb", name: "ラム肉", emoji: "🍖", grams: 50, category: "meat" },
+        { id: "chicken", name: "鶏もも肉", emoji: "🍗", grams: 50, category: "meat" },
+        { id: "sausage", name: "ウインナー", emoji: "🌭", grams: 40, category: "meat" },
+        // 海鮮
+        { id: "shrimp", name: "ぷりぷりエビ", emoji: "🦐", grams: 35, category: "seafood" },
+        { id: "squid", name: "イカ", emoji: "🦑", grams: 40, category: "seafood" },
+        { id: "scallop", name: "ホタテ", emoji: "🐚", grams: 35, category: "seafood" },
+        { id: "crab", name: "カニかま", emoji: "🦀", grams: 35, category: "seafood" },
+        // 野菜
+        { id: "bokchoy", name: "チンゲンサイ", emoji: "🥬", grams: 45, category: "veggie" },
+        { id: "sprouts", name: "もやし", emoji: "🌱", grams: 50, category: "veggie" },
+        { id: "mushroom", name: "きのこ", emoji: "🍄", grams: 30, category: "veggie" },
+        { id: "broccoli", name: "ブロッコリー", emoji: "🥦", grams: 40, category: "veggie" },
+        { id: "potato", name: "じゃがいも", emoji: "🥔", grams: 45, category: "veggie" },
+        { id: "corn", name: "コーン", emoji: "🌽", grams: 35, category: "veggie" },
+        { id: "tomato", name: "ミニトマト", emoji: "🍅", grams: 30, category: "veggie" },
+        // 練り物
+        { id: "dumpling", name: "水餃子", emoji: "🥟", grams: 45, category: "paste" },
+        { id: "fishball", name: "魚団子", emoji: "🍡", grams: 40, category: "paste" },
+        { id: "naruto", name: "なると・魚板", emoji: "🍥", grams: 30, category: "paste" },
+        { id: "oden", name: "ちくわ・練り物", emoji: "🍢", grams: 45, category: "paste" },
+        { id: "meatball", name: "肉団子", emoji: "🧆", grams: 40, category: "paste" },
+        // 麺
+        { id: "vermicelli", name: "春雨", emoji: "🍜", grams: 80, category: "noodle" },
+        { id: "bunmoja", name: "太春雨・ブンモジャ", emoji: "🍝", grams: 90, category: "noodle" },
+        { id: "ramen", name: "中華麺", emoji: "🥢", grams: 100, category: "noodle" },
+        // トッピング
+        { id: "quail-egg", name: "うずらの卵", emoji: "🥚", grams: 25, category: "topping" },
+        { id: "cheese", name: "チーズ", emoji: "🧀", grams: 30, category: "topping" },
+        { id: "yuba", name: "湯葉（ゆば）", emoji: "🥠", grams: 35, category: "topping" },
+        { id: "youtiao", name: "揚げパン（油条）", emoji: "🥖", grams: 35, category: "topping" },
+        { id: "coriander", name: "パクチー", emoji: "🌿", grams: 15, category: "topping" },
+        { id: "mochi", name: "トッポギ・もち", emoji: "🍘", grams: 45, category: "topping" },
+      ];
 
-  function addPick(id) {
-    const counts = countsOf(state.picks);
-    if (state.picks.length >= MAX_TOTAL) { sfx('full'); toast('ボウルがいっぱいです！'); return; }
-    if ((counts[id] || 0) >= MAX_EACH) { sfx('full'); toast(`${MAP[id].n}は${MAX_EACH}個までです`); return; }
-    state.picks.push(id);
-    sfx('add');
-    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
-    renderSim(state.picks.length - 1);
-    bumpEl($('weightVal').parentElement); bumpEl($('priceVal').parentElement);
-    const card = $('palette').querySelector(`[data-id="${id}"]`);
-    card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
-  }
-  function removePick(id) {
-    const idx = state.picks.lastIndexOf(id);
-    if (idx < 0) return;
-    state.picks.splice(idx, 1);
-    sfx('remove');
-    renderSim();
-    bumpEl($('weightVal').parentElement); bumpEl($('priceVal').parentElement);
-  }
-  function resetSim() {
-    if (!state.picks.length) return;
-    state.picks = [];
-    sfx('reset');
-    renderSim();
-    $('bowlWrap').classList.remove('wobble'); void $('bowlWrap').offsetWidth; $('bowlWrap').classList.add('wobble');
-  }
+      var SPICE_THEMES = {
+        "0": { label: "0辛（白湯）", stops: ["#FFF5DC", "#F1D49A", "#D3A963"], steam: "#F59E0B" },
+        "1": { label: "1辛（ピリ辛）", stops: ["#FA9A4E", "#E65C26", "#B33312"], steam: "#F97316" },
+        "2": { label: "2辛（中辛）", stops: ["#F16A36", "#D3361D", "#9A1B12"], steam: "#EA580C" },
+        "3": { label: "3辛（激辛）", stops: ["#DC2F1F", "#A61614", "#6E0B0B"], steam: "#DC2626" },
+      };
 
-  let toastTimer;
-  function toast(msg) {
-    const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 1800);
-  }
-
-  /* ---------- 紙吹雪 ---------- */
-  const cv = $('confetti'), cx = cv.getContext('2d');
-  let parts = [], raf = 0;
-  function sizeCanvas() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
-  addEventListener('resize', sizeCanvas); sizeCanvas();
-  function confetti(n) {
-    const colors = ['#ff2d95', '#22d3ee', '#fde047', '#a78bfa', '#fb923c', '#4ade80', '#fff'];
-    const d = devicePixelRatio;
-    for (let i = 0; i < n; i++) {
-      const fromLeft = i % 2 === 0;
-      parts.push({
-        x: (fromLeft ? 0 : innerWidth) * d, y: innerHeight * .75 * d,
-        vx: (fromLeft ? 1 : -1) * (4 + Math.random() * 10) * d, vy: -(10 + Math.random() * 16) * d,
-        s: (6 + Math.random() * 8) * d, r: Math.random() * 6, vr: (Math.random() - .5) * .5,
-        c: colors[i % colors.length], life: 0
+      var ingredientMap = {};
+      INGREDIENTS.forEach(function (item) {
+        ingredientMap[item.id] = item;
       });
-    }
-    if (!raf) raf = requestAnimationFrame(tick);
-  }
-  function tick() {
-    cx.clearRect(0, 0, cv.width, cv.height);
-    const d = devicePixelRatio;
-    parts = parts.filter(p => p.y < cv.height + 40 && p.life < 260);
-    for (const p of parts) {
-      p.life++; p.vy += .5 * d; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cx.restore();
-    }
-    raf = parts.length ? requestAnimationFrame(tick) : 0;
-    if (!raf) cx.clearRect(0, 0, cv.width, cv.height);
-  }
 
-  /* ---------- K-pop風演出 ---------- */
-  function buildStage() {
-    const beams = [['#ff2d95', '6%', '-25deg'], ['#22d3ee', '28%', '-10deg'], ['#fde047', '48%', '8deg'], ['#a78bfa', '66%', '18deg'], ['#ff2d95', '84%', '28deg']];
-    $('stBeams').innerHTML = beams.map(([c, l, r], i) => `<div class="beam" style="--c:${c};--l:${l};--r:${r};--d:${-i * .25}s"></div>`).join('');
-    $('stEq').innerHTML = Array.from({ length: 28 }, () => `<div class="eq" style="animation-duration:${(.25 + Math.random() * .4).toFixed(2)}s;animation-delay:${(-Math.random()).toFixed(2)}s"></div>`).join('');
-    const stars = ['✨', '⭐', '💖', '🌟', '🎶'];
-    $('stSparkles').innerHTML = Array.from({ length: 14 }, (_, i) =>
-      `<span class="sparkle emoji" style="left:${Math.random() * 94}%;top:${Math.random() * 70}%;font-size:${1.2 + Math.random() * 1.6}rem;animation-delay:${(Math.random() * 1.6).toFixed(2)}s">${stars[i % stars.length]}</span>`).join('');
-  }
-  const BG = ['#1a0533', '#06203a', '#2d0a24', '#101040', '#2b0a3d', '#06303a', '#3a0a20', '#1a0533'];
-  function stageText(html, big) {
-    const el = $('stText');
-    el.innerHTML = html; el.style.fontSize = big ? 'clamp(6rem, 34vw, 18rem)' : 'clamp(3rem, 15vw, 9rem)';
-    el.classList.remove('slam'); void el.offsetWidth; el.classList.add('slam');
-  }
-  function ringGo() { const r = $('stRing'); r.classList.remove('go'); void r.offsetWidth; r.classList.add('go'); }
-  function later(ms, fn) { state.timers.push(setTimeout(fn, ms)); }
+      var state = {
+        activeCategory: "all",
+        spiceLevel: "2",
+        counts: {},     // { [id]: number }
+        bowlItems: [],  // [{ uid, id, slot }] in order added
+        nextUid: 1,
+        isCompleteView: false,
+        stageActive: false,
+        stageTimers: [],
+        muted: false,
+        order: null,
+        viewMode: "own",
+      };
+      try { state.muted = window.localStorage.getItem("malatang-muted") === "1"; } catch (e) {}
 
-  function playStage(name, onDone) {
-    const stage = $('stage');
-    state.stageActive = true;
-    stage.classList.remove('hidden');
-    void stage.offsetWidth;
-    stage.classList.remove('opacity-0');
-    $('stText').innerHTML = ''; $('stSub').textContent = '';
-    const c = audio();
-    const lead = 0.5, t0 = c ? c.currentTime + lead : 0;
-    if (c) scheduleSong(t0);
-    const at = k => lead * 1000 + k * BEAT * 1000;
-    for (let k = 0; k < 8; k++) later(at(k), () => { $('stBg').style.background = `radial-gradient(circle at 50% 40%, ${BG[k]}, #05010f 75%)`; if (k !== 7) ringGo(); });
-    later(at(0), () => { stageText('ORDER<br>IN!'); $('stSub').textContent = '麻辣湯、いくよ〜！'; });
-    later(at(2), () => { $('stSub').textContent = name ? `${name}さんの特製一杯` : 'みんなの注目、集まれ！'; confetti(30); });
-    later(at(4), () => { stageText('3', true); ringGo(); });
-    later(at(5), () => { stageText('2', true); ringGo(); });
-    later(at(6), () => { stageText('1', true); ringGo(); });
-    later(at(7), () => {
-      stageText('COME<br>ON!');
-      $('stSub').textContent = '';
-      const f = $('stFlash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
-      confetti(140);
-    });
-    later(at(7) + 900, () => endStage(onDone));
-    state.stageDone = onDone;
-  }
-  function endStage(cb) {
-    if (!state.stageActive) return;
-    state.stageActive = false;
-    state.timers.forEach(clearTimeout); state.timers = [];
-    stopSong();
-    const stage = $('stage');
-    stage.classList.add('opacity-0');
-    setTimeout(() => { if (!state.stageActive) stage.classList.add('hidden'); }, 500);
-    cb && cb();
-  }
+      var shareResetTimer = null;
 
-  /* ---------- 完成画面 ---------- */
-  function showSim() {
-    $('result').classList.add('hidden');
-    $('sim').classList.remove('hidden');
-    scrollTo(0, 0);
-  }
-  function showResult(counts, name, mode) {
-    const picks = picksFromCounts(counts);
-    const w = weightOf(picks), p = priceOf(w);
-    state.lastResult = { counts, name, mode };
-    $('sim').classList.add('hidden');
-    $('result').classList.remove('hidden');
-    $('resBadge').textContent = mode === 'shared' ? '🎁 友だちから麻辣湯が届いたよ！' : '🎉 おまたせ！できあがり！';
-    $('resTitle').textContent = name ? `${name}さんの麻辣湯` : 'わたしの麻辣湯';
-    $('dishWrap').innerHTML = dishSVG(picks);
-    $('dishWrap').classList.remove('dish-in'); void $('dishWrap').offsetWidth; $('dishWrap').classList.add('dish-in');
-    $('resWeight').textContent = fmt(w);
-    $('resPrice').textContent = fmt(p);
-    $('resMat').textContent = fmt(w * RATE);
-    $('resSize').textContent = sizeLabel(w);
-    $('resList').innerHTML = ING.filter(i => counts[i.id]).map(i => `
-      <li class="flex items-center gap-3 py-2">
-        <span class="emoji text-3xl" aria-hidden="true">${i.e}</span>
-        <span class="flex-1 font-bold">${esc(i.n)} <span class="text-rose-600 font-black">×${counts[i.id]}</span></span>
-        <span class="tabular text-slate-600">${fmt(i.g * counts[i.id])}g</span>
-        <span class="tabular font-bold w-20 text-right">${fmt(i.g * counts[i.id] * RATE)}円</span>
-      </li>`).join('');
-    $('shareUrl').value = shareUrlFor(counts, name);
-    $('shareBtn').classList.toggle('hidden', !navigator.share);
-    scrollTo(0, 0);
-  }
+      var $ = function (id) { return document.getElementById(id); };
+      var el = {
+        simulatorView: $("simulator-view"),
+        orderCompleteView: $("order-complete-view"),
+        mobileStickyBar: $("mobile-sticky-bar"),
+        categoryTabs: $("category-tabs"),
+        ingredientGrid: $("ingredient-grid"),
+        bowlLayer: $("bowl-ingredients-layer"),
+        bowlEmptyHint: $("bowl-empty-hint"),
+        bowlOverflow: $("bowl-overflow-badge"),
+        bowlToastLayer: $("bowl-toast-layer"),
+        totalGrams: $("total-grams"),
+        totalPrice: $("total-price"),
+        priceBreakdown: $("price-breakdown"),
+        statusBadge: $("status-badge"),
+        itemCountBadge: $("item-count-badge"),
+        selectedEmpty: $("selected-empty"),
+        selectedList: $("selected-list"),
+        btnResetTop: $("btn-reset-top"),
+        btnResetList: $("btn-reset-list"),
+        btnOrder: $("btn-order"),
+        btnOrderMobile: $("btn-order-mobile"),
+        orderHint: $("order-hint"),
+        mobilePrice: $("mobile-price"),
+        mobileGrams: $("mobile-grams"),
+        btnScrollBowl: $("btn-scroll-bowl"),
+        bowlSection: $("bowl-section"),
+        brothStop1: $("broth-stop-1"),
+        brothStop2: $("broth-stop-2"),
+        brothStop3: $("broth-stop-3"),
+        spiceSelector: $("spice-selector"),
+        // Complete view elements
+        completeHeading: $("complete-heading"),
+        completeMeta: $("complete-meta"),
+        completeBrothStop1: $("complete-broth-stop-1"),
+        completeBrothStop2: $("complete-broth-stop-2"),
+        completeBrothStop3: $("complete-broth-stop-3"),
+        completeSteamGroup: $("complete-steam-group"),
+        completeBowlLayer: $("complete-bowl-layer"),
+        completeBowlOverflow: $("complete-bowl-overflow"),
+        completeGrams: $("complete-grams"),
+        completePrice: $("complete-price"),
+        completeBreakdown: $("complete-breakdown"),
+        completeSpicePill: $("complete-spice-pill"),
+        completeIngredientList: $("complete-ingredient-list"),
+        shareFeedback: $("share-feedback"),
+        shareFallbackBox: $("share-fallback-box"),
+        shareFallbackTextarea: $("share-fallback-textarea"),
+        btnShare: $("btn-share"),
+        btnShareLabel: $("btn-share-label"),
+        btnBackToSim: $("btn-back-to-sim"),
+        btnSound: $("btn-sound"),
+        completeBadgeText: $("complete-badge-text"),
+        shareUrlInput: $("share-url-input"),
+        btnCopyUrl: $("btn-copy-url"),
+        kpStage: $("kp-stage"),
+        kpBg: $("kp-bg"),
+        kpBeams: $("kp-beams"),
+        kpRing: $("kp-ring"),
+        kpSparkles: $("kp-sparkles"),
+        kpEq: $("kp-eq"),
+        kpSub: $("kp-sub"),
+        kpText: $("kp-text"),
+        kpFlash: $("kp-flash"),
+        kpSkip: $("kp-skip"),
+        confetti: $("kp-confetti"),
+      };
 
-  function order() {
-    if (!state.picks.length || state.stageActive) return;
-    const counts = countsOf(state.picks), name = $('nameInput').value.trim();
-    try { history.replaceState(null, '', shareUrlFor(counts, name)); } catch (e) {}
-    playStage(name, () => { showResult(counts, name, 'own'); confetti(60); sfx('ok'); });
-  }
+      function formatYen(amount) {
+        return amount.toLocaleString("ja-JP");
+      }
 
-  function backToSim() {
-    try { history.replaceState(null, '', baseUrl()); } catch (e) {}
-    showSim();
-    renderSim();
-  }
+      function getCount(id) {
+        return state.counts[id] || 0;
+      }
 
-  async function copyUrl() {
-    const input = $('shareUrl'), url = input.value;
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch (e) {
-      input.select(); input.setSelectionRange(0, url.length);
-      try { document.execCommand('copy'); } catch (e2) {}
-    }
-    sfx('ok'); toast('URLをコピーしました！');
-    const b = $('copyBtn'); b.textContent = 'コピーしたよ ✓'; setTimeout(() => { b.textContent = 'コピー'; }, 1800);
-  }
-  async function nativeShare() {
-    const r = state.lastResult; if (!r) return;
-    try { await navigator.share({ title: '麻辣湯シミュレーター', text: (r.name ? r.name + 'さんの' : '') + '麻辣湯ができたよ！', url: $('shareUrl').value }); } catch (e) {}
-  }
+      function computeTotals(counts) {
+        var src = counts || state.counts;
+        var totalGrams = 0;
+        var totalPieces = 0;
+        var uniqueTypes = 0;
 
-  /* ---------- イベント ---------- */
-  function updateSoundBtn() {
-    const b = $('soundBtn'); b.textContent = state.muted ? '🔇' : '🔊'; b.setAttribute('aria-pressed', String(!state.muted));
-  }
-  $('soundBtn').addEventListener('click', () => {
-    state.muted = !state.muted;
-    try { localStorage.setItem('malatang-muted', state.muted ? '1' : '0'); } catch (e) {}
-    updateSoundBtn();
-    if (state.muted) stopSong(); else sfx('ok');
-  });
-  $('tabs').addEventListener('click', e => {
-    const b = e.target.closest('[data-tab]'); if (!b) return;
-    state.tab = b.dataset.tab; updateTabs();
-  });
-  $('palette').addEventListener('click', e => {
-    const sub = e.target.closest('[data-sub]'); if (sub) return removePick(sub.dataset.sub);
-    const add = e.target.closest('[data-add]'); if (add) addPick(add.dataset.add);
-  });
-  document.querySelectorAll('[data-action="order"]').forEach(b => b.addEventListener('click', order));
-  document.querySelectorAll('[data-action="reset"]').forEach(b => b.addEventListener('click', resetSim));
-  $('skipBtn').addEventListener('click', () => endStage(state.stageDone));
-  $('backBtn').addEventListener('click', backToSim);
-  $('copyBtn').addEventListener('click', copyUrl);
-  $('shareBtn').addEventListener('click', nativeShare);
-  $('shareUrl').addEventListener('focus', e => e.target.select());
-  $('replayBtn').addEventListener('click', () => {
-    const r = state.lastResult; if (!r || state.stageActive) return;
-    playStage(r.name, () => { showResult(r.counts, r.name, r.mode); confetti(60); sfx('ok'); });
-  });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && state.stageActive) endStage(state.stageDone); });
+        INGREDIENTS.forEach(function (item) {
+          var qty = src[item.id] || 0;
+          if (qty > 0) {
+            uniqueTypes += 1;
+            totalPieces += qty;
+            totalGrams += item.grams * qty;
+          }
+        });
 
-  /* ---------- 初期化 ---------- */
-  buildPalette(); buildStage(); updateTabs(); updateSoundBtn(); renderSim();
-  const q = new URLSearchParams(location.search), shared = parseCounts(q.get('o'));
-  if (shared) showResult(shared, (q.get('n') || '').slice(0, 12), 'shared');
-})();
-</script>
+        var ingredientsPrice = totalGrams * PRICE_PER_GRAM;
+        var totalPrice = BASE_SOUP_PRICE + ingredientsPrice;
+
+        return {
+          totalGrams: totalGrams,
+          ingredientsPrice: ingredientsPrice,
+          totalPrice: totalPrice,
+          totalPieces: totalPieces,
+          uniqueTypes: uniqueTypes,
+        };
+      }
+
+      function getVolumeStatus(grams) {
+        if (grams === 0) return { icon: "🥢", text: "具材を選んでスタート！", bg: "bg-tangerine-100 text-ink" };
+        if (grams < 250) return { icon: "🌱", text: "軽め・ヘルシー", bg: "bg-amber-100 text-ink" };
+        if (grams < 450) return { icon: "😋", text: "ちょうどいい定番", bg: "bg-tangerine-100 text-ink" };
+        if (grams < 700) return { icon: "🔥", text: "たっぷり満足", bg: "bg-orange-200 text-ink" };
+        return { icon: "🍲", text: "どっさり大盛り", bg: "bg-chili-100 text-chili-700" };
+      }
+
+      function triggerBump(node) {
+        node.classList.remove("num-bump");
+        void node.offsetWidth;
+        node.classList.add("num-bump");
+      }
+
+      function showBowlToast(text, isRemove) {
+        var toast = document.createElement("div");
+        toast.className =
+          "float-toast absolute left-1/2 top-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-extrabold shadow-md " +
+          (isRemove
+            ? "bg-ink text-ivory"
+            : "bg-chili-600 text-white");
+        toast.textContent = text;
+        el.bowlToastLayer.appendChild(toast);
+        window.setTimeout(function () {
+          if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }, 980);
+      }
+
+      // Slot layouts (percent of the 400x320 SVG viewBox). Rows are stacked from the bottom;
+      // each row fills from the center outward, so earlier items never move sideways.
+      function buildPileSlots(rows, spacing, margin) {
+        var list = [];
+        rows.forEach(function (row) {
+          var half = Math.max(0, Math.floor((row.hw - margin) / spacing));
+          for (var k = 0; k <= half * 2; k++) {
+            var off = k === 0 ? 0 : (k % 2 ? (k + 1) / 2 : -k / 2);
+            list.push({ left: ((200 + off * spacing) / 400) * 100, top: (row.y / 320) * 100 });
+          }
+        });
+        return list;
+      }
+
+      // Glass bowl: rim ellipse at y=110 (rx 170), body down to y=280.
+      var PILE_SLOTS = (function () {
+        var rows = [];
+        [226, 198, 170, 142, 114, 86, 58, 30].forEach(function (y) {
+          var hw = y >= 110 ? 170 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 110) / 170, 2))) * 0.94 : 170 - (110 - y) * 0.9;
+          rows.push({ y: y, hw: hw });
+        });
+        return buildPileSlots(rows, 44, 26);
+      })();
+      var PILE_EXTRA = { cx: 50, cy: 46, rx: 24, ry: 26 };
+
+      // Finished dish: ingredients heaped on the broth ellipse (cx=200, cy=152, rx=143, ry=60).
+      var DISH_SLOTS = (function () {
+        var rows = [
+          { y: 184, hw: 100 }, { y: 162, hw: 132 }, { y: 140, hw: 142 }, { y: 118, hw: 132 },
+          { y: 96, hw: 104 }, { y: 74, hw: 74 }, { y: 52, hw: 44 },
+        ];
+        return buildPileSlots(rows, 38, 20);
+      })();
+      var DISH_EXTRA = { cx: 50, cy: 44, rx: 26, ry: 18 };
+
+      function getTokenPosition(slots, extra, idx, uid) {
+        var leftPct, topPct;
+        var jx = (((uid * 53) % 11) - 5) * 0.18;
+        var jy = (((uid * 29) % 9) - 4) * 0.22;
+        if (idx < slots.length) {
+          leftPct = slots[idx].left + jx;
+          topPct = slots[idx].top + jy;
+        } else {
+          var goldenAngle = 2.399963229728653;
+          var n = idx - slots.length + 1;
+          var radius = 0.25 + ((n * 0.23) % 0.7);
+          var angle = n * goldenAngle;
+          leftPct = extra.cx + Math.cos(angle) * radius * extra.rx;
+          topPct = extra.cy + Math.sin(angle) * radius * extra.ry;
+        }
+        var rotation = (((uid * 37) % 25) - 12);
+        var zIndex = Math.round(topPct * 2) + 10 + (idx >= slots.length ? 40 : 0);
+
+        return {
+          left: leftPct.toFixed(2) + "%",
+          top: topPct.toFixed(2) + "%",
+          rot: rotation + "deg",
+          z: zIndex,
+        };
+      }
+
+      function renderBowl(newlyAddedUid) {
+        var totalPieces = state.bowlItems.length;
+        el.bowlEmptyHint.classList.toggle("hidden", totalPieces > 0);
+
+        var visibleItems = state.bowlItems.slice(-MAX_VISIBLE_TOKENS);
+        var overflowCount = Math.max(0, totalPieces - MAX_VISIBLE_TOKENS);
+
+        if (overflowCount > 0) {
+          el.bowlOverflow.textContent = "ほか +" + overflowCount + "個";
+          el.bowlOverflow.classList.remove("hidden");
+        } else {
+          el.bowlOverflow.classList.add("hidden");
+        }
+
+        // Preserve existing DOM nodes so only newly added items play drop-in animation
+        var existingByUid = {};
+        Array.prototype.slice.call(el.bowlLayer.children).forEach(function (node) {
+          existingByUid[node.getAttribute("data-uid")] = node;
+        });
+
+        var nextUidSet = {};
+        visibleItems.forEach(function (entry, vi) {
+          nextUidSet[String(entry.uid)] = true;
+        });
+
+        Object.keys(existingByUid).forEach(function (uidKey) {
+          if (!nextUidSet[uidKey]) {
+            el.bowlLayer.removeChild(existingByUid[uidKey]);
+          }
+        });
+
+        visibleItems.forEach(function (entry, vi) {
+          var item = ingredientMap[entry.id];
+          if (!item) return;
+
+          var pos = getTokenPosition(PILE_SLOTS, PILE_EXTRA, vi, entry.uid);
+          var uidStr = String(entry.uid);
+          var btn = existingByUid[uidStr];
+
+          if (!btn) {
+            btn = document.createElement("button");
+            btn.type = "button";
+            btn.setAttribute("data-uid", uidStr);
+            btn.setAttribute("data-id", item.id);
+            btn.setAttribute("title", item.name + "（" + item.grams + "g）— タップで1つ取り出す");
+            btn.setAttribute("aria-label", item.name + "をどんぶりから1つ取り出す");
+            btn.className =
+              "bowl-token pointer-events-auto flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-ivory/80 backdrop-blur-[1px] border border-white/85 text-xl sm:text-2xl leading-none cursor-pointer hover:scale-110 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-white " +
+              (entry.uid === newlyAddedUid ? "bowl-token-enter" : "bowl-token-steady");
+            btn.textContent = item.emoji;
+            btn.addEventListener("click", function () {
+              removeOneByUid(entry.uid);
+            });
+            el.bowlLayer.appendChild(btn);
+          }
+
+          btn.style.left = pos.left;
+          btn.style.top = pos.top;
+          btn.style.setProperty("--rot", pos.rot);
+          btn.style.zIndex = String(pos.z);
+        });
+      }
+
+      function renderSummary(animateNumbers) {
+        var totals = computeTotals();
+
+        el.totalGrams.textContent = totals.totalGrams.toLocaleString("ja-JP");
+        el.totalPrice.textContent = formatYen(totals.totalPrice);
+        el.mobileGrams.textContent = totals.totalGrams.toLocaleString("ja-JP") + "g";
+        el.mobilePrice.textContent = formatYen(totals.totalPrice) + "円";
+
+        if (animateNumbers) {
+          triggerBump(el.totalGrams);
+          triggerBump(el.totalPrice);
+        }
+
+        el.priceBreakdown.textContent =
+          "スープ " +
+          formatYen(BASE_SOUP_PRICE) +
+          "円 ＋ 具材 " +
+          totals.totalGrams.toLocaleString("ja-JP") +
+          "g × " +
+          PRICE_PER_GRAM +
+          "円（" +
+          formatYen(totals.ingredientsPrice) +
+          "円）";
+
+        el.itemCountBadge.textContent =
+          "具材 " + totals.uniqueTypes + "品（" + totals.totalPieces + "個）";
+
+        // Status badge
+        var status = getVolumeStatus(totals.totalGrams);
+        el.statusBadge.className =
+          "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs sm:text-sm font-extrabold transition-colors " +
+          status.bg;
+        el.statusBadge.textContent = "";
+        var iconSpan = document.createElement("span");
+        iconSpan.setAttribute("aria-hidden", "true");
+        iconSpan.textContent = status.icon;
+        var textSpan = document.createElement("span");
+        textSpan.textContent = status.text;
+        el.statusBadge.appendChild(iconSpan);
+        el.statusBadge.appendChild(textSpan);
+
+        // Reset & Order buttons
+        var hasItems = totals.totalPieces > 0;
+        el.btnResetTop.disabled = !hasItems;
+        el.btnResetList.disabled = !hasItems;
+        el.btnOrder.disabled = !hasItems;
+        el.btnOrderMobile.disabled = !hasItems;
+        el.orderHint.textContent = hasItems
+          ? "選んだ内容で完成イメージを確認できます"
+          : "具材を1つ以上選ぶと注文できます";
+
+        renderSelectedList(hasItems);
+      }
+
+      function renderSelectedList(hasItems) {
+        el.selectedEmpty.classList.toggle("hidden", hasItems);
+        el.selectedList.classList.toggle("hidden", !hasItems);
+        el.selectedList.classList.toggle("flex", hasItems);
+        el.selectedList.textContent = "";
+
+        if (!hasItems) return;
+
+        INGREDIENTS.forEach(function (item) {
+          var qty = getCount(item.id);
+          if (qty <= 0) return;
+
+          var subGrams = item.grams * qty;
+          var subPrice = subGrams * PRICE_PER_GRAM;
+
+          var li = document.createElement("li");
+          li.className =
+            "flex items-center justify-between gap-2 rounded-2xl border border-sand/80 bg-cream/70 px-3 py-2";
+
+          var left = document.createElement("div");
+          left.className = "flex items-center gap-2.5 min-w-0";
+
+          var emoji = document.createElement("span");
+          emoji.className = "text-xl leading-none shrink-0";
+          emoji.setAttribute("aria-hidden", "true");
+          emoji.textContent = item.emoji;
+
+          var info = document.createElement("div");
+          info.className = "min-w-0";
+
+          var name = document.createElement("p");
+          name.className = "text-sm font-extrabold text-ink truncate";
+          name.textContent = item.name;
+
+          var meta = document.createElement("p");
+          meta.className = "text-xs font-bold text-spice tabular-nums";
+          meta.textContent = subGrams + "g / " + formatYen(subPrice) + "円";
+
+          info.appendChild(name);
+          info.appendChild(meta);
+          left.appendChild(emoji);
+          left.appendChild(info);
+
+          var controls = document.createElement("div");
+          controls.className = "flex items-center gap-1.5 shrink-0";
+
+          var btnMinus = document.createElement("button");
+          btnMinus.type = "button";
+          btnMinus.setAttribute("aria-label", item.name + "を1つ減らす");
+          btnMinus.className =
+            "w-8 h-8 rounded-full border border-sand bg-ivory text-base font-extrabold text-ink hover:bg-tangerine-100 active:scale-90 transition flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500";
+          btnMinus.textContent = "−";
+          btnMinus.addEventListener("click", function () {
+            removeOneById(item.id);
+          });
+
+          var qtyLabel = document.createElement("span");
+          qtyLabel.className = "w-6 text-center text-sm font-extrabold text-ink tabular-nums";
+          qtyLabel.textContent = String(qty);
+
+          var btnPlus = document.createElement("button");
+          btnPlus.type = "button";
+          btnPlus.setAttribute("aria-label", item.name + "を1つ増やす");
+          btnPlus.className =
+            "w-8 h-8 rounded-full bg-chili-600 text-base font-extrabold text-white hover:bg-chili-500 active:scale-90 transition flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500";
+          btnPlus.textContent = "＋";
+          btnPlus.addEventListener("click", function () {
+            addOne(item.id);
+          });
+
+          controls.appendChild(btnMinus);
+          controls.appendChild(qtyLabel);
+          controls.appendChild(btnPlus);
+
+          li.appendChild(left);
+          li.appendChild(controls);
+          el.selectedList.appendChild(li);
+        });
+      }
+
+      function renderCategoryTabs() {
+        el.categoryTabs.textContent = "";
+
+        CATEGORIES.forEach(function (cat) {
+          var isActive = state.activeCategory === cat.id;
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("role", "tab");
+          btn.setAttribute("aria-selected", isActive ? "true" : "false");
+          btn.setAttribute("data-category", cat.id);
+          btn.className =
+            "shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-extrabold transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 " +
+            (isActive
+              ? "bg-chili-600 text-white shadow-sm"
+              : "border border-sand bg-cream text-spice hover:bg-tangerine-50 hover:text-ink");
+
+          var icon = document.createElement("span");
+          icon.setAttribute("aria-hidden", "true");
+          icon.textContent = cat.icon;
+
+          var label = document.createElement("span");
+          label.textContent = cat.label;
+
+          btn.appendChild(icon);
+          btn.appendChild(label);
+
+          btn.addEventListener("click", function () {
+            state.activeCategory = cat.id;
+            renderCategoryTabs();
+            renderIngredientGrid();
+          });
+
+          el.categoryTabs.appendChild(btn);
+        });
+      }
+
+      function renderIngredientGrid() {
+        el.ingredientGrid.textContent = "";
+
+        var filtered = INGREDIENTS.filter(function (item) {
+          return state.activeCategory === "all" || item.category === state.activeCategory;
+        });
+
+        filtered.forEach(function (item) {
+          var qty = getCount(item.id);
+          var isSelected = qty > 0;
+          var unitPrice = item.grams * PRICE_PER_GRAM;
+
+          var card = document.createElement("div");
+          card.setAttribute("data-ingredient-id", item.id);
+          card.className =
+            "relative flex flex-col justify-between rounded-2xl border-2 p-3 transition duration-150 select-none " +
+            (isSelected
+              ? "border-chili-500 bg-chili-50/70 shadow-sm"
+              : "border-sand/90 bg-cream/60 hover:border-tangerine-500/60 hover:bg-tangerine-50/60");
+
+          // Main clickable area (tap card to add +1)
+          var mainBtn = document.createElement("button");
+          mainBtn.type = "button";
+          mainBtn.setAttribute("aria-label", item.name + "（" + item.grams + "g・" + unitPrice + "円）を追加");
+          mainBtn.className =
+            "w-full text-left flex flex-col items-center text-center pt-1 pb-2 cursor-pointer active:scale-[0.97] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 rounded-xl";
+          mainBtn.addEventListener("click", function () {
+            addOne(item.id);
+          });
+
+          if (isSelected) {
+            var countPill = document.createElement("span");
+            countPill.className =
+              "absolute top-2 right-2 min-w-7 h-7 px-2 rounded-full bg-chili-600 text-white text-xs font-extrabold flex items-center justify-center shadow-sm tabular-nums";
+            countPill.textContent = "×" + qty;
+            card.appendChild(countPill);
+          }
+
+          var emojiEl = document.createElement("span");
+          emojiEl.className = "text-4xl leading-none mb-2";
+          emojiEl.setAttribute("aria-hidden", "true");
+          emojiEl.textContent = item.emoji;
+
+          var nameEl = document.createElement("span");
+          nameEl.className = "font-display text-sm sm:text-[15px] font-extrabold text-ink leading-snug";
+          nameEl.textContent = item.name;
+
+          var metaEl = document.createElement("span");
+          metaEl.className =
+            "mt-1 inline-flex items-center gap-1 rounded-full bg-ivory/90 border border-sand/80 px-2.5 py-0.5 text-xs font-bold text-spice tabular-nums";
+          metaEl.textContent = item.grams + "g / " + unitPrice + "円";
+
+          mainBtn.appendChild(emojiEl);
+          mainBtn.appendChild(nameEl);
+          mainBtn.appendChild(metaEl);
+          card.appendChild(mainBtn);
+
+          // Bottom action bar: either "+ 追加" or "- / qty / +" stepper
+          if (!isSelected) {
+            var addCue = document.createElement("button");
+            addCue.type = "button";
+            addCue.tabIndex = -1;
+            addCue.className =
+              "mt-1 w-full rounded-xl bg-ivory border border-sand py-1.5 text-xs font-extrabold text-chili-700 hover:bg-chili-600 hover:text-white hover:border-chili-600 active:scale-95 transition";
+            addCue.textContent = "＋ どんぶりへ";
+            addCue.addEventListener("click", function () {
+              addOne(item.id);
+            });
+            card.appendChild(addCue);
+          } else {
+            var stepper = document.createElement("div");
+            stepper.className = "mt-1 grid grid-cols-3 items-center gap-1";
+
+            var decBtn = document.createElement("button");
+            decBtn.type = "button";
+            decBtn.setAttribute("aria-label", item.name + "を1つ減らす");
+            decBtn.className =
+              "h-9 rounded-xl border border-sand bg-ivory text-base font-extrabold text-ink hover:bg-tangerine-100 active:scale-90 transition flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500";
+            decBtn.textContent = "−";
+            decBtn.addEventListener("click", function () {
+              removeOneById(item.id);
+            });
+
+            var qtyDisplay = document.createElement("span");
+            qtyDisplay.className = "text-center text-sm font-extrabold text-chili-700 tabular-nums";
+            qtyDisplay.textContent = String(qty);
+
+            var incBtn = document.createElement("button");
+            incBtn.type = "button";
+            incBtn.setAttribute("aria-label", item.name + "を1つ増やす");
+            incBtn.className =
+              "h-9 rounded-xl bg-chili-600 text-base font-extrabold text-white hover:bg-chili-500 active:scale-90 transition flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500";
+            incBtn.textContent = "＋";
+            incBtn.addEventListener("click", function () {
+              addOne(item.id);
+            });
+
+            stepper.appendChild(decBtn);
+            stepper.appendChild(qtyDisplay);
+            stepper.appendChild(incBtn);
+            card.appendChild(stepper);
+          }
+
+          el.ingredientGrid.appendChild(card);
+        });
+      }
+
+      function addOne(id) {
+        var item = ingredientMap[id];
+        if (!item) return;
+
+        state.counts[id] = (state.counts[id] || 0) + 1;
+        var uid = state.nextUid++;
+        state.bowlItems.push({ uid: uid, id: id });
+
+        playSfx("add");
+        showBowlToast(item.emoji + " +" + item.grams + "g（+" + (item.grams * PRICE_PER_GRAM) + "円）", false);
+        renderBowl(uid);
+        renderSummary(true);
+        renderIngredientGrid();
+      }
+
+      function removeOneById(id) {
+        var item = ingredientMap[id];
+        if (!item || !state.counts[id]) return;
+
+        state.counts[id] -= 1;
+        if (state.counts[id] <= 0) {
+          delete state.counts[id];
+        }
+
+        // Remove the most recently added token for this ingredient
+        for (var i = state.bowlItems.length - 1; i >= 0; i--) {
+          if (state.bowlItems[i].id === id) {
+            state.bowlItems.splice(i, 1);
+            break;
+          }
+        }
+
+        playSfx("remove");
+        showBowlToast(item.emoji + " −" + item.grams + "g", true);
+        renderBowl(null);
+        renderSummary(true);
+        renderIngredientGrid();
+      }
+
+      function removeOneByUid(uid) {
+        var idx = -1;
+        for (var i = 0; i < state.bowlItems.length; i++) {
+          if (state.bowlItems[i].uid === uid) {
+            idx = i;
+            break;
+          }
+        }
+        if (idx === -1) return;
+
+        var id = state.bowlItems[idx].id;
+        var item = ingredientMap[id];
+        state.bowlItems.splice(idx, 1);
+
+        if (state.counts[id]) {
+          state.counts[id] -= 1;
+          if (state.counts[id] <= 0) {
+            delete state.counts[id];
+          }
+        }
+
+        if (item) {
+          playSfx("remove");
+          showBowlToast(item.emoji + " −" + item.grams + "g", true);
+        }
+        renderBowl(null);
+        renderSummary(true);
+        renderIngredientGrid();
+      }
+
+      function resetAll() {
+        if (state.bowlItems.length === 0) return;
+        state.counts = {};
+        state.bowlItems = [];
+        playSfx("reset");
+        showBowlToast("リセットしました！", true);
+        renderBowl(null);
+        renderSummary(true);
+        renderIngredientGrid();
+      }
+
+      function setSpiceLevel(level) {
+        var theme = SPICE_THEMES[level];
+        if (!theme) return;
+        state.spiceLevel = level;
+
+        el.brothStop1.setAttribute("stop-color", theme.stops[0]);
+        el.brothStop2.setAttribute("stop-color", theme.stops[1]);
+        el.brothStop3.setAttribute("stop-color", theme.stops[2]);
+
+        Array.prototype.slice.call(el.spiceSelector.querySelectorAll(".spice-btn")).forEach(function (btn) {
+          var selected = btn.getAttribute("data-spice") === level;
+          btn.setAttribute("aria-checked", selected ? "true" : "false");
+          if (selected) {
+            btn.className =
+              "spice-btn flex flex-col items-center justify-center rounded-xl border border-chili-600 bg-chili-600 px-1.5 py-2 leading-tight text-white shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500";
+          } else {
+            btn.className =
+              "spice-btn flex flex-col items-center justify-center rounded-xl border border-sand bg-cream px-1.5 py-2 leading-tight text-spice hover:bg-tangerine-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500";
+          }
+        });
+      }
+
+      // Same ingredient order for the owner and for anyone opening the shared URL,
+      // mixed round-robin so the heap looks natural.
+      function canonicalIds(counts) {
+        var left = {};
+        var ids = [];
+        var out = [];
+        INGREDIENTS.forEach(function (item) {
+          if ((counts[item.id] || 0) > 0) {
+            left[item.id] = counts[item.id];
+            ids.push(item.id);
+          }
+        });
+        var more = true;
+        while (more) {
+          more = false;
+          ids.forEach(function (id) {
+            if (left[id] > 0) {
+              out.push(id);
+              left[id] -= 1;
+              more = true;
+            }
+          });
+        }
+        return out;
+      }
+
+      function setCompleteHeading(first, second) {
+        el.completeHeading.textContent = "";
+        [first, second].forEach(function (text) {
+          var span = document.createElement("span");
+          span.className = "inline-block";
+          span.textContent = text;
+          el.completeHeading.appendChild(span);
+        });
+      }
+
+      function renderCompleteView(order, mode) {
+        var counts = order.counts;
+        var totals = computeTotals(counts);
+        var theme = SPICE_THEMES[order.spice] || SPICE_THEMES["2"];
+        var isShared = mode === "shared";
+
+        el.completeBrothStop1.setAttribute("stop-color", theme.stops[0]);
+        el.completeBrothStop2.setAttribute("stop-color", theme.stops[1]);
+        el.completeBrothStop3.setAttribute("stop-color", theme.stops[2]);
+
+        if (isShared) {
+          el.completeBadgeText.textContent = "シェアされた麻辣湯をどうぞ！";
+          setCompleteHeading("友だちが作った", "麻辣湯が届きました！");
+        } else {
+          el.completeBadgeText.textContent = "ご注文ありがとうございます！";
+          setCompleteHeading("あなたの麻辣湯が", "完成しました！");
+        }
+        el.completeMeta.textContent =
+          theme.label + " ／ 具材 " + totals.uniqueTypes + "品（" + totals.totalPieces + "個）";
+        el.completeSpicePill.textContent = theme.label;
+        el.completeGrams.textContent = totals.totalGrams.toLocaleString("ja-JP");
+        el.completePrice.textContent = formatYen(totals.totalPrice);
+        el.completeBreakdown.textContent =
+          "基本スープ " +
+          formatYen(BASE_SOUP_PRICE) +
+          "円 ＋ 具材 " +
+          totals.totalGrams.toLocaleString("ja-JP") +
+          "g × " +
+          PRICE_PER_GRAM +
+          "円（" +
+          formatYen(totals.ingredientsPrice) +
+          "円）";
+        el.shareUrlInput.value = buildShareUrl(order);
+
+        // Heaped ingredients on the broth
+        el.completeBowlLayer.textContent = "";
+        var allIds = canonicalIds(counts);
+        var totalPieces = allIds.length;
+        var visibleIds = allIds.slice(-MAX_VISIBLE_TOKENS);
+        var overflowCount = Math.max(0, totalPieces - MAX_VISIBLE_TOKENS);
+
+        if (overflowCount > 0) {
+          el.completeBowlOverflow.textContent = "ほか +" + overflowCount + "個";
+          el.completeBowlOverflow.classList.remove("hidden");
+        } else {
+          el.completeBowlOverflow.classList.add("hidden");
+        }
+
+        var garnishSpots = [];
+        visibleIds.forEach(function (id, vi) {
+          var item = ingredientMap[id];
+          if (!item) return;
+
+          var pos = getTokenPosition(DISH_SLOTS, DISH_EXTRA, vi, vi + 1);
+          garnishSpots.push(pos);
+          var token = document.createElement("span");
+          token.setAttribute("title", item.name + "（" + item.grams + "g）");
+          token.setAttribute("aria-hidden", "true");
+          token.className =
+            "bowl-token bowl-token-steady flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 text-3xl sm:text-4xl leading-none";
+          token.textContent = item.emoji;
+          token.style.left = pos.left;
+          token.style.top = pos.top;
+          token.style.setProperty("--rot", pos.rot);
+          token.style.zIndex = String(pos.z);
+          el.completeBowlLayer.appendChild(token);
+        });
+
+        // Garnish: green onion, sesame and chili flakes sprinkled over the heap
+        var garnishCount = Math.min(30, 8 + visibleIds.length);
+        for (var g = 0; g < garnishCount; g++) {
+          var base = garnishSpots[(g * 7) % Math.max(1, garnishSpots.length)] || { left: "50%", top: "44%" };
+          var kind = g % 4;
+          var gx = parseFloat(base.left) + (((g * 37) % 13) - 6) * 0.7;
+          var gy = parseFloat(base.top) + (((g * 23) % 11) - 5) * 0.8;
+          var dot = document.createElement("span");
+          dot.setAttribute("aria-hidden", "true");
+          dot.className = "dish-garnish";
+          if (kind === 0 || kind === 1) {
+            dot.style.width = "11px";
+            dot.style.height = "4px";
+            dot.style.background = kind === 0 ? "#4ADE80" : "#16A34A";
+          } else if (kind === 2) {
+            dot.style.width = "5px";
+            dot.style.height = "3px";
+            dot.style.background = "#FEF3C7";
+          } else {
+            dot.style.width = "6px";
+            dot.style.height = "3px";
+            dot.style.background = "#B91C1C";
+          }
+          dot.style.left = gx.toFixed(2) + "%";
+          dot.style.top = gy.toFixed(2) + "%";
+          dot.style.setProperty("--rot", ((g * 47) % 180) + "deg");
+          dot.style.zIndex = "250";
+          el.completeBowlLayer.appendChild(dot);
+        }
+
+        // Receipt (base soup + selected ingredients)
+        el.completeIngredientList.textContent = "";
+
+        var soupLi = document.createElement("li");
+        soupLi.className =
+          "flex items-center justify-between gap-2 rounded-xl border border-sand/80 bg-ivory px-3 py-2";
+        var soupLeft = document.createElement("div");
+        soupLeft.className = "flex items-center gap-2 min-w-0";
+        var soupIcon = document.createElement("span");
+        soupIcon.className = "text-lg leading-none shrink-0";
+        soupIcon.setAttribute("aria-hidden", "true");
+        soupIcon.textContent = "🍲";
+        var soupName = document.createElement("span");
+        soupName.className = "text-sm font-extrabold text-ink truncate";
+        soupName.textContent = "基本スープ " + theme.label;
+        soupLeft.appendChild(soupIcon);
+        soupLeft.appendChild(soupName);
+        var soupMeta = document.createElement("span");
+        soupMeta.className = "text-xs font-extrabold text-chili-700 shrink-0 tabular-nums";
+        soupMeta.textContent = formatYen(BASE_SOUP_PRICE) + "円";
+        soupLi.appendChild(soupLeft);
+        soupLi.appendChild(soupMeta);
+        el.completeIngredientList.appendChild(soupLi);
+
+        INGREDIENTS.forEach(function (item) {
+          var qty = counts[item.id] || 0;
+          if (qty <= 0) return;
+
+          var subGrams = item.grams * qty;
+          var subPrice = subGrams * PRICE_PER_GRAM;
+
+          var li = document.createElement("li");
+          li.className =
+            "flex items-center justify-between gap-2 rounded-xl border border-sand/80 bg-ivory px-3 py-2";
+
+          var left = document.createElement("div");
+          left.className = "flex items-center gap-2 min-w-0";
+
+          var emoji = document.createElement("span");
+          emoji.className = "text-lg leading-none shrink-0";
+          emoji.setAttribute("aria-hidden", "true");
+          emoji.textContent = item.emoji;
+
+          var name = document.createElement("span");
+          name.className = "text-sm font-extrabold text-ink truncate";
+          name.textContent = item.name + " ×" + qty;
+
+          left.appendChild(emoji);
+          left.appendChild(name);
+
+          var meta = document.createElement("span");
+          meta.className = "text-xs font-bold text-spice shrink-0 tabular-nums";
+          meta.textContent = subGrams + "g / " + formatYen(subPrice) + "円";
+
+          li.appendChild(left);
+          li.appendChild(meta);
+          el.completeIngredientList.appendChild(li);
+        });
+      }
+
+      function clearShareFeedback() {
+        if (shareResetTimer) {
+          window.clearTimeout(shareResetTimer);
+          shareResetTimer = null;
+        }
+        el.shareFeedback.classList.add("hidden");
+        el.shareFeedback.textContent = "";
+        el.shareFallbackBox.classList.add("hidden");
+        el.btnShareLabel.textContent = "共有";
+      }
+
+      function showShareFeedback(message, buttonLabel) {
+        if (shareResetTimer) {
+          window.clearTimeout(shareResetTimer);
+        }
+        el.shareFeedback.textContent = message;
+        el.shareFeedback.classList.remove("hidden");
+        if (buttonLabel) {
+          el.btnShareLabel.textContent = buttonLabel;
+        }
+        shareResetTimer = window.setTimeout(function () {
+          el.btnShareLabel.textContent = "共有";
+          shareResetTimer = null;
+        }, 2500);
+      }
+
+      function baseUrl() {
+        return window.location.href.split(/[?#]/)[0];
+      }
+
+      function buildShareUrl(order) {
+        var parts = [];
+        INGREDIENTS.forEach(function (item) {
+          var qty = order.counts[item.id] || 0;
+          if (qty > 0) parts.push(item.id + "." + qty);
+        });
+        return baseUrl() + "?o=" + parts.join("~") + "&s=" + order.spice;
+      }
+
+      function parseSharedOrder(search) {
+        var params;
+        try {
+          params = new URLSearchParams(search);
+        } catch (e) {
+          return null;
+        }
+        var raw = params.get("o");
+        if (!raw) return null;
+        var counts = {};
+        var total = 0;
+        raw.split("~").forEach(function (chunk) {
+          var pair = chunk.split(".");
+          var item = ingredientMap[pair[0]];
+          var qty = parseInt(pair[1], 10);
+          if (!item || !(qty > 0)) return;
+          qty = Math.min(qty, 99, 200 - total);
+          if (qty > 0) {
+            counts[item.id] = (counts[item.id] || 0) + qty;
+            total += qty;
+          }
+        });
+        if (total === 0) return null;
+        var spice = params.get("s");
+        return { counts: counts, spice: SPICE_THEMES[spice] ? spice : "2" };
+      }
+
+      function showCompleteView(order, mode) {
+        state.isCompleteView = true;
+        state.order = order;
+        state.viewMode = mode;
+        clearShareFeedback();
+        renderCompleteView(order, mode);
+
+        el.simulatorView.classList.add("hidden");
+        el.orderCompleteView.classList.remove("hidden");
+        el.btnResetTop.classList.add("hidden");
+        el.mobileStickyBar.style.display = "none";
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (el.completeHeading && typeof el.completeHeading.focus === "function") {
+          el.completeHeading.focus({ preventScroll: true });
+        }
+      }
+
+      function openOrderComplete() {
+        if (state.bowlItems.length === 0 || state.stageActive) return;
+        var order = { counts: JSON.parse(JSON.stringify(state.counts)), spice: state.spiceLevel };
+        try {
+          window.history.replaceState(null, "", buildShareUrl(order));
+        } catch (e) {}
+        playStage(function () {
+          showCompleteView(order, "own");
+          burstConfetti(70);
+          playSfx("ok");
+        });
+      }
+
+      function closeOrderComplete() {
+        state.isCompleteView = false;
+        clearShareFeedback();
+        try {
+          window.history.replaceState(null, "", baseUrl());
+        } catch (e) {}
+
+        el.orderCompleteView.classList.add("hidden");
+        el.simulatorView.classList.remove("hidden");
+        el.btnResetTop.classList.remove("hidden");
+        el.mobileStickyBar.style.display = "";
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function buildShareText() {
+        var order = state.order || { counts: state.counts, spice: state.spiceLevel };
+        var totals = computeTotals(order.counts);
+        var theme = SPICE_THEMES[order.spice] || SPICE_THEMES["2"];
+        var lines = [
+          "🍲 麻辣湯（マーラータン）注文結果",
+          "スープ：" + theme.label,
+          "合計重さ：" + totals.totalGrams.toLocaleString("ja-JP") + "g",
+          "お会計：" +
+            formatYen(totals.totalPrice) +
+            "円（基本スープ " +
+            formatYen(BASE_SOUP_PRICE) +
+            "円＋具材 " +
+            formatYen(totals.ingredientsPrice) +
+            "円）",
+          "",
+          "【選んだ具材】",
+        ];
+
+        INGREDIENTS.forEach(function (item) {
+          var qty = order.counts[item.id] || 0;
+          if (qty <= 0) return;
+          var subGrams = item.grams * qty;
+          var subPrice = subGrams * PRICE_PER_GRAM;
+          lines.push(
+            "・" +
+              item.emoji +
+              " " +
+              item.name +
+              " ×" +
+              qty +
+              "（" +
+              subGrams +
+              "g / " +
+              formatYen(subPrice) +
+              "円）"
+          );
+        });
+
+        lines.push("");
+        lines.push("完成イメージはこちら → " + buildShareUrl(order));
+        lines.push("#麻辣湯シミュレーター");
+        return lines.join("\n");
+      }
+
+      function copyWithExecCommand(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-9999px";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        var ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (e) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      function copyShareText(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          return navigator.clipboard.writeText(text).then(
+            function () {
+              return true;
+            },
+            function () {
+              return copyWithExecCommand(text);
+            }
+          );
+        }
+        return Promise.resolve(copyWithExecCommand(text));
+      }
+
+      function shareOrderResult() {
+        var text = buildShareText();
+        el.shareFallbackBox.classList.add("hidden");
+
+        var fallbackToCopy = function () {
+          copyShareText(text).then(function (copied) {
+            if (copied) {
+              showShareFeedback("✅ 注文結果をクリップボードにコピーしました！", "コピーしました！");
+            } else {
+              el.shareFallbackTextarea.value = text;
+              el.shareFallbackBox.classList.remove("hidden");
+              el.shareFallbackTextarea.focus();
+              el.shareFallbackTextarea.select();
+              showShareFeedback("下のテキストを選択してコピーできます", "共有");
+            }
+          });
+        };
+
+        if (navigator.share && typeof navigator.share === "function") {
+          navigator
+            .share({
+              title: "麻辣湯（マーラータン）注文結果",
+              text: text,
+            })
+            .then(function () {
+              showShareFeedback("✅ 注文結果を共有しました！", "共有しました！");
+            })
+            .catch(function (err) {
+              if (err && err.name === "AbortError") {
+                return;
+              }
+              fallbackToCopy();
+            });
+        } else {
+          fallbackToCopy();
+        }
+      }
+
+      // ---------- Sound (Web Audio) ----------
+      var audioCtx = null;
+      var songMaster = null;
+      var BEAT = 0.5;
+
+      function getAudio() {
+        if (state.muted) return null;
+        if (!audioCtx) {
+          var Ctor = window.AudioContext || window.webkitAudioContext;
+          if (!Ctor) return null;
+          audioCtx = new Ctor();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      }
+
+      function tone(out, t, freq, dur, type, vol, toFreq) {
+        var o = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t);
+        if (toFreq) o.frequency.exponentialRampToValueAtTime(toFreq, t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g);
+        g.connect(out);
+        o.start(t);
+        o.stop(t + dur + 0.05);
+      }
+
+      function noiseBurst(out, t, dur, vol, type, f0, f1) {
+        var len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+        var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        var data = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        var src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        var filter = audioCtx.createBiquadFilter();
+        filter.type = type;
+        filter.frequency.setValueAtTime(f0, t);
+        if (f1) filter.frequency.exponentialRampToValueAtTime(f1, t + dur);
+        var g = audioCtx.createGain();
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(filter);
+        filter.connect(g);
+        g.connect(out);
+        src.start(t);
+        src.stop(t + dur);
+      }
+
+      function playSfx(kind) {
+        var c = getAudio();
+        if (!c) return;
+        var t = c.currentTime;
+        if (kind === "add") tone(c.destination, t, 520 + Math.random() * 160, 0.12, "triangle", 0.14, 900);
+        else if (kind === "remove") tone(c.destination, t, 420, 0.12, "triangle", 0.12, 220);
+        else if (kind === "reset") tone(c.destination, t, 600, 0.25, "sawtooth", 0.07, 150);
+        else if (kind === "ok") {
+          [784, 988, 1319].forEach(function (f, i) {
+            tone(c.destination, t + i * 0.08, f, 0.3, "triangle", 0.12);
+          });
+        }
+      }
+
+      function scheduleSong(t0) {
+        var c = getAudio();
+        if (!c) return;
+        songMaster = c.createGain();
+        songMaster.gain.value = 0.9;
+        songMaster.connect(c.destination);
+        var out = songMaster;
+        var bass = [110, 87.31, 130.81, 98];
+        var chords = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 392], [196, 246.94, 293.66]];
+        for (var k = 0; k < 8; k++) {
+          var t = t0 + k * BEAT;
+          tone(out, t, 150, 0.22, "sine", 0.55, 40);
+          noiseBurst(out, t, 0.04, 0.12, "highpass", 5000);
+          noiseBurst(out, t + BEAT / 2, 0.05, 0.08, "highpass", 7000);
+          if (k % 2 === 1) noiseBurst(out, t, 0.16, 0.35, "bandpass", 1800);
+          tone(out, t, bass[k % 4], BEAT * 0.9, "sawtooth", 0.12);
+          chords[k % 4].forEach(function (f) {
+            tone(out, t + BEAT / 2, f * 2, 0.18, "square", 0.035);
+          });
+        }
+        noiseBurst(out, t0, BEAT * 8, 0.22, "bandpass", 400, 7000);
+        tone(out, t0, 220, BEAT * 8, "sine", 0.06, 1760);
+        [660, 880, 1109].forEach(function (f, i) {
+          tone(out, t0 + (4 + i) * BEAT, f, 0.28, "square", 0.12);
+        });
+        var tf = t0 + 7 * BEAT;
+        noiseBurst(out, tf, 1.6, 0.4, "highpass", 3000);
+        tone(out, tf, 150, 0.3, "sine", 0.7, 40);
+        [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+          tone(out, tf + i * 0.06, f, 1.1, "sawtooth", 0.07);
+        });
+        [1568, 2093, 2637].forEach(function (f, i) {
+          tone(out, tf + 0.25 + i * 0.1, f, 0.6, "triangle", 0.08);
+        });
+      }
+
+      function stopSong() {
+        if (songMaster && audioCtx) {
+          try {
+            songMaster.gain.cancelScheduledValues(audioCtx.currentTime);
+            songMaster.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+          } catch (e) {}
+        }
+        songMaster = null;
+      }
+
+      function updateSoundButton() {
+        el.btnSound.textContent = state.muted ? "🔇" : "🔊";
+        el.btnSound.setAttribute("aria-pressed", state.muted ? "false" : "true");
+      }
+
+      // ---------- Confetti ----------
+      var confettiCtx = el.confetti.getContext("2d");
+      var confettiParts = [];
+      var confettiRaf = 0;
+
+      function sizeConfetti() {
+        el.confetti.width = window.innerWidth * window.devicePixelRatio;
+        el.confetti.height = window.innerHeight * window.devicePixelRatio;
+      }
+
+      function burstConfetti(n) {
+        var colors = ["#ff2d95", "#22d3ee", "#fde047", "#a78bfa", "#fb923c", "#4ade80", "#ffffff"];
+        var d = window.devicePixelRatio;
+        for (var i = 0; i < n; i++) {
+          var fromLeft = i % 2 === 0;
+          confettiParts.push({
+            x: (fromLeft ? 0 : window.innerWidth) * d,
+            y: window.innerHeight * 0.75 * d,
+            vx: (fromLeft ? 1 : -1) * (4 + Math.random() * 10) * d,
+            vy: -(10 + Math.random() * 16) * d,
+            s: (6 + Math.random() * 8) * d,
+            r: Math.random() * 6,
+            vr: (Math.random() - 0.5) * 0.5,
+            c: colors[i % colors.length],
+            life: 0,
+          });
+        }
+        if (!confettiRaf) confettiRaf = window.requestAnimationFrame(confettiTick);
+      }
+
+      function confettiTick() {
+        var d = window.devicePixelRatio;
+        confettiCtx.clearRect(0, 0, el.confetti.width, el.confetti.height);
+        confettiParts = confettiParts.filter(function (p) {
+          return p.y < el.confetti.height + 40 && p.life < 260;
+        });
+        confettiParts.forEach(function (p) {
+          p.life++;
+          p.vy += 0.5 * d;
+          p.vx *= 0.99;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.r += p.vr;
+          confettiCtx.save();
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.r);
+          confettiCtx.fillStyle = p.c;
+          confettiCtx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+          confettiCtx.restore();
+        });
+        confettiRaf = confettiParts.length ? window.requestAnimationFrame(confettiTick) : 0;
+        if (!confettiRaf) confettiCtx.clearRect(0, 0, el.confetti.width, el.confetti.height);
+      }
+
+      // ---------- K-pop style order stage ----------
+      var KP_BG = ["#1a0533", "#06203a", "#2d0a24", "#101040", "#2b0a3d", "#06303a", "#3a0a20", "#1a0533"];
+
+      function buildStage() {
+        var beams = [["#ff2d95", "6%", "-25deg"], ["#22d3ee", "28%", "-10deg"], ["#fde047", "48%", "8deg"], ["#a78bfa", "66%", "18deg"], ["#ff2d95", "84%", "28deg"]];
+        el.kpBeams.innerHTML = beams
+          .map(function (b, i) {
+            return '<div class="kp-beam" style="--c:' + b[0] + ";--l:" + b[1] + ";--r:" + b[2] + ";--d:" + -i * 0.25 + 's"></div>';
+          })
+          .join("");
+        var bars = "";
+        for (var i = 0; i < 28; i++) {
+          bars += '<div class="kp-eq" style="animation-duration:' + (0.25 + Math.random() * 0.4).toFixed(2) + "s;animation-delay:" + (-Math.random()).toFixed(2) + 's"></div>';
+        }
+        el.kpEq.innerHTML = bars;
+        var stars = ["✨", "⭐", "💖", "🌟", "🎶"];
+        var sp = "";
+        for (var j = 0; j < 14; j++) {
+          sp += '<span class="kp-sparkle" style="left:' + (Math.random() * 94).toFixed(1) + "%;top:" + (Math.random() * 70).toFixed(1) + "%;font-size:" + (1.2 + Math.random() * 1.6).toFixed(2) + "rem;animation-delay:" + (Math.random() * 1.6).toFixed(2) + 's">' + stars[j % stars.length] + "</span>";
+        }
+        el.kpSparkles.innerHTML = sp;
+      }
+
+      function stageText(html, big) {
+        el.kpText.innerHTML = html;
+        el.kpText.style.fontSize = big ? "clamp(6rem, 34vw, 18rem)" : "clamp(3rem, 15vw, 9rem)";
+        el.kpText.classList.remove("kp-slam");
+        void el.kpText.offsetWidth;
+        el.kpText.classList.add("kp-slam");
+      }
+
+      function stageRing() {
+        el.kpRing.classList.remove("go");
+        void el.kpRing.offsetWidth;
+        el.kpRing.classList.add("go");
+      }
+
+      function stageLater(ms, fn) {
+        state.stageTimers.push(window.setTimeout(fn, ms));
+      }
+
+      function playStage(onDone) {
+        state.stageActive = true;
+        state.stageDone = onDone;
+        el.kpStage.classList.remove("hidden");
+        void el.kpStage.offsetWidth;
+        el.kpStage.classList.remove("opacity-0");
+        el.kpText.innerHTML = "";
+        el.kpSub.textContent = "";
+
+        var c = getAudio();
+        var lead = 0.5;
+        if (c) scheduleSong(c.currentTime + lead);
+        function at(k) { return lead * 1000 + k * BEAT * 1000; }
+
+        for (var k = 0; k < 8; k++) {
+          (function (kk) {
+            stageLater(at(kk), function () {
+              el.kpBg.style.background = "radial-gradient(circle at 50% 40%, " + KP_BG[kk] + ", #05010f 75%)";
+              if (kk !== 7) stageRing();
+            });
+          })(k);
+        }
+        stageLater(at(0), function () { stageText("ORDER<br>IN!"); el.kpSub.textContent = "麻辣湯、いくよ〜！"; });
+        stageLater(at(2), function () { el.kpSub.textContent = "みんなの注目、集まれ！"; burstConfetti(30); });
+        stageLater(at(4), function () { stageText("3", true); stageRing(); });
+        stageLater(at(5), function () { stageText("2", true); stageRing(); });
+        stageLater(at(6), function () { stageText("1", true); stageRing(); });
+        stageLater(at(7), function () {
+          stageText("COME<br>ON!");
+          el.kpSub.textContent = "";
+          el.kpFlash.classList.remove("go");
+          void el.kpFlash.offsetWidth;
+          el.kpFlash.classList.add("go");
+          burstConfetti(140);
+        });
+        stageLater(at(7) + 900, endStage);
+      }
+
+      function endStage() {
+        if (!state.stageActive) return;
+        state.stageActive = false;
+        state.stageTimers.forEach(window.clearTimeout);
+        state.stageTimers = [];
+        stopSong();
+        el.kpStage.classList.add("opacity-0");
+        window.setTimeout(function () {
+          if (!state.stageActive) el.kpStage.classList.add("hidden");
+        }, 500);
+        var cb = state.stageDone;
+        state.stageDone = null;
+        if (cb) cb();
+      }
+
+      // ---------- Share URL ----------
+      function copyShareUrl() {
+        var url = el.shareUrlInput.value;
+        copyShareText(url).then(function (copied) {
+          if (copied) {
+            showShareFeedback("✅ 共有URLをコピーしました！", null);
+          } else {
+            el.shareUrlInput.focus();
+            el.shareUrlInput.select();
+            showShareFeedback("URLを選択しました。コピーして共有してください", null);
+          }
+        });
+      }
+
+      // Wire static event listeners
+      el.btnResetTop.addEventListener("click", resetAll);
+      el.btnResetList.addEventListener("click", resetAll);
+      el.btnOrder.addEventListener("click", openOrderComplete);
+      el.btnOrderMobile.addEventListener("click", openOrderComplete);
+      el.btnShare.addEventListener("click", shareOrderResult);
+      el.btnBackToSim.addEventListener("click", closeOrderComplete);
+      el.btnCopyUrl.addEventListener("click", copyShareUrl);
+      el.shareUrlInput.addEventListener("focus", function (e) { e.target.select(); });
+      el.kpSkip.addEventListener("click", endStage);
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && state.stageActive) endStage();
+      });
+      el.btnSound.addEventListener("click", function () {
+        state.muted = !state.muted;
+        try { window.localStorage.setItem("malatang-muted", state.muted ? "1" : "0"); } catch (e) {}
+        updateSoundButton();
+        if (state.muted) stopSong(); else playSfx("ok");
+      });
+      window.addEventListener("resize", sizeConfetti);
+
+      el.btnScrollBowl.addEventListener("click", function () {
+        el.bowlSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      el.spiceSelector.addEventListener("click", function (event) {
+        var btn = event.target.closest(".spice-btn");
+        if (!btn) return;
+        setSpiceLevel(btn.getAttribute("data-spice"));
+      });
+
+      // Initial render
+      setSpiceLevel(state.spiceLevel);
+      renderCategoryTabs();
+      renderIngredientGrid();
+      renderBowl(null);
+      renderSummary(false);
+      buildStage();
+      sizeConfetti();
+      updateSoundButton();
+
+      var sharedOrder = parseSharedOrder(window.location.search);
+      if (sharedOrder) {
+        showCompleteView(sharedOrder, "shared");
+        window.scrollTo(0, 0);
+      }
+    })();
+  </script>
 </body>
 </html>
