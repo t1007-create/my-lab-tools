@@ -22,7 +22,7 @@
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen">
-  <main class="max-w-2xl mx-auto px-3 py-4 pb-24 flex flex-col gap-4">
+  <main id="main-container" class="max-w-2xl mx-auto px-3 py-4 pb-24 flex flex-col gap-4">
     <header class="flex items-center justify-between">
       <a href="../index.html" class="text-sm text-slate-400 hover:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 rounded">&larr; 一覧へ</a>
       <p id="total-summary" class="text-sm text-slate-400 tabular-nums"></p>
@@ -52,11 +52,14 @@
       <div id="class-tabs" role="tablist" aria-label="組" class="tab-scroll flex gap-2 overflow-x-auto pb-1"></div>
 
       <div id="roster-panel" class="rounded-2xl border border-slate-800 bg-slate-900 overflow-hidden">
-        <div class="flex items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
-          <h2 id="roster-title" class="font-semibold"></h2>
-          <p id="roster-count" class="text-sm text-slate-400 tabular-nums"></p>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
+          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
+            <h2 id="roster-title" class="font-semibold"></h2>
+            <p id="roster-count" class="text-sm text-slate-400 tabular-nums"></p>
+          </div>
+          <button id="btn-compact" type="button" aria-pressed="false" class="min-h-9 shrink-0 rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-300 hover:bg-slate-700 active:bg-slate-600 active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">コンパクト表示: OFF</button>
         </div>
-        <div class="grid grid-cols-[3.5rem_1fr_6rem] gap-2 border-b border-slate-800 bg-slate-900/60 px-3 py-2 text-xs font-medium text-slate-500">
+        <div id="roster-header" class="grid grid-cols-[3.5rem_1fr_6rem] gap-2 border-b border-slate-800 bg-slate-900/60 px-3 py-2 text-xs font-medium text-slate-500">
           <span class="text-center">番号</span><span>氏名（任意）</span><span class="text-center">提出状況</span>
         </div>
         <div id="roster-rows" class="divide-y divide-slate-800/70"></div>
@@ -156,14 +159,17 @@
 
     // ---------- 状態 ----------
     // roster[学年][組] = [{ n, name, done }]
-    let state = { roster: {}, selG: null, selC: null, muted: false, log: [], scope: 'all', header: true };
+    let state = { roster: {}, selG: null, selC: null, muted: false, compact: false, log: [], scope: 'all', header: true };
 
     function load() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const s = JSON.parse(raw);
-        if (s && typeof s === 'object') state = Object.assign(state, s);
+        if (s && typeof s === 'object') {
+          state = Object.assign(state, s);
+          state.compact = Boolean(state.compact);
+        }
       } catch (e) { /* 破損データは無視 */ }
     }
     function save() {
@@ -194,9 +200,11 @@
         (active ? 'bg-emerald-600 text-white' : 'border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800');
     }
 
-    function renderTabs() {
+    function renderTabs(scrollActive = true) {
       const gt = $('grade-tabs');
       const ct = $('class-tabs');
+      const prevGtScroll = gt.scrollLeft;
+      const prevCtScroll = ct.scrollLeft;
       gt.innerHTML = '';
       ct.innerHTML = '';
       gradeKeys().forEach((g) => {
@@ -224,31 +232,105 @@
           ct.appendChild(b);
         });
       }
-      const active = gt.querySelector('[aria-selected="true"]');
-      if (active) active.scrollIntoView({ block: 'nearest', inline: 'center' });
-      const activeC = ct.querySelector('[aria-selected="true"]');
-      if (activeC) activeC.scrollIntoView({ block: 'nearest', inline: 'center' });
+      if (scrollActive) {
+        const active = gt.querySelector('[aria-selected="true"]');
+        if (active) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+        const activeC = ct.querySelector('[aria-selected="true"]');
+        if (activeC) activeC.scrollIntoView({ block: 'nearest', inline: 'center' });
+      } else {
+        gt.scrollLeft = prevGtScroll;
+        ct.scrollLeft = prevCtScroll;
+      }
+    }
+
+    function rowClass(done, compact) {
+      if (compact) {
+        return 'row grid grid-cols-[2rem_1fr_3.75rem] items-center gap-1 rounded-lg border px-1.5 py-0.5 ' +
+          (done ? 'border-emerald-500/35 bg-emerald-500/10' : 'border-slate-800/90 bg-slate-950/40');
+      }
+      return 'row grid grid-cols-[3.5rem_1fr_6rem] items-center gap-2 px-3 py-1.5 ' +
+        (done ? 'bg-emerald-500/10' : '');
+    }
+
+    function toggleBtnClass(done, compact) {
+      if (compact) {
+        return 'h-7 rounded-md font-bold transition active:scale-[0.96] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ' +
+          (done ? 'bg-emerald-600 text-white hover:bg-emerald-500 text-xs' : 'bg-slate-800 text-slate-400 hover:bg-slate-700 text-[11px]');
+      }
+      return 'min-h-11 rounded-lg font-bold transition active:scale-[0.96] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ' +
+        (done ? 'bg-emerald-600 text-white hover:bg-emerald-500 text-base' : 'bg-slate-800 text-slate-400 hover:bg-slate-700 text-sm');
     }
 
     function rowHtml(s) {
       const done = s.done;
-      return `<div class="row grid grid-cols-[3.5rem_1fr_6rem] items-center gap-2 px-3 py-1.5 ${done ? 'bg-emerald-500/10' : ''}" data-n="${s.n}">
+      const compact = Boolean(state.compact);
+      if (compact) {
+        return `<div class="${rowClass(done, true)}" data-n="${s.n}">
+          <span class="text-center text-xs font-semibold tabular-nums text-slate-300">${s.n}</span>
+          <input type="text" value="${esc(s.name)}" data-name="${s.n}" placeholder="氏名" aria-label="${s.n}番の氏名" class="h-7 w-full min-w-0 rounded border border-transparent bg-transparent px-1.5 text-xs placeholder:text-slate-600 hover:border-slate-700 focus:border-slate-600 focus:bg-slate-800 focus:outline-none" />
+          <button type="button" data-toggle="${s.n}" aria-pressed="${done}" class="${toggleBtnClass(done, true)}">${done ? '〇' : '未提出'}</button>
+        </div>`;
+      }
+      return `<div class="${rowClass(done, false)}" data-n="${s.n}">
         <span class="text-center text-base font-semibold tabular-nums text-slate-300">${s.n}</span>
         <input type="text" value="${esc(s.name)}" data-name="${s.n}" placeholder="氏名" aria-label="${s.n}番の氏名" class="min-h-11 w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-sm placeholder:text-slate-600 hover:border-slate-700 focus:border-slate-600 focus:bg-slate-800 focus:outline-none" />
-        <button type="button" data-toggle="${s.n}" aria-pressed="${done}" class="min-h-11 rounded-lg text-base font-bold transition active:scale-[0.96] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${done ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'bg-slate-800 text-slate-400 hover:bg-slate-700 text-sm'}">${done ? '〇' : '未提出'}</button>
+        <button type="button" data-toggle="${s.n}" aria-pressed="${done}" class="${toggleBtnClass(done, false)}">${done ? '〇' : '未提出'}</button>
       </div>`;
+    }
+
+    function renderCompactState() {
+      const compact = Boolean(state.compact);
+      const main = $('main-container');
+      main.classList.toggle('max-w-2xl', !compact);
+      main.classList.toggle('max-w-6xl', compact);
+      const btn = $('btn-compact');
+      btn.setAttribute('aria-pressed', String(compact));
+      btn.textContent = compact ? 'コンパクト表示: ON' : 'コンパクト表示: OFF';
+      btn.className = 'min-h-9 shrink-0 rounded-lg border px-3 text-xs font-semibold active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ' +
+        (compact
+          ? 'border-emerald-500/60 bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 active:bg-emerald-600/40'
+          : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 active:bg-slate-600');
+      const rows = $('roster-rows');
+      rows.className = compact
+        ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-1 p-2'
+        : 'divide-y divide-slate-800/70';
+      $('roster-header').classList.toggle('hidden', compact);
+    }
+
+    function renderRosterCount() {
+      const has = state.selG != null && state.selC != null;
+      if (!has) { $('roster-count').textContent = ''; return; }
+      const list = state.roster[state.selG][state.selC];
+      const { done, total } = countOf(list);
+      $('roster-count').textContent = `提出 ${done} / ${total}（未提出 ${total - done}）`;
+    }
+
+    function updateRosterRow(st) {
+      const row = $('roster-rows').querySelector(`.row[data-n="${st.n}"]`);
+      if (!row) { renderRoster(); return; }
+      const done = st.done;
+      const compact = Boolean(state.compact);
+      row.className = rowClass(done, compact);
+      const btn = row.querySelector(`[data-toggle="${st.n}"]`);
+      if (btn) {
+        btn.setAttribute('aria-pressed', String(done));
+        btn.className = toggleBtnClass(done, compact);
+        btn.textContent = done ? '〇' : '未提出';
+      }
+      renderRosterCount();
     }
 
     function renderRoster() {
       const rows = $('roster-rows');
       const has = state.selG != null && state.selC != null;
+      rows.classList.toggle('hidden', !has);
       $('roster-empty').classList.toggle('hidden', has);
       $('roster-actions').classList.toggle('hidden', !has);
+      $('roster-header').classList.toggle('hidden', !has || Boolean(state.compact));
       $('roster-title').textContent = has ? `${state.selG}年 ${state.selC}組` : '名簿';
       if (!has) { rows.innerHTML = ''; $('roster-count').textContent = ''; return; }
       const list = state.roster[state.selG][state.selC];
-      const { done, total } = countOf(list);
-      $('roster-count').textContent = `提出 ${done} / ${total}（未提出 ${total - done}）`;
+      renderRosterCount();
       rows.innerHTML = list.map(rowHtml).join('');
     }
 
@@ -283,6 +365,7 @@
 
     function renderAll() {
       normalizeSelection();
+      renderCompactState();
       renderTabs();
       renderRoster();
       renderSummary();
@@ -691,12 +774,24 @@
     function toggleStudent(n) {
       const st = getStudent(state.selG, state.selC, n);
       if (!st) return;
+      const scrollX = window.scrollX;
+      const scrollY = window.scrollY;
       st.done = !st.done;
       save();
-      renderTabs();
+      renderTabs(false);
       renderSummary();
-      renderRoster();
+      updateRosterRow(st);
+      if (window.scrollX !== scrollX || window.scrollY !== scrollY) {
+        window.scrollTo(scrollX, scrollY);
+      }
     }
+
+    $('btn-compact').addEventListener('click', () => {
+      state.compact = !state.compact;
+      save();
+      renderCompactState();
+      renderRoster();
+    });
 
     $('grade-tabs').addEventListener('click', (e) => {
       const b = e.target.closest('[data-grade]');
