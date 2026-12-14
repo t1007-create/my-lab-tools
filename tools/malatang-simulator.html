@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="麻辣湯（マーラータン）の具材を選んで、重さ・料金・どんぶりの見た目をリアルタイムにシミュレーションできるツール。" />
+  <title>麻辣湯（マーラータン）シミュレーター</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+JP:wght@500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"M PLUS Rounded 1c"', '"Noto Sans JP"', 'sans-serif'],
+            sans: ['"Noto Sans JP"', '"M PLUS Rounded 1c"', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFF8F0',
+            ivory: '#FFFDF9',
+            sand: '#F2DFC8',
+            ink: '#2A1810',
+            spice: '#6B4C3B',
+            chili: {
+              50: '#FEF2F0',
+              100: '#FDE2DD',
+              500: '#E54426',
+              600: '#D6321D',
+              700: '#B52514',
+            },
+            tangerine: {
+              50: '#FFF5EB',
+              100: '#FFE6CC',
+              500: '#F97316',
+              600: '#EA580C',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+
+    body {
+      background-color: #FFF8F0;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(251, 146, 60, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 4%, rgba(229, 68, 38, 0.12), transparent 34%);
+      color: #2A1810;
+    }
+
+    .warm-card {
+      background: #FFFDF9;
+      border: 1px solid #F0DAC0;
+      box-shadow: 0 10px 26px -14px rgba(139, 58, 25, 0.22);
+    }
+
+    /* Bowl steam animation */
+    @keyframes steam-rise {
+      0% {
+        transform: translateY(10px) scaleX(0.92);
+        opacity: 0;
+      }
+      35% {
+        opacity: 0.72;
+      }
+      100% {
+        transform: translateY(-22px) scaleX(1.1);
+        opacity: 0;
+      }
+    }
+
+    .steam-path {
+      animation: steam-rise 3.1s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+    .steam-path-2 {
+      animation-delay: 1.05s;
+      animation-duration: 3.5s;
+    }
+    .steam-path-3 {
+      animation-delay: 2.05s;
+      animation-duration: 2.9s;
+    }
+
+    /* Ingredient drop-in bounce inside bowl */
+    @keyframes ingredient-drop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -155%) scale(0.35) rotate(var(--rot, 0deg));
+      }
+      62% {
+        opacity: 1;
+        transform: translate(-50%, -42%) scale(1.18) rotate(var(--rot, 0deg));
+      }
+      82% {
+        transform: translate(-50%, -54%) scale(0.94) rotate(var(--rot, 0deg));
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1) rotate(var(--rot, 0deg));
+      }
+    }
+
+    @keyframes gentle-simmer {
+      0%, 100% {
+        transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+      }
+      50% {
+        transform: translate(-50%, calc(-50% - 2px)) rotate(calc(var(--rot, 0deg) + 2deg));
+      }
+    }
+
+    .bowl-token {
+      position: absolute;
+      transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+      transition: left 260ms ease, top 260ms ease, transform 180ms ease;
+      filter: drop-shadow(0 3px 4px rgba(58, 18, 6, 0.32));
+    }
+
+    .bowl-token-enter {
+      animation:
+        ingredient-drop 420ms cubic-bezier(0.22, 1.25, 0.36, 1) forwards,
+        gentle-simmer 3.4s ease-in-out 480ms infinite;
+    }
+
+    .bowl-token-steady {
+      animation: gentle-simmer 3.4s ease-in-out infinite;
+    }
+
+    .bowl-token:hover,
+    .bowl-token:focus-visible {
+      z-index: 90 !important;
+      filter: drop-shadow(0 6px 8px rgba(58, 18, 6, 0.45));
+    }
+
+    /* Number bump feedback */
+    @keyframes num-bump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    .num-bump {
+      animation: num-bump 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Floating toast feedback on bowl */
+    @keyframes float-pop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 8px) scale(0.9);
+      }
+      20% {
+        opacity: 1;
+        transform: translate(-50%, 0px) scale(1);
+      }
+      80% {
+        opacity: 1;
+        transform: translate(-50%, -10px) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -20px) scale(0.96);
+      }
+    }
+
+    .float-toast {
+      animation: float-pop 950ms ease-out forwards;
+    }
+
+    .tab-scroll {
+      scrollbar-width: none;
+    }
+    .tab-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .steam-path,
+      .bowl-token-enter,
+      .bowl-token-steady,
+      .num-bump,
+      .float-toast {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen pb-28 lg:pb-12">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
+    <!-- Top Header -->
+    <header class="flex items-center justify-between gap-3 mb-4 sm:mb-6">
+      <a
+        href="../index.html"
+        class="inline-flex items-center gap-1.5 rounded-full border border-sand bg-ivory px-3.5 py-2 text-sm font-bold text-spice hover:bg-tangerine-50 hover:text-ink transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500"
+      >
+        <span aria-hidden="true">&larr;</span>
+        <span>一覧へ</span>
+      </a>
+
+      <button
+        id="btn-reset-top"
+        type="button"
+        disabled
+        class="inline-flex items-center gap-1.5 rounded-full border border-chili-500/40 bg-ivory px-4 py-2 text-sm font-bold text-chili-700 hover:bg-chili-50 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
+      >
+        <span aria-hidden="true">↺</span>
+        <span>リセット</span>
+      </button>
+    </header>
+
+    <!-- Title Banner -->
+    <div class="mb-5 sm:mb-7">
+      <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-ink flex items-center gap-2.5 flex-wrap">
+        <span aria-hidden="true" class="text-3xl sm:text-4xl">🍲</span>
+        <span>麻辣湯シミュレーター</span>
+      </h1>
+      <p class="mt-1.5 text-sm sm:text-base font-medium text-spice">
+        好きな具材をタップしてどんぶりに入れよう！ 基本スープ <strong class="text-ink font-extrabold">300円</strong> ＋ 具材 <strong class="text-ink font-extrabold">4円/g</strong>（800gで3,500円）
+      </p>
+    </div>
+
+    <!-- Main 2-Column Responsive Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start">
+      <!-- Left Column: Bowl Stage + Live Meter + Selected Summary -->
+      <section id="bowl-section" aria-label="どんぶりプレビューと料金計算" class="lg:col-span-5 lg:sticky lg:top-5 flex flex-col gap-4">
+        <!-- Bowl Visual Card -->
+        <div class="warm-card rounded-3xl p-4 sm:p-5 overflow-hidden">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span id="status-badge" class="inline-flex items-center gap-1.5 rounded-full bg-tangerine-100 px-3 py-1 text-xs sm:text-sm font-extrabold text-ink">
+              <span aria-hidden="true">🥢</span>
+              <span>具材を選んでスタート！</span>
+            </span>
+            <span id="item-count-badge" class="text-xs sm:text-sm font-bold text-spice tabular-nums">
+              具材 0品（0個）
+            </span>
+          </div>
+
+          <!-- Bowl Canvas -->
+          <div class="relative w-full max-w-[380px] mx-auto aspect-[10/8] select-none my-1">
+            <!-- Floating Toast on Add/Remove -->
+            <div id="bowl-toast-layer" class="pointer-events-none absolute inset-x-0 top-1 z-50 h-10" aria-hidden="true"></div>
+
+            <!-- SVG Malatang Bowl -->
+            <svg
+              viewBox="0 0 400 320"
+              class="w-full h-full block"
+              role="img"
+              aria-label="麻辣湯のどんぶりイラスト"
+            >
+              <defs>
+                <!-- Broth gradients for each spice level -->
+                <radialGradient id="broth-grad" cx="48%" cy="42%" r="58%">
+                  <stop id="broth-stop-1" offset="0%" stop-color="#F16A36" />
+                  <stop id="broth-stop-2" offset="68%" stop-color="#D3361D" />
+                  <stop id="broth-stop-3" offset="100%" stop-color="#9A1B12" />
+                </radialGradient>
+                <linearGradient id="bowl-body-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#8C1D14" />
+                  <stop offset="22%" stop-color="#C92E1C" />
+                  <stop offset="52%" stop-color="#E04225" />
+                  <stop offset="82%" stop-color="#B92616" />
+                  <stop offset="100%" stop-color="#7B160F" />
+                </linearGradient>
+                <linearGradient id="rim-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#FFFDF8" />
+                  <stop offset="100%" stop-color="#F2DEC4" />
+                </linearGradient>
+                <radialGradient id="table-shadow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#7C2D12" stop-opacity="0.28" />
+                  <stop offset="70%" stop-color="#7C2D12" stop-opacity="0.1" />
+                  <stop offset="100%" stop-color="#7C2D12" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+
+              <!-- Table soft shadow -->
+              <ellipse cx="200" cy="288" rx="132" ry="22" fill="url(#table-shadow)" />
+
+              <!-- Gentle rising steam -->
+              <g id="steam-group" opacity="0.55" fill="none" stroke="#F59E0B" stroke-linecap="round">
+                <path class="steam-path" d="M136 74 C126 56, 146 42, 134 22" stroke-width="5" stroke-opacity="0.45" />
+                <path class="steam-path steam-path-2" d="M200 66 C188 46, 212 30, 198 10" stroke-width="6" stroke-opacity="0.55" />
+                <path class="steam-path steam-path-3" d="M266 74 C256 56, 276 42, 264 22" stroke-width="5" stroke-opacity="0.45" />
+              </g>
+
+              <!-- Bowl foot ring -->
+              <path d="M138 266 L148 286 C168 294, 232 294, 252 286 L262 266 Z" fill="#6F150E" />
+              <ellipse cx="200" cy="285" rx="52" ry="7" fill="#520F0A" opacity="0.55" />
+
+              <!-- Bowl outer curved ceramic body -->
+              <path
+                d="M36 144 C38 238, 108 278, 200 278 C292 278, 362 238, 364 144 Z"
+                fill="url(#bowl-body-grad)"
+              />
+
+              <!-- Decorative golden rim stripe on outer bowl -->
+              <path
+                d="M52 178 C108 214, 292 214, 348 178"
+                fill="none"
+                stroke="#FCD34D"
+                stroke-width="3.5"
+                stroke-dasharray="10 7"
+                stroke-linecap="round"
+                opacity="0.82"
+              />
+              <path
+                d="M62 192 C118 224, 282 224, 338 192"
+                fill="none"
+                stroke="#FDE68A"
+                stroke-width="1.8"
+                opacity="0.55"
+              />
+
+              <!-- Outer rim lip -->
+              <ellipse cx="200" cy="144" rx="166" ry="76" fill="url(#rim-grad)" stroke="#C92E1C" stroke-width="5" />
+
+              <!-- Inner bowl ceramic wall -->
+              <ellipse cx="200" cy="146" rx="152" ry="67" fill="#FBEBD4" />
+
+              <!-- Broth surface -->
+              <ellipse cx="200" cy="152" rx="143" ry="60" fill="url(#broth-grad)" />
+
+              <!-- Broth glossy highlights & spice specks -->
+              <g id="broth-details" opacity="0.65">
+                <ellipse cx="145" cy="130" rx="28" ry="8" fill="#FFFFFF" opacity="0.22" transform="rotate(-8 145 130)" />
+                <ellipse cx="268" cy="168" rx="18" ry="5" fill="#FDE68A" opacity="0.25" transform="rotate(10 268 168)" />
+                <circle cx="112" cy="158" r="3" fill="#FDE68A" opacity="0.65" />
+                <circle cx="292" cy="146" r="2.5" fill="#FDE68A" opacity="0.65" />
+                <circle cx="236" cy="122" r="2.5" fill="#FEF3C7" opacity="0.7" />
+                <circle cx="174" cy="186" r="3" fill="#FEF3C7" opacity="0.55" />
+                <ellipse cx="218" cy="176" rx="7" ry="3.5" fill="#FB923C" opacity="0.45" />
+                <ellipse cx="132" cy="168" rx="6" ry="3" fill="#F97316" opacity="0.4" />
+              </g>
+
+              <!-- Subtle front inner rim shine -->
+              <path
+                d="M54 152 C78 202, 322 202, 346 152"
+                fill="none"
+                stroke="#FFF7ED"
+                stroke-width="2.5"
+                opacity="0.45"
+              />
+            </svg>
+
+            <!-- Empty state prompt inside the bowl -->
+            <div
+              id="bowl-empty-hint"
+              class="pointer-events-none absolute inset-0 flex items-center justify-center pt-1"
+            >
+              <span class="rounded-full bg-ivory/90 px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-ink shadow-sm">
+                具材をタップして入れよう！
+              </span>
+            </div>
+
+            <!-- Interactive Ingredient Tokens Layer (mapped to broth ellipse) -->
+            <div
+              id="bowl-ingredients-layer"
+              class="absolute inset-0 pointer-events-none"
+              aria-live="polite"
+            ></div>
+
+            <!-- Overflow indicator if > 44 pieces -->
+            <div
+              id="bowl-overflow-badge"
+              class="hidden pointer-events-none absolute right-4 bottom-8 z-40 rounded-full bg-ink px-2.5 py-1 text-xs font-extrabold text-ivory shadow"
+            ></div>
+          </div>
+
+          <!-- Spiciness Selector (visual flavor, free) -->
+          <div class="mt-1 pt-3 border-t border-sand/70">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-spice">スープの辛さ（見た目変更・無料）</span>
+              <span class="text-xs font-bold text-chili-700">基本スープ 300円</span>
+            </div>
+            <div id="spice-selector" class="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="スープの辛さ">
+              <button type="button" data-spice="0" role="radio" aria-checked="false" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-sand bg-cream px-1.5 py-2 leading-tight text-spice hover:bg-tangerine-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
+                <span class="text-[11px] font-extrabold opacity-80">0辛</span>
+                <span class="text-xs font-extrabold">白湯</span>
+              </button>
+              <button type="button" data-spice="1" role="radio" aria-checked="false" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-sand bg-cream px-1.5 py-2 leading-tight text-spice hover:bg-tangerine-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
+                <span class="text-[11px] font-extrabold opacity-80">1辛</span>
+                <span class="text-xs font-extrabold">ピリ辛</span>
+              </button>
+              <button type="button" data-spice="2" role="radio" aria-checked="true" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-chili-600 bg-chili-600 px-1.5 py-2 leading-tight text-white shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
+                <span class="text-[11px] font-extrabold opacity-90">2辛</span>
+                <span class="text-xs font-extrabold">中辛</span>
+              </button>
+              <button type="button" data-spice="3" role="radio" aria-checked="false" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-sand bg-cream px-1.5 py-2 leading-tight text-spice hover:bg-tangerine-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
+                <span class="text-[11px] font-extrabold opacity-80">3辛</span>
+                <span class="text-xs font-extrabold">激辛</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Weight & Price Readout Card -->
+        <div class="warm-card rounded-3xl p-4 sm:p-5">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-2xl bg-tangerine-50 border border-tangerine-100 p-3.5 text-center">
+              <p class="text-xs sm:text-sm font-bold text-spice">具材の重さ</p>
+              <p class="mt-1 font-display text-3xl sm:text-4xl font-extrabold text-ink tabular-nums leading-none">
+                <span id="total-grams" class="inline-block">0</span><span class="text-base sm:text-lg font-bold text-spice ml-1">g</span>
+              </p>
+            </div>
+            <div class="rounded-2xl bg-chili-50 border border-chili-100 p-3.5 text-center">
+              <p class="text-xs sm:text-sm font-bold text-chili-700">合計金額</p>
+              <p class="mt-1 font-display text-3xl sm:text-4xl font-extrabold text-chili-600 tabular-nums leading-none">
+                <span id="total-price" class="inline-block">300</span><span class="text-base sm:text-lg font-bold text-chili-700 ml-0.5">円</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Calculation Breakdown -->
+          <p id="price-breakdown" class="mt-3 text-center text-xs sm:text-sm font-bold text-spice tabular-nums">
+            スープ 300円 ＋ 具材 0g × 4円（0円）
+          </p>
+
+          <!-- Progress Gauge (0g to 800g = 3,500円) -->
+          <div class="mt-3.5">
+            <div class="flex items-center justify-between text-xs font-bold text-spice mb-1.5 tabular-nums">
+              <span>ボリューム目安</span>
+              <span id="gauge-label">800g（3,500円）まで あと 800g</span>
+            </div>
+            <div class="h-3.5 w-full rounded-full bg-sand/70 overflow-hidden p-0.5">
+              <div
+                id="weight-gauge-bar"
+                class="h-full rounded-full bg-gradient-to-r from-amber-400 via-tangerine-500 to-chili-600 transition-all duration-300 ease-out"
+                style="width: 0%"
+              ></div>
+            </div>
+            <div class="flex justify-between text-[11px] font-bold text-spice/80 mt-1 tabular-nums">
+              <span>0g</span>
+              <span>200g</span>
+              <span>400g</span>
+              <span>600g</span>
+              <span class="text-chili-700">800g (3,500円)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selected Ingredients List -->
+        <div class="warm-card rounded-3xl p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="font-display text-base sm:text-lg font-extrabold text-ink flex items-center gap-1.5">
+              <span aria-hidden="true">📋</span>
+              <span>選んだ具材</span>
+            </h2>
+            <button
+              id="btn-reset-list"
+              type="button"
+              disabled
+              class="text-xs font-extrabold text-chili-700 hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 rounded px-1"
+            >
+              すべてクリア
+            </button>
+          </div>
+
+          <div id="selected-empty" class="rounded-2xl border border-dashed border-sand bg-cream/70 py-5 px-4 text-center text-sm font-medium text-spice">
+            まだ具材が入っていません。<br class="sm:hidden" />右のメニューからタップして追加しよう！
+          </div>
+
+          <ul id="selected-list" class="hidden flex-col gap-2 max-h-60 overflow-y-auto pr-1"></ul>
+        </div>
+      </section>
+
+      <!-- Right Column: Category Filter + Ingredient Picker -->
+      <section aria-label="具材を選ぶ" class="lg:col-span-7 flex flex-col gap-4">
+        <div class="warm-card rounded-3xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
+            <h2 class="font-display text-lg sm:text-xl font-extrabold text-ink flex items-center gap-2 shrink-0">
+              <span aria-hidden="true">🛒</span>
+              <span>具材をえらぶ</span>
+            </h2>
+            <p class="text-xs font-bold text-spice">
+              タップで追加 ／ どんぶりタップで削除
+            </p>
+          </div>
+
+          <!-- Category Tabs -->
+          <div
+            id="category-tabs"
+            role="tablist"
+            aria-label="具材カテゴリ"
+            class="tab-scroll flex gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1 mb-4"
+          ></div>
+
+          <!-- Ingredient Grid -->
+          <div
+            id="ingredient-grid"
+            class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3"
+          ></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Mobile Sticky Summary Footer -->
+  <div
+    id="mobile-sticky-bar"
+    class="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-sand bg-ivory/95 backdrop-blur-md px-4 py-3 shadow-[0_-8px_24px_-12px_rgba(139,58,25,0.28)]"
+  >
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-baseline gap-3 tabular-nums">
+        <div>
+          <span class="block text-[11px] font-bold text-spice leading-none">合計金額</span>
+          <span id="mobile-price" class="font-display text-2xl font-extrabold text-chili-600 leading-tight">300円</span>
+        </div>
+        <div class="border-l border-sand pl-3">
+          <span class="block text-[11px] font-bold text-spice leading-none">具材の重さ</span>
+          <span id="mobile-grams" class="font-display text-lg font-extrabold text-ink leading-tight">0g</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="btn-scroll-bowl"
+          type="button"
+          class="rounded-xl bg-tangerine-500 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-sm hover:bg-tangerine-600 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-tangerine-500"
+        >
+          🍲 どんぶりを見る
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var BASE_SOUP_PRICE = 300;
+      var PRICE_PER_GRAM = 4;
+      var TARGET_GRAMS = 800; // 300 + 800 * 4 = 3,500円
+      var MAX_VISIBLE_TOKENS = 44;
+
+      var CATEGORIES = [
+        { id: "all", label: "すべて", icon: "✨" },
+        { id: "meat", label: "肉", icon: "🥩" },
+        { id: "seafood", label: "海鮮", icon: "🦐" },
+        { id: "veggie", label: "野菜", icon: "🥬" },
+        { id: "paste", label: "練り物", icon: "🍢" },
+        { id: "noodle", label: "麺", icon: "🍜" },
+        { id: "topping", label: "トッピング", icon: "🥚" },
+      ];
+
+      var INGREDIENTS = [
+        // 肉
+        { id: "pork-belly", name: "豚バラ肉", emoji: "🥩", grams: 50, category: "meat" },
+        { id: "beef-slice", name: "牛肉スライス", emoji: "🥓", grams: 50, category: "meat" },
+        { id: "lamb", name: "ラム肉", emoji: "🍖", grams: 50, category: "meat" },
+        { id: "chicken", name: "鶏もも肉", emoji: "🍗", grams: 50, category: "meat" },
+        { id: "sausage", name: "ウインナー", emoji: "🌭", grams: 40, category: "meat" },
+        // 海鮮
+        { id: "shrimp", name: "ぷりぷりエビ", emoji: "🦐", grams: 35, category: "seafood" },
+        { id: "squid", name: "イカ", emoji: "🦑", grams: 40, category: "seafood" },
+        { id: "scallop", name: "ホタテ", emoji: "🐚", grams: 35, category: "seafood" },
+        { id: "crab", name: "カニかま", emoji: "🦀", grams: 35, category: "seafood" },
+        // 野菜
+        { id: "bokchoy", name: "チンゲンサイ", emoji: "🥬", grams: 45, category: "veggie" },
+        { id: "sprouts", name: "もやし", emoji: "🌱", grams: 50, category: "veggie" },
+        { id: "mushroom", name: "きのこ", emoji: "🍄", grams: 30, category: "veggie" },
+        { id: "broccoli", name: "ブロッコリー", emoji: "🥦", grams: 40, category: "veggie" },
+        { id: "potato", name: "じゃがいも", emoji: "🥔", grams: 45, category: "veggie" },
+        { id: "corn", name: "コーン", emoji: "🌽", grams: 35, category: "veggie" },
+        { id: "tomato", name: "ミニトマト", emoji: "🍅", grams: 30, category: "veggie" },
+        // 練り物
+        { id: "dumpling", name: "水餃子", emoji: "🥟", grams: 45, category: "paste" },
+        { id: "fishball", name: "魚団子", emoji: "🍡", grams: 40, category: "paste" },
+        { id: "naruto", name: "なると・魚板", emoji: "🍥", grams: 30, category: "paste" },
+        { id: "oden", name: "ちくわ・練り物", emoji: "🍢", grams: 45, category: "paste" },
+        { id: "meatball", name: "肉団子", emoji: "🧆", grams: 40, category: "paste" },
+        // 麺
+        { id: "vermicelli", name: "春雨", emoji: "🍜", grams: 80, category: "noodle" },
+        { id: "bunmoja", name: "太春雨・ブンモジャ", emoji: "🍝", grams: 90, category: "noodle" },
+        { id: "ramen", name: "中華麺", emoji: "🥢", grams: 100, category: "noodle" },
+        // トッピング
+        { id: "quail-egg", name: "うずらの卵", emoji: "🥚", grams: 25, category: "topping" },
+        { id: "cheese", name: "チーズ", emoji: "🧀", grams: 30, category: "topping" },
+        { id: "yuba", name: "湯葉（ゆば）", emoji: "🥠", grams: 35, category: "topping" },
+        { id: "youtiao", name: "揚げパン（油条）", emoji: "🥖", grams: 35, category: "topping" },
+        { id: "coriander", name: "パクチー", emoji: "🌿", grams: 15, category: "topping" },
+        { id: "mochi", name: "トッポギ・もち", emoji: "🍘", grams: 45, category: "topping" },
+      ];
+
+      var SPICE_THEMES = {
+        "0": { stops: ["#FFF5DC", "#F1D49A", "#D3A963"], steam: "#F59E0B" },
+        "1": { stops: ["#FA9A4E", "#E65C26", "#B33312"], steam: "#F97316" },
+        "2": { stops: ["#F16A36", "#D3361D", "#9A1B12"], steam: "#EA580C" },
+        "3": { stops: ["#DC2F1F", "#A61614", "#6E0B0B"], steam: "#DC2626" },
+      };
+
+      var ingredientMap = {};
+      INGREDIENTS.forEach(function (item) {
+        ingredientMap[item.id] = item;
+      });
+
+      var state = {
+        activeCategory: "all",
+        spiceLevel: "2",
+        counts: {},     // { [id]: number }
+        bowlItems: [],  // [{ uid, id }] in order added
+        nextUid: 1,
+      };
+
+      var $ = function (id) { return document.getElementById(id); };
+      var el = {
+        categoryTabs: $("category-tabs"),
+        ingredientGrid: $("ingredient-grid"),
+        bowlLayer: $("bowl-ingredients-layer"),
+        bowlEmptyHint: $("bowl-empty-hint"),
+        bowlOverflow: $("bowl-overflow-badge"),
+        bowlToastLayer: $("bowl-toast-layer"),
+        totalGrams: $("total-grams"),
+        totalPrice: $("total-price"),
+        priceBreakdown: $("price-breakdown"),
+        gaugeLabel: $("gauge-label"),
+        gaugeBar: $("weight-gauge-bar"),
+        statusBadge: $("status-badge"),
+        itemCountBadge: $("item-count-badge"),
+        selectedEmpty: $("selected-empty"),
+        selectedList: $("selected-list"),
+        btnResetTop: $("btn-reset-top"),
+        btnResetList: $("btn-reset-list"),
+        mobilePrice: $("mobile-price"),
+        mobileGrams: $("mobile-grams"),
+        btnScrollBowl: $("btn-scroll-bowl"),
+        bowlSection: $("bowl-section"),
+        brothStop1: $("broth-stop-1"),
+        brothStop2: $("broth-stop-2"),
+        brothStop3: $("broth-stop-3"),
+        steamGroup: $("steam-group"),
+        spiceSelector: $("spice-selector"),
+      };
+
+      function formatYen(amount) {
+        return amount.toLocaleString("ja-JP");
+      }
+
+      function getCount(id) {
+        return state.counts[id] || 0;
+      }
+
+      function computeTotals() {
+        var totalGrams = 0;
+        var totalPieces = 0;
+        var uniqueTypes = 0;
+
+        INGREDIENTS.forEach(function (item) {
+          var qty = getCount(item.id);
+          if (qty > 0) {
+            uniqueTypes += 1;
+            totalPieces += qty;
+            totalGrams += item.grams * qty;
+          }
+        });
+
+        var ingredientsPrice = totalGrams * PRICE_PER_GRAM;
+        var totalPrice = BASE_SOUP_PRICE + ingredientsPrice;
+
+        return {
+          totalGrams: totalGrams,
+          ingredientsPrice: ingredientsPrice,
+          totalPrice: totalPrice,
+          totalPieces: totalPieces,
+          uniqueTypes: uniqueTypes,
+        };
+      }
+
+      function getVolumeStatus(grams) {
+        if (grams === 0) return { icon: "🥢", text: "具材を選んでスタート！", bg: "bg-tangerine-100 text-ink" };
+        if (grams < 250) return { icon: "🌱", text: "軽め・ヘルシーサイズ", bg: "bg-amber-100 text-ink" };
+        if (grams < 450) return { icon: "😋", text: "ちょうどいい定番サイズ", bg: "bg-tangerine-100 text-ink" };
+        if (grams < 700) return { icon: "🔥", text: "しっかり満足ボリューム！", bg: "bg-orange-200 text-ink" };
+        if (grams <= 850) return { icon: "🎉", text: "大満足！800gクラス！", bg: "bg-chili-100 text-chili-700" };
+        return { icon: "🌋", text: "メガ盛りチャレンジ！", bg: "bg-chili-600 text-white" };
+      }
+
+      function triggerBump(node) {
+        node.classList.remove("num-bump");
+        void node.offsetWidth;
+        node.classList.add("num-bump");
+      }
+
+      function showBowlToast(text, isRemove) {
+        var toast = document.createElement("div");
+        toast.className =
+          "float-toast absolute left-1/2 top-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-extrabold shadow-md " +
+          (isRemove
+            ? "bg-ink text-ivory"
+            : "bg-chili-600 text-white");
+        toast.textContent = text;
+        el.bowlToastLayer.appendChild(toast);
+        window.setTimeout(function () {
+          if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }, 980);
+      }
+
+      // Pre-computed well-spaced elliptical slots inside the broth surface
+      // SVG viewBox is 400x320; broth ellipse is cx=200 (50%), cy=152 (47.5%), rx=143 (35.75%), ry=60 (18.75%)
+      var BOWL_SLOTS = (function () {
+        var slots = [{ left: 50, top: 47.5 }];
+        // Inner ring: 6 evenly spaced tokens
+        for (var i = 0; i < 6; i++) {
+          var a1 = (i / 6) * Math.PI * 2 - Math.PI / 6;
+          slots.push({
+            left: 50 + Math.cos(a1) * 14.5,
+            top: 47.5 + Math.sin(a1) * 7.2,
+          });
+        }
+        // Outer ring: 14 evenly spaced tokens
+        for (var j = 0; j < 14; j++) {
+          var a2 = (j / 14) * Math.PI * 2 + 0.14;
+          slots.push({
+            left: 50 + Math.cos(a2) * 26.8,
+            top: 47.5 + Math.sin(a2) * 12.8,
+          });
+        }
+        return slots;
+      })();
+
+      function allocateBowlSlot() {
+        var used = {};
+        state.bowlItems.forEach(function (entry) {
+          used[entry.slot] = true;
+        });
+        for (var s = 0; s < BOWL_SLOTS.length; s++) {
+          if (!used[s]) return s;
+        }
+        return state.bowlItems.length;
+      }
+
+      function getTokenPosition(slotIndex, uid) {
+        var leftPct, topPct;
+        if (slotIndex < BOWL_SLOTS.length) {
+          leftPct = BOWL_SLOTS[slotIndex].left;
+          topPct = BOWL_SLOTS[slotIndex].top;
+        } else {
+          var goldenAngle = 2.399963229728653;
+          var extra = slotIndex - BOWL_SLOTS.length + 1;
+          var radius = 0.28 + ((extra * 0.23) % 0.62);
+          var angle = extra * goldenAngle;
+          leftPct = 50 + Math.cos(angle) * radius * 28.5;
+          topPct = 47.5 + Math.sin(angle) * radius * 13.5;
+        }
+        var rotation = (((uid * 37) % 25) - 12);
+        var zIndex = Math.round(topPct) + 10 + (slotIndex >= BOWL_SLOTS.length ? 8 : 0);
+
+        return {
+          left: leftPct.toFixed(2) + "%",
+          top: topPct.toFixed(2) + "%",
+          rot: rotation + "deg",
+          z: zIndex,
+        };
+      }
+
+      function renderBowl(newlyAddedUid) {
+        var totalPieces = state.bowlItems.length;
+        el.bowlEmptyHint.classList.toggle("hidden", totalPieces > 0);
+        el.steamGroup.setAttribute("opacity", totalPieces > 0 ? "0.82" : "0.45");
+
+        var visibleItems = state.bowlItems.slice(-MAX_VISIBLE_TOKENS);
+        var overflowCount = Math.max(0, totalPieces - MAX_VISIBLE_TOKENS);
+
+        if (overflowCount > 0) {
+          el.bowlOverflow.textContent = "ほか +" + overflowCount + "個";
+          el.bowlOverflow.classList.remove("hidden");
+        } else {
+          el.bowlOverflow.classList.add("hidden");
+        }
+
+        // Preserve existing DOM nodes so only newly added items play drop-in animation
+        var existingByUid = {};
+        Array.prototype.slice.call(el.bowlLayer.children).forEach(function (node) {
+          existingByUid[node.getAttribute("data-uid")] = node;
+        });
+
+        var nextUidSet = {};
+        visibleItems.forEach(function (entry) {
+          nextUidSet[String(entry.uid)] = true;
+        });
+
+        Object.keys(existingByUid).forEach(function (uidKey) {
+          if (!nextUidSet[uidKey]) {
+            el.bowlLayer.removeChild(existingByUid[uidKey]);
+          }
+        });
+
+        visibleItems.forEach(function (entry) {
+          var item = ingredientMap[entry.id];
+          if (!item) return;
+
+          var pos = getTokenPosition(entry.slot, entry.uid);
+          var uidStr = String(entry.uid);
+          var btn = existingByUid[uidStr];
+
+          if (!btn) {
+            btn = document.createElement("button");
+            btn.type = "button";
+            btn.setAttribute("data-uid", uidStr);
+            btn.setAttribute("data-id", item.id);
+            btn.setAttribute("title", item.name + "（" + item.grams + "g）— タップで1つ取り出す");
+            btn.setAttribute("aria-label", item.name + "をどんぶりから1つ取り出す");
+            btn.className =
+              "bowl-token pointer-events-auto flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-ivory/80 backdrop-blur-[1px] border border-white/85 text-xl sm:text-2xl leading-none cursor-pointer hover:scale-110 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-white " +
+              (entry.uid === newlyAddedUid ? "bowl-token-enter" : "bowl-token-steady");
+            btn.textContent = item.emoji;
+            btn.addEventListener("click", function () {
+              removeOneByUid(entry.uid);
+            });
+            el.bowlLayer.appendChild(btn);
+          }
+
+          btn.style.left = pos.left;
+          btn.style.top = pos.top;
+          btn.style.setProperty("--rot", pos.rot);
+          btn.style.zIndex = String(pos.z);
+        });
+      }
+
+      function renderSummary(animateNumbers) {
+        var totals = computeTotals();
+
+        el.totalGrams.textContent = totals.totalGrams.toLocaleString("ja-JP");
+        el.totalPrice.textContent = formatYen(totals.totalPrice);
+        el.mobileGrams.textContent = totals.totalGrams.toLocaleString("ja-JP") + "g";
+        el.mobilePrice.textContent = formatYen(totals.totalPrice) + "円";
+
+        if (animateNumbers) {
+          triggerBump(el.totalGrams);
+          triggerBump(el.totalPrice);
+        }
+
+        el.priceBreakdown.textContent =
+          "スープ " +
+          formatYen(BASE_SOUP_PRICE) +
+          "円 ＋ 具材 " +
+          totals.totalGrams.toLocaleString("ja-JP") +
+          "g × " +
+          PRICE_PER_GRAM +
+          "円（" +
+          formatYen(totals.ingredientsPrice) +
+          "円）";
+
+        el.itemCountBadge.textContent =
+          "具材 " + totals.uniqueTypes + "品（" + totals.totalPieces + "個）";
+
+        // Gauge bar (0g to 800g)
+        var pct = Math.min(100, (totals.totalGrams / TARGET_GRAMS) * 100);
+        el.gaugeBar.style.width = pct.toFixed(1) + "%";
+
+        if (totals.totalGrams < TARGET_GRAMS) {
+          var remaining = TARGET_GRAMS - totals.totalGrams;
+          el.gaugeLabel.textContent =
+            "800g（3,500円）まで あと " + remaining.toLocaleString("ja-JP") + "g";
+        } else if (totals.totalGrams === TARGET_GRAMS) {
+          el.gaugeLabel.textContent = "ぴったり 800g（3,500円）達成！";
+        } else {
+          var over = totals.totalGrams - TARGET_GRAMS;
+          el.gaugeLabel.textContent =
+            "800g を +" + over.toLocaleString("ja-JP") + "g オーバー中！";
+        }
+
+        // Status badge
+        var status = getVolumeStatus(totals.totalGrams);
+        el.statusBadge.className =
+          "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs sm:text-sm font-extrabold transition-colors " +
+          status.bg;
+        el.statusBadge.textContent = "";
+        var iconSpan = document.createElement("span");
+        iconSpan.setAttribute("aria-hidden", "true");
+        iconSpan.textContent = status.icon;
+        var textSpan = document.createElement("span");
+        textSpan.textContent = status.text;
+        el.statusBadge.appendChild(iconSpan);
+        el.statusBadge.appendChild(textSpan);
+
+        // Reset buttons
+        var hasItems = totals.totalPieces > 0;
+        el.btnResetTop.disabled = !hasItems;
+        el.btnResetList.disabled = !hasItems;
+
+        renderSelectedList(hasItems);
+      }
+
+      function renderSelectedList(hasItems) {
+        el.selectedEmpty.classList.toggle("hidden", hasItems);
+        el.selectedList.classList.toggle("hidden", !hasItems);
+        el.selectedList.classList.toggle("flex", hasItems);
+        el.selectedList.textContent = "";
+
+        if (!hasItems) return;
+
+        INGREDIENTS.forEach(function (item) {
+          var qty = getCount(item.id);
+          if (qty <= 0) return;
+
+          var subGrams = item.grams * qty;
+          var subPrice = subGrams * PRICE_PER_GRAM;
+
+          var li = document.createElement("li");
+          li.className =
+            "flex items-center justify-between gap-2 rounded-2xl border border-sand/80 bg-cream/70 px-3 py-2";
+
+          var left = document.createElement("div");
+          left.className = "flex items-center gap-2.5 min-w-0";
+
+          var emoji = document.createElement("span");
+          emoji.className = "text-xl leading-none shrink-0";
+          emoji.setAttribute("aria-hidden", "true");
+          emoji.textContent = item.emoji;
+
+          var info = document.createElement("div");
+          info.className = "min-w-0";
+
+          var name = document.createElement("p");
+          name.className = "text-sm font-extrabold text-ink truncate";
+          name.textContent = item.name;
+
+          var meta = document.createElement("p");
+          meta.className = "text-xs font-bold text-spice tabular-nums";
+          meta.textContent = subGrams + "g / " + formatYen(subPrice) + "円";
+
+          info.appendChild(name);
+          info.appendChild(meta);
+          left.appendChild(emoji);
+          left.appendChild(info);
+
+          var controls = document.createElement("div");
+          controls.className = "flex items-center gap-1.5 shrink-0";
+
+          var btnMinus = document.createElement("button");
+          btnMinus.type = "button";
+          btnMinus.setAttribute("aria-label", item.name + "を1つ減らす");
+          btnMinus.className =
+            "w-8 h-8 rounded-full border border-sand bg-ivory text-base font-extrabold text-ink hover:bg-tangerine-100 active:scale-90 transition flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500";
+          btnMinus.textContent = "−";
+          btnMinus.addEventListener("click", function () {
+            removeOneById(item.id);
+          });
+
+          var qtyLabel = document.createElement("span");
+          qtyLabel.className = "w-6 text-center text-sm font-extrabold text-ink tabular-nums";
+          qtyLabel.textContent = String(qty);
+
+          var btnPlus = document.createElement("button");
+          btnPlus.type = "button";
+          btnPlus.setAttribute("aria-label", item.name + "を1つ増やす");
+          btnPlus.className =
+            "w-8 h-8 rounded-full bg-chili-600 text-base font-extrabold text-white hover:bg-chili-500 active:scale-90 transition flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500";
+          btnPlus.textContent = "＋";
+          btnPlus.addEventListener("click", function () {
+            addOne(item.id);
+          });
+
+          controls.appendChild(btnMinus);
+          controls.appendChild(qtyLabel);
+          controls.appendChild(btnPlus);
+
+          li.appendChild(left);
+          li.appendChild(controls);
+          el.selectedList.appendChild(li);
+        });
+      }
+
+      function renderCategoryTabs() {
+        el.categoryTabs.textContent = "";
+
+        CATEGORIES.forEach(function (cat) {
+          var isActive = state.activeCategory === cat.id;
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("role", "tab");
+          btn.setAttribute("aria-selected", isActive ? "true" : "false");
+          btn.setAttribute("data-category", cat.id);
+          btn.className =
+            "shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-extrabold transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 " +
+            (isActive
+              ? "bg-chili-600 text-white shadow-sm"
+              : "border border-sand bg-cream text-spice hover:bg-tangerine-50 hover:text-ink");
+
+          var icon = document.createElement("span");
+          icon.setAttribute("aria-hidden", "true");
+          icon.textContent = cat.icon;
+
+          var label = document.createElement("span");
+          label.textContent = cat.label;
+
+          btn.appendChild(icon);
+          btn.appendChild(label);
+
+          btn.addEventListener("click", function () {
+            state.activeCategory = cat.id;
+            renderCategoryTabs();
+            renderIngredientGrid();
+          });
+
+          el.categoryTabs.appendChild(btn);
+        });
+      }
+
+      function renderIngredientGrid() {
+        el.ingredientGrid.textContent = "";
+
+        var filtered = INGREDIENTS.filter(function (item) {
+          return state.activeCategory === "all" || item.category === state.activeCategory;
+        });
+
+        filtered.forEach(function (item) {
+          var qty = getCount(item.id);
+          var isSelected = qty > 0;
+          var unitPrice = item.grams * PRICE_PER_GRAM;
+
+          var card = document.createElement("div");
+          card.setAttribute("data-ingredient-id", item.id);
+          card.className =
+            "relative flex flex-col justify-between rounded-2xl border-2 p-3 transition duration-150 select-none " +
+            (isSelected
+              ? "border-chili-500 bg-chili-50/70 shadow-sm"
+              : "border-sand/90 bg-cream/60 hover:border-tangerine-500/60 hover:bg-tangerine-50/60");
+
+          // Main clickable area (tap card to add +1)
+          var mainBtn = document.createElement("button");
+          mainBtn.type = "button";
+          mainBtn.setAttribute("aria-label", item.name + "（" + item.grams + "g・" + unitPrice + "円）を追加");
+          mainBtn.className =
+            "w-full text-left flex flex-col items-center text-center pt-1 pb-2 cursor-pointer active:scale-[0.97] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 rounded-xl";
+          mainBtn.addEventListener("click", function () {
+            addOne(item.id);
+          });
+
+          if (isSelected) {
+            var countPill = document.createElement("span");
+            countPill.className =
+              "absolute top-2 right-2 min-w-7 h-7 px-2 rounded-full bg-chili-600 text-white text-xs font-extrabold flex items-center justify-center shadow-sm tabular-nums";
+            countPill.textContent = "×" + qty;
+            card.appendChild(countPill);
+          }
+
+          var emojiEl = document.createElement("span");
+          emojiEl.className = "text-4xl leading-none mb-2";
+          emojiEl.setAttribute("aria-hidden", "true");
+          emojiEl.textContent = item.emoji;
+
+          var nameEl = document.createElement("span");
+          nameEl.className = "font-display text-sm sm:text-[15px] font-extrabold text-ink leading-snug";
+          nameEl.textContent = item.name;
+
+          var metaEl = document.createElement("span");
+          metaEl.className =
+            "mt-1 inline-flex items-center gap-1 rounded-full bg-ivory/90 border border-sand/80 px-2.5 py-0.5 text-xs font-bold text-spice tabular-nums";
+          metaEl.textContent = item.grams + "g / " + unitPrice + "円";
+
+          mainBtn.appendChild(emojiEl);
+          mainBtn.appendChild(nameEl);
+          mainBtn.appendChild(metaEl);
+          card.appendChild(mainBtn);
+
+          // Bottom action bar: either "+ 追加" or "- / qty / +" stepper
+          if (!isSelected) {
+            var addCue = document.createElement("button");
+            addCue.type = "button";
+            addCue.tabIndex = -1;
+            addCue.className =
+              "mt-1 w-full rounded-xl bg-ivory border border-sand py-1.5 text-xs font-extrabold text-chili-700 hover:bg-chili-600 hover:text-white hover:border-chili-600 active:scale-95 transition";
+            addCue.textContent = "＋ どんぶりへ";
+            addCue.addEventListener("click", function () {
+              addOne(item.id);
+            });
+            card.appendChild(addCue);
+          } else {
+            var stepper = document.createElement("div");
+            stepper.className = "mt-1 grid grid-cols-3 items-center gap-1";
+
+            var decBtn = document.createElement("button");
+            decBtn.type = "button";
+            decBtn.setAttribute("aria-label", item.name + "を1つ減らす");
+            decBtn.className =
+              "h-9 rounded-xl border border-sand bg-ivory text-base font-extrabold text-ink hover:bg-tangerine-100 active:scale-90 transition flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500";
+            decBtn.textContent = "−";
+            decBtn.addEventListener("click", function () {
+              removeOneById(item.id);
+            });
+
+            var qtyDisplay = document.createElement("span");
+            qtyDisplay.className = "text-center text-sm font-extrabold text-chili-700 tabular-nums";
+            qtyDisplay.textContent = String(qty);
+
+            var incBtn = document.createElement("button");
+            incBtn.type = "button";
+            incBtn.setAttribute("aria-label", item.name + "を1つ増やす");
+            incBtn.className =
+              "h-9 rounded-xl bg-chili-600 text-base font-extrabold text-white hover:bg-chili-500 active:scale-90 transition flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500";
+            incBtn.textContent = "＋";
+            incBtn.addEventListener("click", function () {
+              addOne(item.id);
+            });
+
+            stepper.appendChild(decBtn);
+            stepper.appendChild(qtyDisplay);
+            stepper.appendChild(incBtn);
+            card.appendChild(stepper);
+          }
+
+          el.ingredientGrid.appendChild(card);
+        });
+      }
+
+      function addOne(id) {
+        var item = ingredientMap[id];
+        if (!item) return;
+
+        state.counts[id] = (state.counts[id] || 0) + 1;
+        var uid = state.nextUid++;
+        var slot = allocateBowlSlot();
+        state.bowlItems.push({ uid: uid, id: id, slot: slot });
+
+        showBowlToast(item.emoji + " +" + item.grams + "g（+" + (item.grams * PRICE_PER_GRAM) + "円）", false);
+        renderBowl(uid);
+        renderSummary(true);
+        renderIngredientGrid();
+      }
+
+      function removeOneById(id) {
+        var item = ingredientMap[id];
+        if (!item || !state.counts[id]) return;
+
+        state.counts[id] -= 1;
+        if (state.counts[id] <= 0) {
+          delete state.counts[id];
+        }
+
+        // Remove the most recently added token for this ingredient
+        for (var i = state.bowlItems.length - 1; i >= 0; i--) {
+          if (state.bowlItems[i].id === id) {
+            state.bowlItems.splice(i, 1);
+            break;
+          }
+        }
+
+        showBowlToast(item.emoji + " −" + item.grams + "g", true);
+        renderBowl(null);
+        renderSummary(true);
+        renderIngredientGrid();
+      }
+
+      function removeOneByUid(uid) {
+        var idx = -1;
+        for (var i = 0; i < state.bowlItems.length; i++) {
+          if (state.bowlItems[i].uid === uid) {
+            idx = i;
+            break;
+          }
+        }
+        if (idx === -1) return;
+
+        var id = state.bowlItems[idx].id;
+        var item = ingredientMap[id];
+        state.bowlItems.splice(idx, 1);
+
+        if (state.counts[id]) {
+          state.counts[id] -= 1;
+          if (state.counts[id] <= 0) {
+            delete state.counts[id];
+          }
+        }
+
+        if (item) {
+          showBowlToast(item.emoji + " −" + item.grams + "g", true);
+        }
+        renderBowl(null);
+        renderSummary(true);
+        renderIngredientGrid();
+      }
+
+      function resetAll() {
+        if (state.bowlItems.length === 0) return;
+        state.counts = {};
+        state.bowlItems = [];
+        showBowlToast("リセットしました！", true);
+        renderBowl(null);
+        renderSummary(true);
+        renderIngredientGrid();
+      }
+
+      function setSpiceLevel(level) {
+        var theme = SPICE_THEMES[level];
+        if (!theme) return;
+        state.spiceLevel = level;
+
+        el.brothStop1.setAttribute("stop-color", theme.stops[0]);
+        el.brothStop2.setAttribute("stop-color", theme.stops[1]);
+        el.brothStop3.setAttribute("stop-color", theme.stops[2]);
+        el.steamGroup.setAttribute("stroke", theme.steam);
+
+        Array.prototype.slice.call(el.spiceSelector.querySelectorAll(".spice-btn")).forEach(function (btn) {
+          var selected = btn.getAttribute("data-spice") === level;
+          btn.setAttribute("aria-checked", selected ? "true" : "false");
+          if (selected) {
+            btn.className =
+              "spice-btn flex flex-col items-center justify-center rounded-xl border border-chili-600 bg-chili-600 px-1.5 py-2 leading-tight text-white shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500";
+          } else {
+            btn.className =
+              "spice-btn flex flex-col items-center justify-center rounded-xl border border-sand bg-cream px-1.5 py-2 leading-tight text-spice hover:bg-tangerine-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500";
+          }
+        });
+      }
+
+      // Wire static event listeners
+      el.btnResetTop.addEventListener("click", resetAll);
+      el.btnResetList.addEventListener("click", resetAll);
+
+      el.btnScrollBowl.addEventListener("click", function () {
+        el.bowlSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      el.spiceSelector.addEventListener("click", function (event) {
+        var btn = event.target.closest(".spice-btn");
+        if (!btn) return;
+        setSpiceLevel(btn.getAttribute("data-spice"));
+      });
+
+      // Initial render
+      setSpiceLevel(state.spiceLevel);
+      renderCategoryTabs();
+      renderIngredientGrid();
+      renderBowl(null);
+      renderSummary(false);
+    })();
+  </script>
+</body>
+</html>
