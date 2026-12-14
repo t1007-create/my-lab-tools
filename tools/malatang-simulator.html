@@ -209,6 +209,27 @@
       animation: complete-bowl-pop 480ms cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
     }
 
+
+    /* K-pop style order stage */
+    #kp-stage { background: #05010f; }
+    .kp-beam { position: absolute; top: -10%; width: 22vmax; height: 140%; left: var(--l); background: linear-gradient(to bottom, var(--c), transparent 80%); opacity: .55; filter: blur(6px); transform-origin: top center; mix-blend-mode: screen; clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); animation: kp-sway 1s ease-in-out infinite alternate; animation-delay: var(--d); }
+    @keyframes kp-sway { from { transform: rotate(calc(var(--r) - 20deg)); } to { transform: rotate(calc(var(--r) + 20deg)); } }
+    .kp-eq { flex: 1; transform-origin: bottom; background: linear-gradient(to top, #ff2d95, #fde047 60%, #22d3ee); border-radius: 4px 4px 0 0; animation: kp-eq .45s ease-in-out infinite alternate; }
+    @keyframes kp-eq { from { transform: scaleY(.1); } to { transform: scaleY(1); } }
+    .kp-neon { font-weight: 900; line-height: 1; text-align: center; color: #fff; letter-spacing: .02em; text-shadow: 0 0 8px #fff, 0 0 22px #ff2d95, 0 0 44px #ff2d95, 0 0 80px #22d3ee; }
+    @keyframes kp-slam { 0% { transform: scale(3.2) rotate(-6deg); opacity: 0; filter: blur(14px); } 55% { transform: scale(.92) rotate(1deg); opacity: 1; filter: blur(0); } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+    .kp-slam { animation: kp-slam .45s cubic-bezier(.2, .9, .3, 1.2) both; }
+    @keyframes kp-ring { 0% { transform: translate(-50%, -50%) scale(.2); opacity: .9; } 100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; } }
+    #kp-ring { position: absolute; left: 50%; top: 50%; width: 40vmin; height: 40vmin; border-radius: 9999px; border: 6px solid #22d3ee; box-shadow: 0 0 40px #22d3ee, inset 0 0 40px #ff2d95; opacity: 0; pointer-events: none; }
+    #kp-ring.go { animation: kp-ring .55s ease-out; }
+    @keyframes kp-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+    #kp-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+    #kp-flash.go { animation: kp-flash .7s ease-out; }
+    @keyframes kp-twinkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.2); } }
+    .kp-sparkle { position: absolute; animation: kp-twinkle 1.6s ease-in-out infinite; pointer-events: none; }
+
+    .dish-garnish { position: absolute; pointer-events: none; border-radius: 9999px; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); }
+
     .tab-scroll {
       scrollbar-width: none;
     }
@@ -223,7 +244,10 @@
       .num-bump,
       .float-toast,
       .complete-enter,
-      .complete-bowl-enter {
+      .complete-bowl-enter,
+      .kp-beam,
+      .kp-eq,
+      .kp-sparkle {
         animation: none !important;
       }
     }
@@ -241,6 +265,14 @@
         <span>一覧へ</span>
       </a>
 
+      <div class="flex items-center gap-2">
+      <button
+        id="btn-sound"
+        type="button"
+        aria-pressed="true"
+        aria-label="効果音のオン・オフ"
+        class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-sand bg-ivory text-lg hover:bg-tangerine-50 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500"
+      >🔊</button>
       <button
         id="btn-reset-top"
         type="button"
@@ -250,6 +282,7 @@
         <span aria-hidden="true">↺</span>
         <span>リセット</span>
       </button>
+      </div>
     </header>
 
     <!-- Simulator View -->
@@ -286,105 +319,61 @@
               <!-- Floating Toast on Add/Remove -->
               <div id="bowl-toast-layer" class="pointer-events-none absolute inset-x-0 top-1 z-50 h-10" aria-hidden="true"></div>
 
-              <!-- SVG Malatang Bowl -->
+              <!-- SVG Glass Bowl (ingredients pile up inside) -->
               <svg
                 viewBox="0 0 400 320"
                 class="w-full h-full block"
                 role="img"
-                aria-label="麻辣湯のどんぶりイラスト"
+                aria-label="具材が溜まっていくガラスのボウルのイラスト"
               >
                 <defs>
-                  <!-- Broth gradients for each spice level -->
                   <radialGradient id="broth-grad" cx="48%" cy="42%" r="58%">
                     <stop id="broth-stop-1" offset="0%" stop-color="#F16A36" />
                     <stop id="broth-stop-2" offset="68%" stop-color="#D3361D" />
                     <stop id="broth-stop-3" offset="100%" stop-color="#9A1B12" />
                   </radialGradient>
-                  <linearGradient id="bowl-body-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stop-color="#8C1D14" />
-                    <stop offset="22%" stop-color="#C92E1C" />
-                    <stop offset="52%" stop-color="#E04225" />
-                    <stop offset="82%" stop-color="#B92616" />
-                    <stop offset="100%" stop-color="#7B160F" />
+                  <linearGradient id="bowl-glass-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.5" />
+                    <stop offset="100%" stop-color="#FDA4AF" stop-opacity="0.28" />
                   </linearGradient>
-                  <linearGradient id="rim-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stop-color="#FFFDF8" />
-                    <stop offset="100%" stop-color="#F2DEC4" />
+                  <linearGradient id="bowl-foot-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#F43F5E" />
+                    <stop offset="100%" stop-color="#BE123C" />
                   </linearGradient>
                   <radialGradient id="table-shadow" cx="50%" cy="50%" r="50%">
                     <stop offset="0%" stop-color="#7C2D12" stop-opacity="0.28" />
                     <stop offset="70%" stop-color="#7C2D12" stop-opacity="0.1" />
                     <stop offset="100%" stop-color="#7C2D12" stop-opacity="0" />
                   </radialGradient>
+                  <clipPath id="bowl-inner-clip">
+                    <path d="M30 110 C34 215 112 280 200 280 C288 280 366 215 370 110 Z" />
+                  </clipPath>
                 </defs>
 
-                <!-- Table soft shadow -->
-                <ellipse cx="200" cy="288" rx="132" ry="22" fill="url(#table-shadow)" />
+                <ellipse cx="200" cy="298" rx="140" ry="16" fill="url(#table-shadow)" />
+                <path d="M140 274 H260 L270 296 H130 Z" fill="url(#bowl-foot-grad)" />
 
-                <!-- Gentle rising steam -->
-                <g id="steam-group" opacity="0.55" fill="none" stroke="#F59E0B" stroke-linecap="round">
-                  <path class="steam-path" d="M136 74 C126 56, 146 42, 134 22" stroke-width="5" stroke-opacity="0.45" />
-                  <path class="steam-path steam-path-2" d="M200 66 C188 46, 212 30, 198 10" stroke-width="6" stroke-opacity="0.55" />
-                  <path class="steam-path steam-path-3" d="M266 74 C256 56, 276 42, 264 22" stroke-width="5" stroke-opacity="0.45" />
+                <!-- Back wall + rim interior -->
+                <path d="M30 110 C34 215 112 280 200 280 C288 280 366 215 370 110 Z" fill="#FFE4E6" fill-opacity="0.6" />
+                <ellipse cx="200" cy="110" rx="170" ry="34" fill="#FECDD3" fill-opacity="0.85" />
+
+                <!-- Shallow soup at the bottom -->
+                <g clip-path="url(#bowl-inner-clip)">
+                  <rect x="0" y="212" width="400" height="80" fill="url(#broth-grad)" />
                 </g>
+                <ellipse cx="200" cy="212" rx="132" ry="13" fill="url(#broth-grad)" />
+                <ellipse cx="200" cy="210" rx="132" ry="13" fill="#FFFFFF" opacity="0.12" />
 
-                <!-- Bowl foot ring -->
-                <path d="M138 266 L148 286 C168 294, 232 294, 252 286 L262 266 Z" fill="#6F150E" />
-                <ellipse cx="200" cy="285" rx="52" ry="7" fill="#520F0A" opacity="0.55" />
-
-                <!-- Bowl outer curved ceramic body -->
+                <!-- Front glass -->
                 <path
-                  d="M36 144 C38 238, 108 278, 200 278 C292 278, 362 238, 364 144 Z"
-                  fill="url(#bowl-body-grad)"
+                  d="M30 110 A170 34 0 0 0 370 110 C366 215 288 280 200 280 C112 280 34 215 30 110 Z"
+                  fill="url(#bowl-glass-grad)"
+                  stroke="#FB7185"
+                  stroke-width="3"
                 />
-
-                <!-- Decorative golden rim stripe on outer bowl -->
-                <path
-                  d="M52 178 C108 214, 292 214, 348 178"
-                  fill="none"
-                  stroke="#FCD34D"
-                  stroke-width="3.5"
-                  stroke-dasharray="10 7"
-                  stroke-linecap="round"
-                  opacity="0.82"
-                />
-                <path
-                  d="M62 192 C118 224, 282 224, 338 192"
-                  fill="none"
-                  stroke="#FDE68A"
-                  stroke-width="1.8"
-                  opacity="0.55"
-                />
-
-                <!-- Outer rim lip -->
-                <ellipse cx="200" cy="144" rx="166" ry="76" fill="url(#rim-grad)" stroke="#C92E1C" stroke-width="5" />
-
-                <!-- Inner bowl ceramic wall -->
-                <ellipse cx="200" cy="146" rx="152" ry="67" fill="#FBEBD4" />
-
-                <!-- Broth surface -->
-                <ellipse cx="200" cy="152" rx="143" ry="60" fill="url(#broth-grad)" />
-
-                <!-- Broth glossy highlights & spice specks -->
-                <g id="broth-details" opacity="0.65">
-                  <ellipse cx="145" cy="130" rx="28" ry="8" fill="#FFFFFF" opacity="0.22" transform="rotate(-8 145 130)" />
-                  <ellipse cx="268" cy="168" rx="18" ry="5" fill="#FDE68A" opacity="0.25" transform="rotate(10 268 168)" />
-                  <circle cx="112" cy="158" r="3" fill="#FDE68A" opacity="0.65" />
-                  <circle cx="292" cy="146" r="2.5" fill="#FDE68A" opacity="0.65" />
-                  <circle cx="236" cy="122" r="2.5" fill="#FEF3C7" opacity="0.7" />
-                  <circle cx="174" cy="186" r="3" fill="#FEF3C7" opacity="0.55" />
-                  <ellipse cx="218" cy="176" rx="7" ry="3.5" fill="#FB923C" opacity="0.45" />
-                  <ellipse cx="132" cy="168" rx="6" ry="3" fill="#F97316" opacity="0.4" />
-                </g>
-
-                <!-- Subtle front inner rim shine -->
-                <path
-                  d="M54 152 C78 202, 322 202, 346 152"
-                  fill="none"
-                  stroke="#FFF7ED"
-                  stroke-width="2.5"
-                  opacity="0.45"
-                />
+                <ellipse cx="200" cy="110" rx="170" ry="34" fill="none" stroke="#E11D48" stroke-width="7" />
+                <path d="M54 150 C62 196 84 232 120 254" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="7" stroke-linecap="round" />
+                <path d="M350 160 C344 190 330 214 312 232" fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="5" stroke-linecap="round" />
               </svg>
 
               <!-- Empty state prompt inside the bowl -->
@@ -544,7 +533,7 @@
         <div class="text-center">
           <span class="inline-flex items-center gap-1.5 rounded-full bg-tangerine-100 border border-tangerine-500/20 px-4 py-1 text-xs sm:text-sm font-extrabold text-chili-700">
             <span aria-hidden="true">✨</span>
-            <span>ご注文ありがとうございます！</span>
+            <span id="complete-badge-text">ご注文ありがとうございます！</span>
           </span>
           <h2
             id="complete-heading"
@@ -559,7 +548,8 @@
         </div>
 
         <!-- Complete Bowl Showcase -->
-        <div class="complete-bowl-enter relative w-full max-w-[440px] mx-auto aspect-[10/8] select-none my-4 sm:my-6">
+        <div class="max-w-[500px] mx-auto my-4 sm:my-6 rounded-[2rem] p-3 sm:p-5 shadow-xl shadow-chili-700/25" style="background: radial-gradient(circle at 50% 48%, #7f1d1d 0%, #3b0a0a 62%, #1c0505 100%)">
+        <div class="complete-bowl-enter relative w-full mx-auto aspect-[10/8] select-none">
           <svg
             viewBox="0 0 400 320"
             class="w-full h-full block"
@@ -583,6 +573,9 @@
                 <stop offset="0%" stop-color="#FFFDF8" />
                 <stop offset="100%" stop-color="#F2DEC4" />
               </linearGradient>
+              <filter id="complete-steam-blur" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="320">
+                <feGaussianBlur stdDeviation="3.5" />
+              </filter>
               <radialGradient id="complete-table-shadow" cx="50%" cy="50%" r="50%">
                 <stop offset="0%" stop-color="#7C2D12" stop-opacity="0.3" />
                 <stop offset="70%" stop-color="#7C2D12" stop-opacity="0.12" />
@@ -592,10 +585,10 @@
 
             <ellipse cx="200" cy="288" rx="136" ry="23" fill="url(#complete-table-shadow)" />
 
-            <g id="complete-steam-group" opacity="0.85" fill="none" stroke="#EA580C" stroke-linecap="round">
-              <path class="steam-path" d="M136 74 C126 56, 146 42, 134 22" stroke-width="5" stroke-opacity="0.5" />
-              <path class="steam-path steam-path-2" d="M200 66 C188 46, 212 30, 198 10" stroke-width="6" stroke-opacity="0.6" />
-              <path class="steam-path steam-path-3" d="M266 74 C256 56, 276 42, 264 22" stroke-width="5" stroke-opacity="0.5" />
+            <g id="complete-steam-group" opacity="0.9" fill="none" stroke="#FFFFFF" stroke-linecap="round" filter="url(#complete-steam-blur)">
+              <path class="steam-path" d="M136 74 C126 56, 146 42, 134 22" stroke-width="9" stroke-opacity="0.7" />
+              <path class="steam-path steam-path-2" d="M200 66 C188 46, 212 30, 198 10" stroke-width="11" stroke-opacity="0.75" />
+              <path class="steam-path steam-path-3" d="M266 74 C256 56, 276 42, 264 22" stroke-width="9" stroke-opacity="0.7" />
             </g>
 
             <path d="M138 266 L148 286 C168 294, 232 294, 252 286 L262 266 Z" fill="#6F150E" />
@@ -653,8 +646,9 @@
           <!-- Overflow indicator on complete bowl -->
           <div
             id="complete-bowl-overflow"
-            class="hidden pointer-events-none absolute right-4 bottom-8 z-40 rounded-full bg-ink px-2.5 py-1 text-xs font-extrabold text-ivory shadow"
+            class="hidden pointer-events-none absolute right-4 bottom-8 z-[300] rounded-full bg-ivory px-2.5 py-1 text-xs font-extrabold text-ink shadow"
           ></div>
+        </div>
         </div>
 
         <!-- Complete Totals -->
@@ -690,6 +684,28 @@
           </div>
 
           <ul id="complete-ingredient-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></ul>
+        </div>
+
+        <!-- Share URL -->
+        <div class="mt-6 rounded-2xl border border-sand bg-cream/75 p-4">
+          <h3 class="font-display text-base font-extrabold text-ink flex items-center gap-1.5">
+            <span aria-hidden="true">🔗</span>
+            <span>この一杯の共有URL</span>
+          </h3>
+          <div class="mt-2 flex flex-col sm:flex-row gap-2">
+            <input
+              id="share-url-input"
+              type="text"
+              readonly
+              aria-label="共有用URL"
+              class="w-full sm:flex-1 min-h-[48px] rounded-xl border border-sand bg-ivory px-3 text-sm font-medium text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500"
+            />
+            <button
+              id="btn-copy-url"
+              type="button"
+              class="min-h-[48px] rounded-xl border-2 border-chili-500/50 bg-ivory px-5 text-sm font-extrabold text-chili-700 hover:bg-chili-50 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500"
+            >URLをコピー</button>
+          </div>
         </div>
 
         <!-- Share Feedback Banner -->
@@ -734,6 +750,22 @@
       </div>
     </section>
   </div>
+
+  <!-- K-pop style order stage -->
+  <div id="kp-stage" class="hidden fixed inset-0 z-[100] overflow-hidden opacity-0 transition-opacity duration-500" aria-live="polite">
+    <div id="kp-bg" class="absolute inset-0 transition-colors duration-300"></div>
+    <div id="kp-beams" class="absolute inset-0"></div>
+    <div id="kp-ring"></div>
+    <div id="kp-sparkles" class="absolute inset-0 pointer-events-none"></div>
+    <div id="kp-eq" class="absolute inset-x-0 bottom-0 h-1/4 flex items-end gap-1 px-2 opacity-80"></div>
+    <div class="absolute inset-0 flex flex-col items-center justify-center px-4 gap-4">
+      <p id="kp-sub" class="text-lg sm:text-3xl font-black text-cyan-200 tracking-widest min-h-[2em] text-center"></p>
+      <div id="kp-text" class="kp-neon" style="font-size: clamp(3rem, 15vw, 9rem)"></div>
+    </div>
+    <div id="kp-flash"></div>
+    <button id="kp-skip" type="button" class="absolute right-4 bottom-4 sm:right-6 sm:bottom-6 min-h-[48px] px-5 rounded-full bg-white/15 border border-white/40 text-white font-bold hover:bg-white/25 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white">スキップ ▶▶</button>
+  </div>
+  <canvas id="kp-confetti" class="fixed inset-0 z-[110] pointer-events-none"></canvas>
 
   <!-- Mobile Sticky Summary Footer -->
   <div
@@ -846,7 +878,13 @@
         bowlItems: [],  // [{ uid, id, slot }] in order added
         nextUid: 1,
         isCompleteView: false,
+        stageActive: false,
+        stageTimers: [],
+        muted: false,
+        order: null,
+        viewMode: "own",
       };
+      try { state.muted = window.localStorage.getItem("malatang-muted") === "1"; } catch (e) {}
 
       var shareResetTimer = null;
 
@@ -880,7 +918,6 @@
         brothStop1: $("broth-stop-1"),
         brothStop2: $("broth-stop-2"),
         brothStop3: $("broth-stop-3"),
-        steamGroup: $("steam-group"),
         spiceSelector: $("spice-selector"),
         // Complete view elements
         completeHeading: $("complete-heading"),
@@ -902,6 +939,21 @@
         btnShare: $("btn-share"),
         btnShareLabel: $("btn-share-label"),
         btnBackToSim: $("btn-back-to-sim"),
+        btnSound: $("btn-sound"),
+        completeBadgeText: $("complete-badge-text"),
+        shareUrlInput: $("share-url-input"),
+        btnCopyUrl: $("btn-copy-url"),
+        kpStage: $("kp-stage"),
+        kpBg: $("kp-bg"),
+        kpBeams: $("kp-beams"),
+        kpRing: $("kp-ring"),
+        kpSparkles: $("kp-sparkles"),
+        kpEq: $("kp-eq"),
+        kpSub: $("kp-sub"),
+        kpText: $("kp-text"),
+        kpFlash: $("kp-flash"),
+        kpSkip: $("kp-skip"),
+        confetti: $("kp-confetti"),
       };
 
       function formatYen(amount) {
@@ -912,13 +964,14 @@
         return state.counts[id] || 0;
       }
 
-      function computeTotals() {
+      function computeTotals(counts) {
+        var src = counts || state.counts;
         var totalGrams = 0;
         var totalPieces = 0;
         var uniqueTypes = 0;
 
         INGREDIENTS.forEach(function (item) {
-          var qty = getCount(item.id);
+          var qty = src[item.id] || 0;
           if (qty > 0) {
             uniqueTypes += 1;
             totalPieces += qty;
@@ -966,55 +1019,58 @@
         }, 980);
       }
 
-      // Pre-computed well-spaced elliptical slots inside the broth surface
-      // SVG viewBox is 400x320; broth ellipse is cx=200 (50%), cy=152 (47.5%), rx=143 (35.75%), ry=60 (18.75%)
-      var BOWL_SLOTS = (function () {
-        var slots = [{ left: 50, top: 47.5 }];
-        // Inner ring: 6 evenly spaced tokens
-        for (var i = 0; i < 6; i++) {
-          var a1 = (i / 6) * Math.PI * 2 - Math.PI / 6;
-          slots.push({
-            left: 50 + Math.cos(a1) * 14.5,
-            top: 47.5 + Math.sin(a1) * 7.2,
-          });
-        }
-        // Outer ring: 14 evenly spaced tokens
-        for (var j = 0; j < 14; j++) {
-          var a2 = (j / 14) * Math.PI * 2 + 0.14;
-          slots.push({
-            left: 50 + Math.cos(a2) * 26.8,
-            top: 47.5 + Math.sin(a2) * 12.8,
-          });
-        }
-        return slots;
-      })();
-
-      function allocateBowlSlot() {
-        var used = {};
-        state.bowlItems.forEach(function (entry) {
-          used[entry.slot] = true;
+      // Slot layouts (percent of the 400x320 SVG viewBox). Rows are stacked from the bottom;
+      // each row fills from the center outward, so earlier items never move sideways.
+      function buildPileSlots(rows, spacing, margin) {
+        var list = [];
+        rows.forEach(function (row) {
+          var half = Math.max(0, Math.floor((row.hw - margin) / spacing));
+          for (var k = 0; k <= half * 2; k++) {
+            var off = k === 0 ? 0 : (k % 2 ? (k + 1) / 2 : -k / 2);
+            list.push({ left: ((200 + off * spacing) / 400) * 100, top: (row.y / 320) * 100 });
+          }
         });
-        for (var s = 0; s < BOWL_SLOTS.length; s++) {
-          if (!used[s]) return s;
-        }
-        return state.bowlItems.length;
+        return list;
       }
 
-      function getTokenPosition(slotIndex, uid) {
+      // Glass bowl: rim ellipse at y=110 (rx 170), body down to y=280.
+      var PILE_SLOTS = (function () {
+        var rows = [];
+        [226, 198, 170, 142, 114, 86, 58, 30].forEach(function (y) {
+          var hw = y >= 110 ? 170 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 110) / 170, 2))) * 0.94 : 170 - (110 - y) * 0.9;
+          rows.push({ y: y, hw: hw });
+        });
+        return buildPileSlots(rows, 44, 26);
+      })();
+      var PILE_EXTRA = { cx: 50, cy: 46, rx: 24, ry: 26 };
+
+      // Finished dish: ingredients heaped on the broth ellipse (cx=200, cy=152, rx=143, ry=60).
+      var DISH_SLOTS = (function () {
+        var rows = [
+          { y: 184, hw: 100 }, { y: 162, hw: 132 }, { y: 140, hw: 142 }, { y: 118, hw: 132 },
+          { y: 96, hw: 104 }, { y: 74, hw: 74 }, { y: 52, hw: 44 },
+        ];
+        return buildPileSlots(rows, 38, 20);
+      })();
+      var DISH_EXTRA = { cx: 50, cy: 44, rx: 26, ry: 18 };
+
+      function getTokenPosition(slots, extra, idx, uid) {
         var leftPct, topPct;
-        if (slotIndex < BOWL_SLOTS.length) {
-          leftPct = BOWL_SLOTS[slotIndex].left;
-          topPct = BOWL_SLOTS[slotIndex].top;
+        var jx = (((uid * 53) % 11) - 5) * 0.18;
+        var jy = (((uid * 29) % 9) - 4) * 0.22;
+        if (idx < slots.length) {
+          leftPct = slots[idx].left + jx;
+          topPct = slots[idx].top + jy;
         } else {
           var goldenAngle = 2.399963229728653;
-          var extra = slotIndex - BOWL_SLOTS.length + 1;
-          var radius = 0.28 + ((extra * 0.23) % 0.62);
-          var angle = extra * goldenAngle;
-          leftPct = 50 + Math.cos(angle) * radius * 28.5;
-          topPct = 47.5 + Math.sin(angle) * radius * 13.5;
+          var n = idx - slots.length + 1;
+          var radius = 0.25 + ((n * 0.23) % 0.7);
+          var angle = n * goldenAngle;
+          leftPct = extra.cx + Math.cos(angle) * radius * extra.rx;
+          topPct = extra.cy + Math.sin(angle) * radius * extra.ry;
         }
         var rotation = (((uid * 37) % 25) - 12);
-        var zIndex = Math.round(topPct) + 10 + (slotIndex >= BOWL_SLOTS.length ? 8 : 0);
+        var zIndex = Math.round(topPct * 2) + 10 + (idx >= slots.length ? 40 : 0);
 
         return {
           left: leftPct.toFixed(2) + "%",
@@ -1027,7 +1083,6 @@
       function renderBowl(newlyAddedUid) {
         var totalPieces = state.bowlItems.length;
         el.bowlEmptyHint.classList.toggle("hidden", totalPieces > 0);
-        el.steamGroup.setAttribute("opacity", totalPieces > 0 ? "0.82" : "0.45");
 
         var visibleItems = state.bowlItems.slice(-MAX_VISIBLE_TOKENS);
         var overflowCount = Math.max(0, totalPieces - MAX_VISIBLE_TOKENS);
@@ -1046,7 +1101,7 @@
         });
 
         var nextUidSet = {};
-        visibleItems.forEach(function (entry) {
+        visibleItems.forEach(function (entry, vi) {
           nextUidSet[String(entry.uid)] = true;
         });
 
@@ -1056,11 +1111,11 @@
           }
         });
 
-        visibleItems.forEach(function (entry) {
+        visibleItems.forEach(function (entry, vi) {
           var item = ingredientMap[entry.id];
           if (!item) return;
 
-          var pos = getTokenPosition(entry.slot, entry.uid);
+          var pos = getTokenPosition(PILE_SLOTS, PILE_EXTRA, vi, entry.uid);
           var uidStr = String(entry.uid);
           var btn = existingByUid[uidStr];
 
@@ -1371,9 +1426,9 @@
 
         state.counts[id] = (state.counts[id] || 0) + 1;
         var uid = state.nextUid++;
-        var slot = allocateBowlSlot();
-        state.bowlItems.push({ uid: uid, id: id, slot: slot });
+        state.bowlItems.push({ uid: uid, id: id });
 
+        playSfx("add");
         showBowlToast(item.emoji + " +" + item.grams + "g（+" + (item.grams * PRICE_PER_GRAM) + "円）", false);
         renderBowl(uid);
         renderSummary(true);
@@ -1397,6 +1452,7 @@
           }
         }
 
+        playSfx("remove");
         showBowlToast(item.emoji + " −" + item.grams + "g", true);
         renderBowl(null);
         renderSummary(true);
@@ -1425,6 +1481,7 @@
         }
 
         if (item) {
+          playSfx("remove");
           showBowlToast(item.emoji + " −" + item.grams + "g", true);
         }
         renderBowl(null);
@@ -1436,6 +1493,7 @@
         if (state.bowlItems.length === 0) return;
         state.counts = {};
         state.bowlItems = [];
+        playSfx("reset");
         showBowlToast("リセットしました！", true);
         renderBowl(null);
         renderSummary(true);
@@ -1450,7 +1508,6 @@
         el.brothStop1.setAttribute("stop-color", theme.stops[0]);
         el.brothStop2.setAttribute("stop-color", theme.stops[1]);
         el.brothStop3.setAttribute("stop-color", theme.stops[2]);
-        el.steamGroup.setAttribute("stroke", theme.steam);
 
         Array.prototype.slice.call(el.spiceSelector.querySelectorAll(".spice-btn")).forEach(function (btn) {
           var selected = btn.getAttribute("data-spice") === level;
@@ -1465,17 +1522,59 @@
         });
       }
 
-      function renderCompleteView() {
-        var totals = computeTotals();
-        var theme = SPICE_THEMES[state.spiceLevel] || SPICE_THEMES["2"];
+      // Same ingredient order for the owner and for anyone opening the shared URL,
+      // mixed round-robin so the heap looks natural.
+      function canonicalIds(counts) {
+        var left = {};
+        var ids = [];
+        var out = [];
+        INGREDIENTS.forEach(function (item) {
+          if ((counts[item.id] || 0) > 0) {
+            left[item.id] = counts[item.id];
+            ids.push(item.id);
+          }
+        });
+        var more = true;
+        while (more) {
+          more = false;
+          ids.forEach(function (id) {
+            if (left[id] > 0) {
+              out.push(id);
+              left[id] -= 1;
+              more = true;
+            }
+          });
+        }
+        return out;
+      }
 
-        // Sync complete bowl broth & steam color
+      function setCompleteHeading(first, second) {
+        el.completeHeading.textContent = "";
+        [first, second].forEach(function (text) {
+          var span = document.createElement("span");
+          span.className = "inline-block";
+          span.textContent = text;
+          el.completeHeading.appendChild(span);
+        });
+      }
+
+      function renderCompleteView(order, mode) {
+        var counts = order.counts;
+        var totals = computeTotals(counts);
+        var theme = SPICE_THEMES[order.spice] || SPICE_THEMES["2"];
+        var isShared = mode === "shared";
+
         el.completeBrothStop1.setAttribute("stop-color", theme.stops[0]);
         el.completeBrothStop2.setAttribute("stop-color", theme.stops[1]);
         el.completeBrothStop3.setAttribute("stop-color", theme.stops[2]);
-        el.completeSteamGroup.setAttribute("stroke", theme.steam);
 
-        // Header & totals
+        if (isShared) {
+          el.completeBadgeText.textContent = "シェアされた麻辣湯をどうぞ！";
+          setCompleteHeading("友だちが作った", "麻辣湯が届きました！");
+        } else {
+          el.completeBadgeText.textContent = "ご注文ありがとうございます！";
+          setCompleteHeading("あなたの麻辣湯が", "完成しました！");
+        }
         el.completeMeta.textContent =
           theme.label + " ／ 具材 " + totals.uniqueTypes + "品（" + totals.totalPieces + "個）";
         el.completeSpicePill.textContent = theme.label;
@@ -1491,11 +1590,13 @@
           "円（" +
           formatYen(totals.ingredientsPrice) +
           "円）";
+        el.shareUrlInput.value = buildShareUrl(order);
 
-        // Render ingredient tokens inside complete bowl
+        // Heaped ingredients on the broth
         el.completeBowlLayer.textContent = "";
-        var totalPieces = state.bowlItems.length;
-        var visibleItems = state.bowlItems.slice(-MAX_VISIBLE_TOKENS);
+        var allIds = canonicalIds(counts);
+        var totalPieces = allIds.length;
+        var visibleIds = allIds.slice(-MAX_VISIBLE_TOKENS);
         var overflowCount = Math.max(0, totalPieces - MAX_VISIBLE_TOKENS);
 
         if (overflowCount > 0) {
@@ -1505,16 +1606,18 @@
           el.completeBowlOverflow.classList.add("hidden");
         }
 
-        visibleItems.forEach(function (entry) {
-          var item = ingredientMap[entry.id];
+        var garnishSpots = [];
+        visibleIds.forEach(function (id, vi) {
+          var item = ingredientMap[id];
           if (!item) return;
 
-          var pos = getTokenPosition(entry.slot, entry.uid);
+          var pos = getTokenPosition(DISH_SLOTS, DISH_EXTRA, vi, vi + 1);
+          garnishSpots.push(pos);
           var token = document.createElement("span");
           token.setAttribute("title", item.name + "（" + item.grams + "g）");
           token.setAttribute("aria-hidden", "true");
           token.className =
-            "bowl-token bowl-token-steady pointer-events-auto flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-ivory/85 backdrop-blur-[1px] border border-white/90 text-2xl sm:text-[26px] leading-none";
+            "bowl-token bowl-token-steady flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 text-3xl sm:text-4xl leading-none";
           token.textContent = item.emoji;
           token.style.left = pos.left;
           token.style.top = pos.top;
@@ -1523,7 +1626,37 @@
           el.completeBowlLayer.appendChild(token);
         });
 
-        // Render receipt ingredient list (base soup + selected ingredients)
+        // Garnish: green onion, sesame and chili flakes sprinkled over the heap
+        var garnishCount = Math.min(30, 8 + visibleIds.length);
+        for (var g = 0; g < garnishCount; g++) {
+          var base = garnishSpots[(g * 7) % Math.max(1, garnishSpots.length)] || { left: "50%", top: "44%" };
+          var kind = g % 4;
+          var gx = parseFloat(base.left) + (((g * 37) % 13) - 6) * 0.7;
+          var gy = parseFloat(base.top) + (((g * 23) % 11) - 5) * 0.8;
+          var dot = document.createElement("span");
+          dot.setAttribute("aria-hidden", "true");
+          dot.className = "dish-garnish";
+          if (kind === 0 || kind === 1) {
+            dot.style.width = "11px";
+            dot.style.height = "4px";
+            dot.style.background = kind === 0 ? "#4ADE80" : "#16A34A";
+          } else if (kind === 2) {
+            dot.style.width = "5px";
+            dot.style.height = "3px";
+            dot.style.background = "#FEF3C7";
+          } else {
+            dot.style.width = "6px";
+            dot.style.height = "3px";
+            dot.style.background = "#B91C1C";
+          }
+          dot.style.left = gx.toFixed(2) + "%";
+          dot.style.top = gy.toFixed(2) + "%";
+          dot.style.setProperty("--rot", ((g * 47) % 180) + "deg");
+          dot.style.zIndex = "250";
+          el.completeBowlLayer.appendChild(dot);
+        }
+
+        // Receipt (base soup + selected ingredients)
         el.completeIngredientList.textContent = "";
 
         var soupLi = document.createElement("li");
@@ -1548,7 +1681,7 @@
         el.completeIngredientList.appendChild(soupLi);
 
         INGREDIENTS.forEach(function (item) {
-          var qty = getCount(item.id);
+          var qty = counts[item.id] || 0;
           if (qty <= 0) return;
 
           var subGrams = item.grams * qty;
@@ -1609,11 +1742,52 @@
         }, 2500);
       }
 
-      function openOrderComplete() {
-        if (state.bowlItems.length === 0) return;
+      function baseUrl() {
+        return window.location.href.split(/[?#]/)[0];
+      }
+
+      function buildShareUrl(order) {
+        var parts = [];
+        INGREDIENTS.forEach(function (item) {
+          var qty = order.counts[item.id] || 0;
+          if (qty > 0) parts.push(item.id + "." + qty);
+        });
+        return baseUrl() + "?o=" + parts.join("~") + "&s=" + order.spice;
+      }
+
+      function parseSharedOrder(search) {
+        var params;
+        try {
+          params = new URLSearchParams(search);
+        } catch (e) {
+          return null;
+        }
+        var raw = params.get("o");
+        if (!raw) return null;
+        var counts = {};
+        var total = 0;
+        raw.split("~").forEach(function (chunk) {
+          var pair = chunk.split(".");
+          var item = ingredientMap[pair[0]];
+          var qty = parseInt(pair[1], 10);
+          if (!item || !(qty > 0)) return;
+          qty = Math.min(qty, 99, 200 - total);
+          if (qty > 0) {
+            counts[item.id] = (counts[item.id] || 0) + qty;
+            total += qty;
+          }
+        });
+        if (total === 0) return null;
+        var spice = params.get("s");
+        return { counts: counts, spice: SPICE_THEMES[spice] ? spice : "2" };
+      }
+
+      function showCompleteView(order, mode) {
         state.isCompleteView = true;
+        state.order = order;
+        state.viewMode = mode;
         clearShareFeedback();
-        renderCompleteView();
+        renderCompleteView(order, mode);
 
         el.simulatorView.classList.add("hidden");
         el.orderCompleteView.classList.remove("hidden");
@@ -1626,9 +1800,25 @@
         }
       }
 
+      function openOrderComplete() {
+        if (state.bowlItems.length === 0 || state.stageActive) return;
+        var order = { counts: JSON.parse(JSON.stringify(state.counts)), spice: state.spiceLevel };
+        try {
+          window.history.replaceState(null, "", buildShareUrl(order));
+        } catch (e) {}
+        playStage(function () {
+          showCompleteView(order, "own");
+          burstConfetti(70);
+          playSfx("ok");
+        });
+      }
+
       function closeOrderComplete() {
         state.isCompleteView = false;
         clearShareFeedback();
+        try {
+          window.history.replaceState(null, "", baseUrl());
+        } catch (e) {}
 
         el.orderCompleteView.classList.add("hidden");
         el.simulatorView.classList.remove("hidden");
@@ -1639,8 +1829,9 @@
       }
 
       function buildShareText() {
-        var totals = computeTotals();
-        var theme = SPICE_THEMES[state.spiceLevel] || SPICE_THEMES["2"];
+        var order = state.order || { counts: state.counts, spice: state.spiceLevel };
+        var totals = computeTotals(order.counts);
+        var theme = SPICE_THEMES[order.spice] || SPICE_THEMES["2"];
         var lines = [
           "🍲 麻辣湯（マーラータン）注文結果",
           "スープ：" + theme.label,
@@ -1657,7 +1848,7 @@
         ];
 
         INGREDIENTS.forEach(function (item) {
-          var qty = getCount(item.id);
+          var qty = order.counts[item.id] || 0;
           if (qty <= 0) return;
           var subGrams = item.grams * qty;
           var subPrice = subGrams * PRICE_PER_GRAM;
@@ -1677,6 +1868,7 @@
         });
 
         lines.push("");
+        lines.push("完成イメージはこちら → " + buildShareUrl(order));
         lines.push("#麻辣湯シミュレーター");
         return lines.join("\n");
       }
@@ -1753,6 +1945,285 @@
         }
       }
 
+      // ---------- Sound (Web Audio) ----------
+      var audioCtx = null;
+      var songMaster = null;
+      var BEAT = 0.5;
+
+      function getAudio() {
+        if (state.muted) return null;
+        if (!audioCtx) {
+          var Ctor = window.AudioContext || window.webkitAudioContext;
+          if (!Ctor) return null;
+          audioCtx = new Ctor();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      }
+
+      function tone(out, t, freq, dur, type, vol, toFreq) {
+        var o = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t);
+        if (toFreq) o.frequency.exponentialRampToValueAtTime(toFreq, t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g);
+        g.connect(out);
+        o.start(t);
+        o.stop(t + dur + 0.05);
+      }
+
+      function noiseBurst(out, t, dur, vol, type, f0, f1) {
+        var len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+        var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        var data = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        var src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        var filter = audioCtx.createBiquadFilter();
+        filter.type = type;
+        filter.frequency.setValueAtTime(f0, t);
+        if (f1) filter.frequency.exponentialRampToValueAtTime(f1, t + dur);
+        var g = audioCtx.createGain();
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(filter);
+        filter.connect(g);
+        g.connect(out);
+        src.start(t);
+        src.stop(t + dur);
+      }
+
+      function playSfx(kind) {
+        var c = getAudio();
+        if (!c) return;
+        var t = c.currentTime;
+        if (kind === "add") tone(c.destination, t, 520 + Math.random() * 160, 0.12, "triangle", 0.14, 900);
+        else if (kind === "remove") tone(c.destination, t, 420, 0.12, "triangle", 0.12, 220);
+        else if (kind === "reset") tone(c.destination, t, 600, 0.25, "sawtooth", 0.07, 150);
+        else if (kind === "ok") {
+          [784, 988, 1319].forEach(function (f, i) {
+            tone(c.destination, t + i * 0.08, f, 0.3, "triangle", 0.12);
+          });
+        }
+      }
+
+      function scheduleSong(t0) {
+        var c = getAudio();
+        if (!c) return;
+        songMaster = c.createGain();
+        songMaster.gain.value = 0.9;
+        songMaster.connect(c.destination);
+        var out = songMaster;
+        var bass = [110, 87.31, 130.81, 98];
+        var chords = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 392], [196, 246.94, 293.66]];
+        for (var k = 0; k < 8; k++) {
+          var t = t0 + k * BEAT;
+          tone(out, t, 150, 0.22, "sine", 0.55, 40);
+          noiseBurst(out, t, 0.04, 0.12, "highpass", 5000);
+          noiseBurst(out, t + BEAT / 2, 0.05, 0.08, "highpass", 7000);
+          if (k % 2 === 1) noiseBurst(out, t, 0.16, 0.35, "bandpass", 1800);
+          tone(out, t, bass[k % 4], BEAT * 0.9, "sawtooth", 0.12);
+          chords[k % 4].forEach(function (f) {
+            tone(out, t + BEAT / 2, f * 2, 0.18, "square", 0.035);
+          });
+        }
+        noiseBurst(out, t0, BEAT * 8, 0.22, "bandpass", 400, 7000);
+        tone(out, t0, 220, BEAT * 8, "sine", 0.06, 1760);
+        [660, 880, 1109].forEach(function (f, i) {
+          tone(out, t0 + (4 + i) * BEAT, f, 0.28, "square", 0.12);
+        });
+        var tf = t0 + 7 * BEAT;
+        noiseBurst(out, tf, 1.6, 0.4, "highpass", 3000);
+        tone(out, tf, 150, 0.3, "sine", 0.7, 40);
+        [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+          tone(out, tf + i * 0.06, f, 1.1, "sawtooth", 0.07);
+        });
+        [1568, 2093, 2637].forEach(function (f, i) {
+          tone(out, tf + 0.25 + i * 0.1, f, 0.6, "triangle", 0.08);
+        });
+      }
+
+      function stopSong() {
+        if (songMaster && audioCtx) {
+          try {
+            songMaster.gain.cancelScheduledValues(audioCtx.currentTime);
+            songMaster.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+          } catch (e) {}
+        }
+        songMaster = null;
+      }
+
+      function updateSoundButton() {
+        el.btnSound.textContent = state.muted ? "🔇" : "🔊";
+        el.btnSound.setAttribute("aria-pressed", state.muted ? "false" : "true");
+      }
+
+      // ---------- Confetti ----------
+      var confettiCtx = el.confetti.getContext("2d");
+      var confettiParts = [];
+      var confettiRaf = 0;
+
+      function sizeConfetti() {
+        el.confetti.width = window.innerWidth * window.devicePixelRatio;
+        el.confetti.height = window.innerHeight * window.devicePixelRatio;
+      }
+
+      function burstConfetti(n) {
+        var colors = ["#ff2d95", "#22d3ee", "#fde047", "#a78bfa", "#fb923c", "#4ade80", "#ffffff"];
+        var d = window.devicePixelRatio;
+        for (var i = 0; i < n; i++) {
+          var fromLeft = i % 2 === 0;
+          confettiParts.push({
+            x: (fromLeft ? 0 : window.innerWidth) * d,
+            y: window.innerHeight * 0.75 * d,
+            vx: (fromLeft ? 1 : -1) * (4 + Math.random() * 10) * d,
+            vy: -(10 + Math.random() * 16) * d,
+            s: (6 + Math.random() * 8) * d,
+            r: Math.random() * 6,
+            vr: (Math.random() - 0.5) * 0.5,
+            c: colors[i % colors.length],
+            life: 0,
+          });
+        }
+        if (!confettiRaf) confettiRaf = window.requestAnimationFrame(confettiTick);
+      }
+
+      function confettiTick() {
+        var d = window.devicePixelRatio;
+        confettiCtx.clearRect(0, 0, el.confetti.width, el.confetti.height);
+        confettiParts = confettiParts.filter(function (p) {
+          return p.y < el.confetti.height + 40 && p.life < 260;
+        });
+        confettiParts.forEach(function (p) {
+          p.life++;
+          p.vy += 0.5 * d;
+          p.vx *= 0.99;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.r += p.vr;
+          confettiCtx.save();
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.r);
+          confettiCtx.fillStyle = p.c;
+          confettiCtx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+          confettiCtx.restore();
+        });
+        confettiRaf = confettiParts.length ? window.requestAnimationFrame(confettiTick) : 0;
+        if (!confettiRaf) confettiCtx.clearRect(0, 0, el.confetti.width, el.confetti.height);
+      }
+
+      // ---------- K-pop style order stage ----------
+      var KP_BG = ["#1a0533", "#06203a", "#2d0a24", "#101040", "#2b0a3d", "#06303a", "#3a0a20", "#1a0533"];
+
+      function buildStage() {
+        var beams = [["#ff2d95", "6%", "-25deg"], ["#22d3ee", "28%", "-10deg"], ["#fde047", "48%", "8deg"], ["#a78bfa", "66%", "18deg"], ["#ff2d95", "84%", "28deg"]];
+        el.kpBeams.innerHTML = beams
+          .map(function (b, i) {
+            return '<div class="kp-beam" style="--c:' + b[0] + ";--l:" + b[1] + ";--r:" + b[2] + ";--d:" + -i * 0.25 + 's"></div>';
+          })
+          .join("");
+        var bars = "";
+        for (var i = 0; i < 28; i++) {
+          bars += '<div class="kp-eq" style="animation-duration:' + (0.25 + Math.random() * 0.4).toFixed(2) + "s;animation-delay:" + (-Math.random()).toFixed(2) + 's"></div>';
+        }
+        el.kpEq.innerHTML = bars;
+        var stars = ["✨", "⭐", "💖", "🌟", "🎶"];
+        var sp = "";
+        for (var j = 0; j < 14; j++) {
+          sp += '<span class="kp-sparkle" style="left:' + (Math.random() * 94).toFixed(1) + "%;top:" + (Math.random() * 70).toFixed(1) + "%;font-size:" + (1.2 + Math.random() * 1.6).toFixed(2) + "rem;animation-delay:" + (Math.random() * 1.6).toFixed(2) + 's">' + stars[j % stars.length] + "</span>";
+        }
+        el.kpSparkles.innerHTML = sp;
+      }
+
+      function stageText(html, big) {
+        el.kpText.innerHTML = html;
+        el.kpText.style.fontSize = big ? "clamp(6rem, 34vw, 18rem)" : "clamp(3rem, 15vw, 9rem)";
+        el.kpText.classList.remove("kp-slam");
+        void el.kpText.offsetWidth;
+        el.kpText.classList.add("kp-slam");
+      }
+
+      function stageRing() {
+        el.kpRing.classList.remove("go");
+        void el.kpRing.offsetWidth;
+        el.kpRing.classList.add("go");
+      }
+
+      function stageLater(ms, fn) {
+        state.stageTimers.push(window.setTimeout(fn, ms));
+      }
+
+      function playStage(onDone) {
+        state.stageActive = true;
+        state.stageDone = onDone;
+        el.kpStage.classList.remove("hidden");
+        void el.kpStage.offsetWidth;
+        el.kpStage.classList.remove("opacity-0");
+        el.kpText.innerHTML = "";
+        el.kpSub.textContent = "";
+
+        var c = getAudio();
+        var lead = 0.5;
+        if (c) scheduleSong(c.currentTime + lead);
+        function at(k) { return lead * 1000 + k * BEAT * 1000; }
+
+        for (var k = 0; k < 8; k++) {
+          (function (kk) {
+            stageLater(at(kk), function () {
+              el.kpBg.style.background = "radial-gradient(circle at 50% 40%, " + KP_BG[kk] + ", #05010f 75%)";
+              if (kk !== 7) stageRing();
+            });
+          })(k);
+        }
+        stageLater(at(0), function () { stageText("ORDER<br>IN!"); el.kpSub.textContent = "麻辣湯、いくよ〜！"; });
+        stageLater(at(2), function () { el.kpSub.textContent = "みんなの注目、集まれ！"; burstConfetti(30); });
+        stageLater(at(4), function () { stageText("3", true); stageRing(); });
+        stageLater(at(5), function () { stageText("2", true); stageRing(); });
+        stageLater(at(6), function () { stageText("1", true); stageRing(); });
+        stageLater(at(7), function () {
+          stageText("COME<br>ON!");
+          el.kpSub.textContent = "";
+          el.kpFlash.classList.remove("go");
+          void el.kpFlash.offsetWidth;
+          el.kpFlash.classList.add("go");
+          burstConfetti(140);
+        });
+        stageLater(at(7) + 900, endStage);
+      }
+
+      function endStage() {
+        if (!state.stageActive) return;
+        state.stageActive = false;
+        state.stageTimers.forEach(window.clearTimeout);
+        state.stageTimers = [];
+        stopSong();
+        el.kpStage.classList.add("opacity-0");
+        window.setTimeout(function () {
+          if (!state.stageActive) el.kpStage.classList.add("hidden");
+        }, 500);
+        var cb = state.stageDone;
+        state.stageDone = null;
+        if (cb) cb();
+      }
+
+      // ---------- Share URL ----------
+      function copyShareUrl() {
+        var url = el.shareUrlInput.value;
+        copyShareText(url).then(function (copied) {
+          if (copied) {
+            showShareFeedback("✅ 共有URLをコピーしました！", null);
+          } else {
+            el.shareUrlInput.focus();
+            el.shareUrlInput.select();
+            showShareFeedback("URLを選択しました。コピーして共有してください", null);
+          }
+        });
+      }
+
       // Wire static event listeners
       el.btnResetTop.addEventListener("click", resetAll);
       el.btnResetList.addEventListener("click", resetAll);
@@ -1760,6 +2231,19 @@
       el.btnOrderMobile.addEventListener("click", openOrderComplete);
       el.btnShare.addEventListener("click", shareOrderResult);
       el.btnBackToSim.addEventListener("click", closeOrderComplete);
+      el.btnCopyUrl.addEventListener("click", copyShareUrl);
+      el.shareUrlInput.addEventListener("focus", function (e) { e.target.select(); });
+      el.kpSkip.addEventListener("click", endStage);
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && state.stageActive) endStage();
+      });
+      el.btnSound.addEventListener("click", function () {
+        state.muted = !state.muted;
+        try { window.localStorage.setItem("malatang-muted", state.muted ? "1" : "0"); } catch (e) {}
+        updateSoundButton();
+        if (state.muted) stopSong(); else playSfx("ok");
+      });
+      window.addEventListener("resize", sizeConfetti);
 
       el.btnScrollBowl.addEventListener("click", function () {
         el.bowlSection.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1777,6 +2261,15 @@
       renderIngredientGrid();
       renderBowl(null);
       renderSummary(false);
+      buildStage();
+      sizeConfetti();
+      updateSoundButton();
+
+      var sharedOrder = parseSharedOrder(window.location.search);
+      if (sharedOrder) {
+        showCompleteView(sharedOrder, "shared");
+        window.scrollTo(0, 0);
+      }
     })();
   </script>
 </body>
