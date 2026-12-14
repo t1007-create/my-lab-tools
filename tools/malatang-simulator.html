@@ -174,6 +174,41 @@
       animation: float-pop 950ms ease-out forwards;
     }
 
+    /* Order complete screen entrance */
+    @keyframes complete-fade-up {
+      0% {
+        opacity: 0;
+        transform: translateY(16px) scale(0.98);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes complete-bowl-pop {
+      0% {
+        opacity: 0;
+        transform: scale(0.88);
+      }
+      65% {
+        opacity: 1;
+        transform: scale(1.03);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .complete-enter {
+      animation: complete-fade-up 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .complete-bowl-enter {
+      animation: complete-bowl-pop 480ms cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
+    }
+
     .tab-scroll {
       scrollbar-width: none;
     }
@@ -186,7 +221,9 @@
       .bowl-token-enter,
       .bowl-token-steady,
       .num-bump,
-      .float-toast {
+      .float-toast,
+      .complete-enter,
+      .complete-bowl-enter {
         animation: none !important;
       }
     }
@@ -215,315 +252,521 @@
       </button>
     </header>
 
-    <!-- Title Banner -->
-    <div class="mb-5 sm:mb-7">
-      <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-ink flex items-center gap-2.5 flex-wrap">
-        <span aria-hidden="true" class="text-3xl sm:text-4xl">🍲</span>
-        <span>麻辣湯シミュレーター</span>
-      </h1>
-      <p class="mt-1.5 text-sm sm:text-base font-medium text-spice">
-        好きな具材をタップしてどんぶりに入れよう！ 基本スープ <strong class="text-ink font-extrabold">300円</strong> ＋ 具材 <strong class="text-ink font-extrabold">4円/g</strong>（800gで3,500円）
-      </p>
-    </div>
+    <!-- Simulator View -->
+    <div id="simulator-view">
+      <!-- Title Banner -->
+      <div class="mb-5 sm:mb-7">
+        <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-ink flex items-center gap-2.5 flex-wrap">
+          <span aria-hidden="true" class="text-3xl sm:text-4xl">🍲</span>
+          <span>麻辣湯シミュレーター</span>
+        </h1>
+        <p class="mt-1.5 text-sm sm:text-base font-medium text-spice">
+          好きな具材をタップしてどんぶりに入れよう！ 基本スープ <strong class="text-ink font-extrabold">300円</strong> ＋ 具材 <strong class="text-ink font-extrabold">4円/g</strong>（例：800gで3,500円）
+        </p>
+      </div>
 
-    <!-- Main 2-Column Responsive Layout -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start">
-      <!-- Left Column: Bowl Stage + Live Meter + Selected Summary -->
-      <section id="bowl-section" aria-label="どんぶりプレビューと料金計算" class="lg:col-span-5 lg:sticky lg:top-5 flex flex-col gap-4">
-        <!-- Bowl Visual Card -->
-        <div class="warm-card rounded-3xl p-4 sm:p-5 overflow-hidden">
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <span id="status-badge" class="inline-flex items-center gap-1.5 rounded-full bg-tangerine-100 px-3 py-1 text-xs sm:text-sm font-extrabold text-ink">
-              <span aria-hidden="true">🥢</span>
-              <span>具材を選んでスタート！</span>
-            </span>
-            <span id="item-count-badge" class="text-xs sm:text-sm font-bold text-spice tabular-nums">
-              具材 0品（0個）
-            </span>
-          </div>
-
-          <!-- Bowl Canvas -->
-          <div class="relative w-full max-w-[380px] mx-auto aspect-[10/8] select-none my-1">
-            <!-- Floating Toast on Add/Remove -->
-            <div id="bowl-toast-layer" class="pointer-events-none absolute inset-x-0 top-1 z-50 h-10" aria-hidden="true"></div>
-
-            <!-- SVG Malatang Bowl -->
-            <svg
-              viewBox="0 0 400 320"
-              class="w-full h-full block"
-              role="img"
-              aria-label="麻辣湯のどんぶりイラスト"
-            >
-              <defs>
-                <!-- Broth gradients for each spice level -->
-                <radialGradient id="broth-grad" cx="48%" cy="42%" r="58%">
-                  <stop id="broth-stop-1" offset="0%" stop-color="#F16A36" />
-                  <stop id="broth-stop-2" offset="68%" stop-color="#D3361D" />
-                  <stop id="broth-stop-3" offset="100%" stop-color="#9A1B12" />
-                </radialGradient>
-                <linearGradient id="bowl-body-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#8C1D14" />
-                  <stop offset="22%" stop-color="#C92E1C" />
-                  <stop offset="52%" stop-color="#E04225" />
-                  <stop offset="82%" stop-color="#B92616" />
-                  <stop offset="100%" stop-color="#7B160F" />
-                </linearGradient>
-                <linearGradient id="rim-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#FFFDF8" />
-                  <stop offset="100%" stop-color="#F2DEC4" />
-                </linearGradient>
-                <radialGradient id="table-shadow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="#7C2D12" stop-opacity="0.28" />
-                  <stop offset="70%" stop-color="#7C2D12" stop-opacity="0.1" />
-                  <stop offset="100%" stop-color="#7C2D12" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-
-              <!-- Table soft shadow -->
-              <ellipse cx="200" cy="288" rx="132" ry="22" fill="url(#table-shadow)" />
-
-              <!-- Gentle rising steam -->
-              <g id="steam-group" opacity="0.55" fill="none" stroke="#F59E0B" stroke-linecap="round">
-                <path class="steam-path" d="M136 74 C126 56, 146 42, 134 22" stroke-width="5" stroke-opacity="0.45" />
-                <path class="steam-path steam-path-2" d="M200 66 C188 46, 212 30, 198 10" stroke-width="6" stroke-opacity="0.55" />
-                <path class="steam-path steam-path-3" d="M266 74 C256 56, 276 42, 264 22" stroke-width="5" stroke-opacity="0.45" />
-              </g>
-
-              <!-- Bowl foot ring -->
-              <path d="M138 266 L148 286 C168 294, 232 294, 252 286 L262 266 Z" fill="#6F150E" />
-              <ellipse cx="200" cy="285" rx="52" ry="7" fill="#520F0A" opacity="0.55" />
-
-              <!-- Bowl outer curved ceramic body -->
-              <path
-                d="M36 144 C38 238, 108 278, 200 278 C292 278, 362 238, 364 144 Z"
-                fill="url(#bowl-body-grad)"
-              />
-
-              <!-- Decorative golden rim stripe on outer bowl -->
-              <path
-                d="M52 178 C108 214, 292 214, 348 178"
-                fill="none"
-                stroke="#FCD34D"
-                stroke-width="3.5"
-                stroke-dasharray="10 7"
-                stroke-linecap="round"
-                opacity="0.82"
-              />
-              <path
-                d="M62 192 C118 224, 282 224, 338 192"
-                fill="none"
-                stroke="#FDE68A"
-                stroke-width="1.8"
-                opacity="0.55"
-              />
-
-              <!-- Outer rim lip -->
-              <ellipse cx="200" cy="144" rx="166" ry="76" fill="url(#rim-grad)" stroke="#C92E1C" stroke-width="5" />
-
-              <!-- Inner bowl ceramic wall -->
-              <ellipse cx="200" cy="146" rx="152" ry="67" fill="#FBEBD4" />
-
-              <!-- Broth surface -->
-              <ellipse cx="200" cy="152" rx="143" ry="60" fill="url(#broth-grad)" />
-
-              <!-- Broth glossy highlights & spice specks -->
-              <g id="broth-details" opacity="0.65">
-                <ellipse cx="145" cy="130" rx="28" ry="8" fill="#FFFFFF" opacity="0.22" transform="rotate(-8 145 130)" />
-                <ellipse cx="268" cy="168" rx="18" ry="5" fill="#FDE68A" opacity="0.25" transform="rotate(10 268 168)" />
-                <circle cx="112" cy="158" r="3" fill="#FDE68A" opacity="0.65" />
-                <circle cx="292" cy="146" r="2.5" fill="#FDE68A" opacity="0.65" />
-                <circle cx="236" cy="122" r="2.5" fill="#FEF3C7" opacity="0.7" />
-                <circle cx="174" cy="186" r="3" fill="#FEF3C7" opacity="0.55" />
-                <ellipse cx="218" cy="176" rx="7" ry="3.5" fill="#FB923C" opacity="0.45" />
-                <ellipse cx="132" cy="168" rx="6" ry="3" fill="#F97316" opacity="0.4" />
-              </g>
-
-              <!-- Subtle front inner rim shine -->
-              <path
-                d="M54 152 C78 202, 322 202, 346 152"
-                fill="none"
-                stroke="#FFF7ED"
-                stroke-width="2.5"
-                opacity="0.45"
-              />
-            </svg>
-
-            <!-- Empty state prompt inside the bowl -->
-            <div
-              id="bowl-empty-hint"
-              class="pointer-events-none absolute inset-0 flex items-center justify-center pt-1"
-            >
-              <span class="rounded-full bg-ivory/90 px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-ink shadow-sm">
-                具材をタップして入れよう！
+      <!-- Main 2-Column Responsive Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start">
+        <!-- Left Column: Bowl Stage + Live Meter + Selected Summary -->
+        <section id="bowl-section" aria-label="どんぶりプレビューと料金計算" class="lg:col-span-5 lg:sticky lg:top-5 flex flex-col gap-4">
+          <!-- Bowl Visual Card -->
+          <div class="warm-card rounded-3xl p-4 sm:p-5 overflow-hidden">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span id="status-badge" class="inline-flex items-center gap-1.5 rounded-full bg-tangerine-100 px-3 py-1 text-xs sm:text-sm font-extrabold text-ink">
+                <span aria-hidden="true">🥢</span>
+                <span>具材を選んでスタート！</span>
+              </span>
+              <span id="item-count-badge" class="text-xs sm:text-sm font-bold text-spice tabular-nums">
+                具材 0品（0個）
               </span>
             </div>
 
-            <!-- Interactive Ingredient Tokens Layer (mapped to broth ellipse) -->
-            <div
-              id="bowl-ingredients-layer"
-              class="absolute inset-0 pointer-events-none"
-              aria-live="polite"
-            ></div>
+            <!-- Bowl Canvas -->
+            <div class="relative w-full max-w-[380px] mx-auto aspect-[10/8] select-none my-1">
+              <!-- Floating Toast on Add/Remove -->
+              <div id="bowl-toast-layer" class="pointer-events-none absolute inset-x-0 top-1 z-50 h-10" aria-hidden="true"></div>
 
-            <!-- Overflow indicator if > 44 pieces -->
-            <div
-              id="bowl-overflow-badge"
-              class="hidden pointer-events-none absolute right-4 bottom-8 z-40 rounded-full bg-ink px-2.5 py-1 text-xs font-extrabold text-ivory shadow"
-            ></div>
-          </div>
+              <!-- SVG Malatang Bowl -->
+              <svg
+                viewBox="0 0 400 320"
+                class="w-full h-full block"
+                role="img"
+                aria-label="麻辣湯のどんぶりイラスト"
+              >
+                <defs>
+                  <!-- Broth gradients for each spice level -->
+                  <radialGradient id="broth-grad" cx="48%" cy="42%" r="58%">
+                    <stop id="broth-stop-1" offset="0%" stop-color="#F16A36" />
+                    <stop id="broth-stop-2" offset="68%" stop-color="#D3361D" />
+                    <stop id="broth-stop-3" offset="100%" stop-color="#9A1B12" />
+                  </radialGradient>
+                  <linearGradient id="bowl-body-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#8C1D14" />
+                    <stop offset="22%" stop-color="#C92E1C" />
+                    <stop offset="52%" stop-color="#E04225" />
+                    <stop offset="82%" stop-color="#B92616" />
+                    <stop offset="100%" stop-color="#7B160F" />
+                  </linearGradient>
+                  <linearGradient id="rim-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#FFFDF8" />
+                    <stop offset="100%" stop-color="#F2DEC4" />
+                  </linearGradient>
+                  <radialGradient id="table-shadow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#7C2D12" stop-opacity="0.28" />
+                    <stop offset="70%" stop-color="#7C2D12" stop-opacity="0.1" />
+                    <stop offset="100%" stop-color="#7C2D12" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
 
-          <!-- Spiciness Selector (visual flavor, free) -->
-          <div class="mt-1 pt-3 border-t border-sand/70">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <span class="text-xs font-bold text-spice">スープの辛さ（見た目変更・無料）</span>
-              <span class="text-xs font-bold text-chili-700">基本スープ 300円</span>
-            </div>
-            <div id="spice-selector" class="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="スープの辛さ">
-              <button type="button" data-spice="0" role="radio" aria-checked="false" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-sand bg-cream px-1.5 py-2 leading-tight text-spice hover:bg-tangerine-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
-                <span class="text-[11px] font-extrabold opacity-80">0辛</span>
-                <span class="text-xs font-extrabold">白湯</span>
-              </button>
-              <button type="button" data-spice="1" role="radio" aria-checked="false" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-sand bg-cream px-1.5 py-2 leading-tight text-spice hover:bg-tangerine-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
-                <span class="text-[11px] font-extrabold opacity-80">1辛</span>
-                <span class="text-xs font-extrabold">ピリ辛</span>
-              </button>
-              <button type="button" data-spice="2" role="radio" aria-checked="true" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-chili-600 bg-chili-600 px-1.5 py-2 leading-tight text-white shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
-                <span class="text-[11px] font-extrabold opacity-90">2辛</span>
-                <span class="text-xs font-extrabold">中辛</span>
-              </button>
-              <button type="button" data-spice="3" role="radio" aria-checked="false" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-sand bg-cream px-1.5 py-2 leading-tight text-spice hover:bg-tangerine-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
-                <span class="text-[11px] font-extrabold opacity-80">3辛</span>
-                <span class="text-xs font-extrabold">激辛</span>
-              </button>
-            </div>
-          </div>
-        </div>
+                <!-- Table soft shadow -->
+                <ellipse cx="200" cy="288" rx="132" ry="22" fill="url(#table-shadow)" />
 
-        <!-- Live Weight & Price Readout Card -->
-        <div class="warm-card rounded-3xl p-4 sm:p-5">
-          <div class="grid grid-cols-2 gap-3">
-            <div class="rounded-2xl bg-tangerine-50 border border-tangerine-100 p-3.5 text-center">
-              <p class="text-xs sm:text-sm font-bold text-spice">具材の重さ</p>
-              <p class="mt-1 font-display text-3xl sm:text-4xl font-extrabold text-ink tabular-nums leading-none">
-                <span id="total-grams" class="inline-block">0</span><span class="text-base sm:text-lg font-bold text-spice ml-1">g</span>
-              </p>
-            </div>
-            <div class="rounded-2xl bg-chili-50 border border-chili-100 p-3.5 text-center">
-              <p class="text-xs sm:text-sm font-bold text-chili-700">合計金額</p>
-              <p class="mt-1 font-display text-3xl sm:text-4xl font-extrabold text-chili-600 tabular-nums leading-none">
-                <span id="total-price" class="inline-block">300</span><span class="text-base sm:text-lg font-bold text-chili-700 ml-0.5">円</span>
-              </p>
-            </div>
-          </div>
+                <!-- Gentle rising steam -->
+                <g id="steam-group" opacity="0.55" fill="none" stroke="#F59E0B" stroke-linecap="round">
+                  <path class="steam-path" d="M136 74 C126 56, 146 42, 134 22" stroke-width="5" stroke-opacity="0.45" />
+                  <path class="steam-path steam-path-2" d="M200 66 C188 46, 212 30, 198 10" stroke-width="6" stroke-opacity="0.55" />
+                  <path class="steam-path steam-path-3" d="M266 74 C256 56, 276 42, 264 22" stroke-width="5" stroke-opacity="0.45" />
+                </g>
 
-          <!-- Calculation Breakdown -->
-          <p id="price-breakdown" class="mt-3 text-center text-xs sm:text-sm font-bold text-spice tabular-nums">
-            スープ 300円 ＋ 具材 0g × 4円（0円）
-          </p>
+                <!-- Bowl foot ring -->
+                <path d="M138 266 L148 286 C168 294, 232 294, 252 286 L262 266 Z" fill="#6F150E" />
+                <ellipse cx="200" cy="285" rx="52" ry="7" fill="#520F0A" opacity="0.55" />
 
-          <!-- Progress Gauge (0g to 800g = 3,500円) -->
-          <div class="mt-3.5">
-            <div class="flex items-center justify-between text-xs font-bold text-spice mb-1.5 tabular-nums">
-              <span>ボリューム目安</span>
-              <span id="gauge-label">800g（3,500円）まで あと 800g</span>
-            </div>
-            <div class="h-3.5 w-full rounded-full bg-sand/70 overflow-hidden p-0.5">
+                <!-- Bowl outer curved ceramic body -->
+                <path
+                  d="M36 144 C38 238, 108 278, 200 278 C292 278, 362 238, 364 144 Z"
+                  fill="url(#bowl-body-grad)"
+                />
+
+                <!-- Decorative golden rim stripe on outer bowl -->
+                <path
+                  d="M52 178 C108 214, 292 214, 348 178"
+                  fill="none"
+                  stroke="#FCD34D"
+                  stroke-width="3.5"
+                  stroke-dasharray="10 7"
+                  stroke-linecap="round"
+                  opacity="0.82"
+                />
+                <path
+                  d="M62 192 C118 224, 282 224, 338 192"
+                  fill="none"
+                  stroke="#FDE68A"
+                  stroke-width="1.8"
+                  opacity="0.55"
+                />
+
+                <!-- Outer rim lip -->
+                <ellipse cx="200" cy="144" rx="166" ry="76" fill="url(#rim-grad)" stroke="#C92E1C" stroke-width="5" />
+
+                <!-- Inner bowl ceramic wall -->
+                <ellipse cx="200" cy="146" rx="152" ry="67" fill="#FBEBD4" />
+
+                <!-- Broth surface -->
+                <ellipse cx="200" cy="152" rx="143" ry="60" fill="url(#broth-grad)" />
+
+                <!-- Broth glossy highlights & spice specks -->
+                <g id="broth-details" opacity="0.65">
+                  <ellipse cx="145" cy="130" rx="28" ry="8" fill="#FFFFFF" opacity="0.22" transform="rotate(-8 145 130)" />
+                  <ellipse cx="268" cy="168" rx="18" ry="5" fill="#FDE68A" opacity="0.25" transform="rotate(10 268 168)" />
+                  <circle cx="112" cy="158" r="3" fill="#FDE68A" opacity="0.65" />
+                  <circle cx="292" cy="146" r="2.5" fill="#FDE68A" opacity="0.65" />
+                  <circle cx="236" cy="122" r="2.5" fill="#FEF3C7" opacity="0.7" />
+                  <circle cx="174" cy="186" r="3" fill="#FEF3C7" opacity="0.55" />
+                  <ellipse cx="218" cy="176" rx="7" ry="3.5" fill="#FB923C" opacity="0.45" />
+                  <ellipse cx="132" cy="168" rx="6" ry="3" fill="#F97316" opacity="0.4" />
+                </g>
+
+                <!-- Subtle front inner rim shine -->
+                <path
+                  d="M54 152 C78 202, 322 202, 346 152"
+                  fill="none"
+                  stroke="#FFF7ED"
+                  stroke-width="2.5"
+                  opacity="0.45"
+                />
+              </svg>
+
+              <!-- Empty state prompt inside the bowl -->
               <div
-                id="weight-gauge-bar"
-                class="h-full rounded-full bg-gradient-to-r from-amber-400 via-tangerine-500 to-chili-600 transition-all duration-300 ease-out"
-                style="width: 0%"
+                id="bowl-empty-hint"
+                class="pointer-events-none absolute inset-0 flex items-center justify-center pt-1"
+              >
+                <span class="rounded-full bg-ivory/90 px-3.5 py-1.5 text-xs sm:text-sm font-extrabold text-ink shadow-sm">
+                  具材をタップして入れよう！
+                </span>
+              </div>
+
+              <!-- Interactive Ingredient Tokens Layer (mapped to broth ellipse) -->
+              <div
+                id="bowl-ingredients-layer"
+                class="absolute inset-0 pointer-events-none"
+                aria-live="polite"
+              ></div>
+
+              <!-- Overflow indicator if > 44 pieces -->
+              <div
+                id="bowl-overflow-badge"
+                class="hidden pointer-events-none absolute right-4 bottom-8 z-40 rounded-full bg-ink px-2.5 py-1 text-xs font-extrabold text-ivory shadow"
               ></div>
             </div>
-            <div class="flex justify-between text-[11px] font-bold text-spice/80 mt-1 tabular-nums">
-              <span>0g</span>
-              <span>200g</span>
-              <span>400g</span>
-              <span>600g</span>
-              <span class="text-chili-700">800g (3,500円)</span>
+
+            <!-- Spiciness Selector (visual flavor, free) -->
+            <div class="mt-1 pt-3 border-t border-sand/70">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-bold text-spice">スープの辛さ（見た目変更・無料）</span>
+                <span class="text-xs font-bold text-chili-700">基本スープ 300円</span>
+              </div>
+              <div id="spice-selector" class="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="スープの辛さ">
+                <button type="button" data-spice="0" role="radio" aria-checked="false" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-sand bg-cream px-1.5 py-2 leading-tight text-spice hover:bg-tangerine-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
+                  <span class="text-[11px] font-extrabold opacity-80">0辛</span>
+                  <span class="text-xs font-extrabold">白湯</span>
+                </button>
+                <button type="button" data-spice="1" role="radio" aria-checked="false" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-sand bg-cream px-1.5 py-2 leading-tight text-spice hover:bg-tangerine-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
+                  <span class="text-[11px] font-extrabold opacity-80">1辛</span>
+                  <span class="text-xs font-extrabold">ピリ辛</span>
+                </button>
+                <button type="button" data-spice="2" role="radio" aria-checked="true" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-chili-600 bg-chili-600 px-1.5 py-2 leading-tight text-white shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
+                  <span class="text-[11px] font-extrabold opacity-90">2辛</span>
+                  <span class="text-xs font-extrabold">中辛</span>
+                </button>
+                <button type="button" data-spice="3" role="radio" aria-checked="false" class="spice-btn flex flex-col items-center justify-center rounded-xl border border-sand bg-cream px-1.5 py-2 leading-tight text-spice hover:bg-tangerine-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500">
+                  <span class="text-[11px] font-extrabold opacity-80">3辛</span>
+                  <span class="text-xs font-extrabold">激辛</span>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
 
-        <!-- Selected Ingredients List -->
-        <div class="warm-card rounded-3xl p-4 sm:p-5">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <h2 class="font-display text-base sm:text-lg font-extrabold text-ink flex items-center gap-1.5">
-              <span aria-hidden="true">📋</span>
-              <span>選んだ具材</span>
-            </h2>
-            <button
-              id="btn-reset-list"
-              type="button"
-              disabled
-              class="text-xs font-extrabold text-chili-700 hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 rounded px-1"
-            >
-              すべてクリア
-            </button>
+          <!-- Live Weight & Price Readout Card + Order CTA -->
+          <div class="warm-card rounded-3xl p-4 sm:p-5">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-2xl bg-tangerine-50 border border-tangerine-100 p-3.5 text-center">
+                <p class="text-xs sm:text-sm font-bold text-spice">具材の重さ</p>
+                <p class="mt-1 font-display text-3xl sm:text-4xl font-extrabold text-ink tabular-nums leading-none">
+                  <span id="total-grams" class="inline-block">0</span><span class="text-base sm:text-lg font-bold text-spice ml-1">g</span>
+                </p>
+              </div>
+              <div class="rounded-2xl bg-chili-50 border border-chili-100 p-3.5 text-center">
+                <p class="text-xs sm:text-sm font-bold text-chili-700">合計金額</p>
+                <p class="mt-1 font-display text-3xl sm:text-4xl font-extrabold text-chili-600 tabular-nums leading-none">
+                  <span id="total-price" class="inline-block">300</span><span class="text-base sm:text-lg font-bold text-chili-700 ml-0.5">円</span>
+                </p>
+              </div>
+            </div>
+
+            <!-- Calculation Breakdown -->
+            <p id="price-breakdown" class="mt-3 text-center text-xs sm:text-sm font-bold text-spice tabular-nums">
+              スープ 300円 ＋ 具材 0g × 4円（0円）
+            </p>
+
+            <!-- Order Action Button -->
+            <div class="mt-4">
+              <button
+                id="btn-order"
+                type="button"
+                disabled
+                class="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-chili-600 px-5 py-3.5 font-display text-base sm:text-lg font-extrabold text-white shadow-md shadow-chili-600/25 hover:bg-chili-500 active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 focus-visible:ring-offset-2 disabled:bg-sand disabled:text-spice/70 disabled:shadow-none disabled:cursor-not-allowed disabled:active:scale-100"
+              >
+                <span aria-hidden="true" class="text-xl leading-none">🍲</span>
+                <span>注文する</span>
+              </button>
+              <p id="order-hint" class="mt-1.5 text-center text-xs font-bold text-spice/80">
+                具材を1つ以上選ぶと注文できます
+              </p>
+            </div>
           </div>
 
-          <div id="selected-empty" class="rounded-2xl border border-dashed border-sand bg-cream/70 py-5 px-4 text-center text-sm font-medium text-spice">
-            まだ具材が入っていません。<br class="sm:hidden" />右のメニューからタップして追加しよう！
+          <!-- Selected Ingredients List -->
+          <div class="warm-card rounded-3xl p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h2 class="font-display text-base sm:text-lg font-extrabold text-ink flex items-center gap-1.5">
+                <span aria-hidden="true">📋</span>
+                <span>選んだ具材</span>
+              </h2>
+              <button
+                id="btn-reset-list"
+                type="button"
+                disabled
+                class="text-xs font-extrabold text-chili-700 hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 rounded px-1"
+              >
+                すべてクリア
+              </button>
+            </div>
+
+            <div id="selected-empty" class="rounded-2xl border border-dashed border-sand bg-cream/70 py-5 px-4 text-center text-sm font-medium text-spice">
+              まだ具材が入っていません。<br class="sm:hidden" />右のメニューからタップして追加しよう！
+            </div>
+
+            <ul id="selected-list" class="hidden flex-col gap-2 max-h-60 overflow-y-auto pr-1"></ul>
           </div>
+        </section>
 
-          <ul id="selected-list" class="hidden flex-col gap-2 max-h-60 overflow-y-auto pr-1"></ul>
+        <!-- Right Column: Category Filter + Ingredient Picker -->
+        <section aria-label="具材を選ぶ" class="lg:col-span-7 flex flex-col gap-4">
+          <div class="warm-card rounded-3xl p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
+              <h2 class="font-display text-lg sm:text-xl font-extrabold text-ink flex items-center gap-2 shrink-0">
+                <span aria-hidden="true">🛒</span>
+                <span>具材をえらぶ</span>
+              </h2>
+              <p class="text-xs font-bold text-spice">
+                タップで追加 ／ どんぶりタップで削除
+              </p>
+            </div>
+
+            <!-- Category Tabs -->
+            <div
+              id="category-tabs"
+              role="tablist"
+              aria-label="具材カテゴリ"
+              class="tab-scroll flex gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1 mb-4"
+            ></div>
+
+            <!-- Ingredient Grid -->
+            <div
+              id="ingredient-grid"
+              class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3"
+            ></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Order Complete View -->
+    <section
+      id="order-complete-view"
+      aria-label="注文・完成イメージ画面"
+      class="hidden max-w-3xl mx-auto"
+    >
+      <div class="complete-enter warm-card rounded-3xl p-5 sm:p-8 overflow-hidden">
+        <!-- Complete Header -->
+        <div class="text-center">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-tangerine-100 border border-tangerine-500/20 px-4 py-1 text-xs sm:text-sm font-extrabold text-chili-700">
+            <span aria-hidden="true">✨</span>
+            <span>ご注文ありがとうございます！</span>
+          </span>
+          <h2
+            id="complete-heading"
+            tabindex="-1"
+            class="mt-3 font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-ink focus:outline-none"
+          >
+            <span class="inline-block">あなたの麻辣湯が</span><span class="inline-block">完成しました！</span>
+          </h2>
+          <p id="complete-meta" class="mt-2 text-sm sm:text-base font-bold text-spice">
+            2辛（中辛） ／ 具材 0品（0個）
+          </p>
         </div>
-      </section>
 
-      <!-- Right Column: Category Filter + Ingredient Picker -->
-      <section aria-label="具材を選ぶ" class="lg:col-span-7 flex flex-col gap-4">
-        <div class="warm-card rounded-3xl p-4 sm:p-5">
-          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
-            <h2 class="font-display text-lg sm:text-xl font-extrabold text-ink flex items-center gap-2 shrink-0">
-              <span aria-hidden="true">🛒</span>
-              <span>具材をえらぶ</span>
-            </h2>
-            <p class="text-xs font-bold text-spice">
-              タップで追加 ／ どんぶりタップで削除
+        <!-- Complete Bowl Showcase -->
+        <div class="complete-bowl-enter relative w-full max-w-[440px] mx-auto aspect-[10/8] select-none my-4 sm:my-6">
+          <svg
+            viewBox="0 0 400 320"
+            class="w-full h-full block"
+            role="img"
+            aria-label="完成した麻辣湯のどんぶりイメージ"
+          >
+            <defs>
+              <radialGradient id="complete-broth-grad" cx="48%" cy="42%" r="58%">
+                <stop id="complete-broth-stop-1" offset="0%" stop-color="#F16A36" />
+                <stop id="complete-broth-stop-2" offset="68%" stop-color="#D3361D" />
+                <stop id="complete-broth-stop-3" offset="100%" stop-color="#9A1B12" />
+              </radialGradient>
+              <linearGradient id="complete-bowl-body-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#8C1D14" />
+                <stop offset="22%" stop-color="#C92E1C" />
+                <stop offset="52%" stop-color="#E04225" />
+                <stop offset="82%" stop-color="#B92616" />
+                <stop offset="100%" stop-color="#7B160F" />
+              </linearGradient>
+              <linearGradient id="complete-rim-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FFFDF8" />
+                <stop offset="100%" stop-color="#F2DEC4" />
+              </linearGradient>
+              <radialGradient id="complete-table-shadow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#7C2D12" stop-opacity="0.3" />
+                <stop offset="70%" stop-color="#7C2D12" stop-opacity="0.12" />
+                <stop offset="100%" stop-color="#7C2D12" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <ellipse cx="200" cy="288" rx="136" ry="23" fill="url(#complete-table-shadow)" />
+
+            <g id="complete-steam-group" opacity="0.85" fill="none" stroke="#EA580C" stroke-linecap="round">
+              <path class="steam-path" d="M136 74 C126 56, 146 42, 134 22" stroke-width="5" stroke-opacity="0.5" />
+              <path class="steam-path steam-path-2" d="M200 66 C188 46, 212 30, 198 10" stroke-width="6" stroke-opacity="0.6" />
+              <path class="steam-path steam-path-3" d="M266 74 C256 56, 276 42, 264 22" stroke-width="5" stroke-opacity="0.5" />
+            </g>
+
+            <path d="M138 266 L148 286 C168 294, 232 294, 252 286 L262 266 Z" fill="#6F150E" />
+            <ellipse cx="200" cy="285" rx="52" ry="7" fill="#520F0A" opacity="0.55" />
+
+            <path
+              d="M36 144 C38 238, 108 278, 200 278 C292 278, 362 238, 364 144 Z"
+              fill="url(#complete-bowl-body-grad)"
+            />
+
+            <path
+              d="M52 178 C108 214, 292 214, 348 178"
+              fill="none"
+              stroke="#FCD34D"
+              stroke-width="3.5"
+              stroke-dasharray="10 7"
+              stroke-linecap="round"
+              opacity="0.85"
+            />
+            <path
+              d="M62 192 C118 224, 282 224, 338 192"
+              fill="none"
+              stroke="#FDE68A"
+              stroke-width="1.8"
+              opacity="0.58"
+            />
+
+            <ellipse cx="200" cy="144" rx="166" ry="76" fill="url(#complete-rim-grad)" stroke="#C92E1C" stroke-width="5" />
+            <ellipse cx="200" cy="146" rx="152" ry="67" fill="#FBEBD4" />
+            <ellipse cx="200" cy="152" rx="143" ry="60" fill="url(#complete-broth-grad)" />
+
+            <g opacity="0.65">
+              <ellipse cx="145" cy="130" rx="28" ry="8" fill="#FFFFFF" opacity="0.22" transform="rotate(-8 145 130)" />
+              <ellipse cx="268" cy="168" rx="18" ry="5" fill="#FDE68A" opacity="0.25" transform="rotate(10 268 168)" />
+              <circle cx="112" cy="158" r="3" fill="#FDE68A" opacity="0.65" />
+              <circle cx="292" cy="146" r="2.5" fill="#FDE68A" opacity="0.65" />
+              <circle cx="236" cy="122" r="2.5" fill="#FEF3C7" opacity="0.7" />
+              <circle cx="174" cy="186" r="3" fill="#FEF3C7" opacity="0.55" />
+              <ellipse cx="218" cy="176" rx="7" ry="3.5" fill="#FB923C" opacity="0.45" />
+              <ellipse cx="132" cy="168" rx="6" ry="3" fill="#F97316" opacity="0.4" />
+            </g>
+
+            <path
+              d="M54 152 C78 202, 322 202, 346 152"
+              fill="none"
+              stroke="#FFF7ED"
+              stroke-width="2.5"
+              opacity="0.45"
+            />
+          </svg>
+
+          <!-- Complete Bowl Ingredient Tokens -->
+          <div id="complete-bowl-layer" class="absolute inset-0 pointer-events-none"></div>
+
+          <!-- Overflow indicator on complete bowl -->
+          <div
+            id="complete-bowl-overflow"
+            class="hidden pointer-events-none absolute right-4 bottom-8 z-40 rounded-full bg-ink px-2.5 py-1 text-xs font-extrabold text-ivory shadow"
+          ></div>
+        </div>
+
+        <!-- Complete Totals -->
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 max-w-xl mx-auto">
+          <div class="rounded-2xl bg-tangerine-50 border border-tangerine-100 p-4 text-center">
+            <p class="text-xs sm:text-sm font-bold text-spice">合計グラム数</p>
+            <p class="mt-1 font-display text-3xl sm:text-5xl font-extrabold text-ink tabular-nums leading-none">
+              <span id="complete-grams">0</span><span class="text-base sm:text-xl font-bold text-spice ml-1">g</span>
             </p>
           </div>
-
-          <!-- Category Tabs -->
-          <div
-            id="category-tabs"
-            role="tablist"
-            aria-label="具材カテゴリ"
-            class="tab-scroll flex gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1 mb-4"
-          ></div>
-
-          <!-- Ingredient Grid -->
-          <div
-            id="ingredient-grid"
-            class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3"
-          ></div>
+          <div class="rounded-2xl bg-chili-50 border border-chili-100 p-4 text-center">
+            <p class="text-xs sm:text-sm font-bold text-chili-700">お会計</p>
+            <p class="mt-1 font-display text-3xl sm:text-5xl font-extrabold text-chili-600 tabular-nums leading-none">
+              <span id="complete-price">300</span><span class="text-base sm:text-xl font-bold text-chili-700 ml-0.5">円</span>
+            </p>
+          </div>
         </div>
-      </section>
-    </div>
+
+        <p id="complete-breakdown" class="mt-3 text-center text-xs sm:text-sm font-bold text-spice tabular-nums">
+          基本スープ 300円 ＋ 具材 0g × 4円（0円）
+        </p>
+
+        <!-- Receipt / Ingredient Breakdown -->
+        <div class="mt-6 rounded-2xl border border-sand bg-cream/75 p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-sand/80">
+            <h3 class="font-display text-base sm:text-lg font-extrabold text-ink flex items-center gap-1.5">
+              <span aria-hidden="true">🧾</span>
+              <span>注文内容</span>
+            </h3>
+            <span id="complete-spice-pill" class="rounded-full bg-chili-100 px-3 py-0.5 text-xs font-extrabold text-chili-700">
+              2辛（中辛）
+            </span>
+          </div>
+
+          <ul id="complete-ingredient-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></ul>
+        </div>
+
+        <!-- Share Feedback Banner -->
+        <div
+          id="share-feedback"
+          role="status"
+          aria-live="polite"
+          class="hidden mt-4 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-center text-sm font-extrabold text-emerald-800"
+        ></div>
+
+        <!-- Fallback Share Textbox (shown only if Web Share & Clipboard both fail) -->
+        <div id="share-fallback-box" class="hidden mt-4 rounded-2xl border border-sand bg-cream p-3.5">
+          <p class="text-xs font-bold text-spice mb-2">下のテキストをコピーして共有してください：</p>
+          <textarea
+            id="share-fallback-textarea"
+            readonly
+            rows="6"
+            class="w-full rounded-xl border border-sand bg-ivory p-2.5 text-xs sm:text-sm font-medium text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500"
+          ></textarea>
+        </div>
+
+        <!-- Complete Action Buttons -->
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            id="btn-share"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 rounded-2xl bg-chili-600 px-5 py-3.5 font-display text-base sm:text-lg font-extrabold text-white shadow-md shadow-chili-600/25 hover:bg-chili-500 active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 focus-visible:ring-offset-2"
+          >
+            <span aria-hidden="true">📤</span>
+            <span id="btn-share-label">共有</span>
+          </button>
+
+          <button
+            id="btn-back-to-sim"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-sand bg-ivory px-5 py-3.5 font-display text-base sm:text-lg font-extrabold text-ink hover:bg-tangerine-50 hover:border-tangerine-500/50 active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 focus-visible:ring-offset-2"
+          >
+            <span aria-hidden="true">&larr;</span>
+            <span>シミュレーションに戻る</span>
+          </button>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- Mobile Sticky Summary Footer -->
   <div
     id="mobile-sticky-bar"
-    class="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-sand bg-ivory/95 backdrop-blur-md px-4 py-3 shadow-[0_-8px_24px_-12px_rgba(139,58,25,0.28)]"
+    class="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-sand bg-ivory/95 backdrop-blur-md px-3.5 py-2.5 shadow-[0_-8px_24px_-12px_rgba(139,58,25,0.28)]"
   >
-    <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
-      <div class="flex items-baseline gap-3 tabular-nums">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-baseline gap-2.5 tabular-nums min-w-0">
         <div>
           <span class="block text-[11px] font-bold text-spice leading-none">合計金額</span>
-          <span id="mobile-price" class="font-display text-2xl font-extrabold text-chili-600 leading-tight">300円</span>
+          <span id="mobile-price" class="font-display text-xl sm:text-2xl font-extrabold text-chili-600 leading-tight">300円</span>
         </div>
-        <div class="border-l border-sand pl-3">
-          <span class="block text-[11px] font-bold text-spice leading-none">具材の重さ</span>
-          <span id="mobile-grams" class="font-display text-lg font-extrabold text-ink leading-tight">0g</span>
+        <div class="border-l border-sand pl-2.5">
+          <span class="block text-[11px] font-bold text-spice leading-none">重さ</span>
+          <span id="mobile-grams" class="font-display text-base sm:text-lg font-extrabold text-ink leading-tight">0g</span>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 shrink-0">
         <button
           id="btn-scroll-bowl"
           type="button"
-          class="rounded-xl bg-tangerine-500 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-sm hover:bg-tangerine-600 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-tangerine-500"
+          class="rounded-xl border border-sand bg-cream px-2.5 py-2.5 text-xs font-extrabold text-ink hover:bg-tangerine-50 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-tangerine-500"
         >
-          🍲 どんぶりを見る
+          🍲 見る
+        </button>
+        <button
+          id="btn-order-mobile"
+          type="button"
+          disabled
+          class="rounded-xl bg-chili-600 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-sm hover:bg-chili-500 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500 disabled:bg-sand disabled:text-spice/70 disabled:shadow-none disabled:cursor-not-allowed disabled:active:scale-100"
+        >
+          注文する
         </button>
       </div>
     </div>
@@ -533,7 +776,6 @@
     (function () {
       var BASE_SOUP_PRICE = 300;
       var PRICE_PER_GRAM = 4;
-      var TARGET_GRAMS = 800; // 300 + 800 * 4 = 3,500円
       var MAX_VISIBLE_TOKENS = 44;
 
       var CATEGORIES = [
@@ -586,10 +828,10 @@
       ];
 
       var SPICE_THEMES = {
-        "0": { stops: ["#FFF5DC", "#F1D49A", "#D3A963"], steam: "#F59E0B" },
-        "1": { stops: ["#FA9A4E", "#E65C26", "#B33312"], steam: "#F97316" },
-        "2": { stops: ["#F16A36", "#D3361D", "#9A1B12"], steam: "#EA580C" },
-        "3": { stops: ["#DC2F1F", "#A61614", "#6E0B0B"], steam: "#DC2626" },
+        "0": { label: "0辛（白湯）", stops: ["#FFF5DC", "#F1D49A", "#D3A963"], steam: "#F59E0B" },
+        "1": { label: "1辛（ピリ辛）", stops: ["#FA9A4E", "#E65C26", "#B33312"], steam: "#F97316" },
+        "2": { label: "2辛（中辛）", stops: ["#F16A36", "#D3361D", "#9A1B12"], steam: "#EA580C" },
+        "3": { label: "3辛（激辛）", stops: ["#DC2F1F", "#A61614", "#6E0B0B"], steam: "#DC2626" },
       };
 
       var ingredientMap = {};
@@ -601,12 +843,18 @@
         activeCategory: "all",
         spiceLevel: "2",
         counts: {},     // { [id]: number }
-        bowlItems: [],  // [{ uid, id }] in order added
+        bowlItems: [],  // [{ uid, id, slot }] in order added
         nextUid: 1,
+        isCompleteView: false,
       };
+
+      var shareResetTimer = null;
 
       var $ = function (id) { return document.getElementById(id); };
       var el = {
+        simulatorView: $("simulator-view"),
+        orderCompleteView: $("order-complete-view"),
+        mobileStickyBar: $("mobile-sticky-bar"),
         categoryTabs: $("category-tabs"),
         ingredientGrid: $("ingredient-grid"),
         bowlLayer: $("bowl-ingredients-layer"),
@@ -616,14 +864,15 @@
         totalGrams: $("total-grams"),
         totalPrice: $("total-price"),
         priceBreakdown: $("price-breakdown"),
-        gaugeLabel: $("gauge-label"),
-        gaugeBar: $("weight-gauge-bar"),
         statusBadge: $("status-badge"),
         itemCountBadge: $("item-count-badge"),
         selectedEmpty: $("selected-empty"),
         selectedList: $("selected-list"),
         btnResetTop: $("btn-reset-top"),
         btnResetList: $("btn-reset-list"),
+        btnOrder: $("btn-order"),
+        btnOrderMobile: $("btn-order-mobile"),
+        orderHint: $("order-hint"),
         mobilePrice: $("mobile-price"),
         mobileGrams: $("mobile-grams"),
         btnScrollBowl: $("btn-scroll-bowl"),
@@ -633,6 +882,26 @@
         brothStop3: $("broth-stop-3"),
         steamGroup: $("steam-group"),
         spiceSelector: $("spice-selector"),
+        // Complete view elements
+        completeHeading: $("complete-heading"),
+        completeMeta: $("complete-meta"),
+        completeBrothStop1: $("complete-broth-stop-1"),
+        completeBrothStop2: $("complete-broth-stop-2"),
+        completeBrothStop3: $("complete-broth-stop-3"),
+        completeSteamGroup: $("complete-steam-group"),
+        completeBowlLayer: $("complete-bowl-layer"),
+        completeBowlOverflow: $("complete-bowl-overflow"),
+        completeGrams: $("complete-grams"),
+        completePrice: $("complete-price"),
+        completeBreakdown: $("complete-breakdown"),
+        completeSpicePill: $("complete-spice-pill"),
+        completeIngredientList: $("complete-ingredient-list"),
+        shareFeedback: $("share-feedback"),
+        shareFallbackBox: $("share-fallback-box"),
+        shareFallbackTextarea: $("share-fallback-textarea"),
+        btnShare: $("btn-share"),
+        btnShareLabel: $("btn-share-label"),
+        btnBackToSim: $("btn-back-to-sim"),
       };
 
       function formatYen(amount) {
@@ -671,11 +940,10 @@
 
       function getVolumeStatus(grams) {
         if (grams === 0) return { icon: "🥢", text: "具材を選んでスタート！", bg: "bg-tangerine-100 text-ink" };
-        if (grams < 250) return { icon: "🌱", text: "軽め・ヘルシーサイズ", bg: "bg-amber-100 text-ink" };
-        if (grams < 450) return { icon: "😋", text: "ちょうどいい定番サイズ", bg: "bg-tangerine-100 text-ink" };
-        if (grams < 700) return { icon: "🔥", text: "しっかり満足ボリューム！", bg: "bg-orange-200 text-ink" };
-        if (grams <= 850) return { icon: "🎉", text: "大満足！800gクラス！", bg: "bg-chili-100 text-chili-700" };
-        return { icon: "🌋", text: "メガ盛りチャレンジ！", bg: "bg-chili-600 text-white" };
+        if (grams < 250) return { icon: "🌱", text: "軽め・ヘルシー", bg: "bg-amber-100 text-ink" };
+        if (grams < 450) return { icon: "😋", text: "ちょうどいい定番", bg: "bg-tangerine-100 text-ink" };
+        if (grams < 700) return { icon: "🔥", text: "たっぷり満足", bg: "bg-orange-200 text-ink" };
+        return { icon: "🍲", text: "どっさり大盛り", bg: "bg-chili-100 text-chili-700" };
       }
 
       function triggerBump(node) {
@@ -847,22 +1115,6 @@
         el.itemCountBadge.textContent =
           "具材 " + totals.uniqueTypes + "品（" + totals.totalPieces + "個）";
 
-        // Gauge bar (0g to 800g)
-        var pct = Math.min(100, (totals.totalGrams / TARGET_GRAMS) * 100);
-        el.gaugeBar.style.width = pct.toFixed(1) + "%";
-
-        if (totals.totalGrams < TARGET_GRAMS) {
-          var remaining = TARGET_GRAMS - totals.totalGrams;
-          el.gaugeLabel.textContent =
-            "800g（3,500円）まで あと " + remaining.toLocaleString("ja-JP") + "g";
-        } else if (totals.totalGrams === TARGET_GRAMS) {
-          el.gaugeLabel.textContent = "ぴったり 800g（3,500円）達成！";
-        } else {
-          var over = totals.totalGrams - TARGET_GRAMS;
-          el.gaugeLabel.textContent =
-            "800g を +" + over.toLocaleString("ja-JP") + "g オーバー中！";
-        }
-
         // Status badge
         var status = getVolumeStatus(totals.totalGrams);
         el.statusBadge.className =
@@ -877,10 +1129,15 @@
         el.statusBadge.appendChild(iconSpan);
         el.statusBadge.appendChild(textSpan);
 
-        // Reset buttons
+        // Reset & Order buttons
         var hasItems = totals.totalPieces > 0;
         el.btnResetTop.disabled = !hasItems;
         el.btnResetList.disabled = !hasItems;
+        el.btnOrder.disabled = !hasItems;
+        el.btnOrderMobile.disabled = !hasItems;
+        el.orderHint.textContent = hasItems
+          ? "選んだ内容で完成イメージを確認できます"
+          : "具材を1つ以上選ぶと注文できます";
 
         renderSelectedList(hasItems);
       }
@@ -1208,9 +1465,301 @@
         });
       }
 
+      function renderCompleteView() {
+        var totals = computeTotals();
+        var theme = SPICE_THEMES[state.spiceLevel] || SPICE_THEMES["2"];
+
+        // Sync complete bowl broth & steam color
+        el.completeBrothStop1.setAttribute("stop-color", theme.stops[0]);
+        el.completeBrothStop2.setAttribute("stop-color", theme.stops[1]);
+        el.completeBrothStop3.setAttribute("stop-color", theme.stops[2]);
+        el.completeSteamGroup.setAttribute("stroke", theme.steam);
+
+        // Header & totals
+        el.completeMeta.textContent =
+          theme.label + " ／ 具材 " + totals.uniqueTypes + "品（" + totals.totalPieces + "個）";
+        el.completeSpicePill.textContent = theme.label;
+        el.completeGrams.textContent = totals.totalGrams.toLocaleString("ja-JP");
+        el.completePrice.textContent = formatYen(totals.totalPrice);
+        el.completeBreakdown.textContent =
+          "基本スープ " +
+          formatYen(BASE_SOUP_PRICE) +
+          "円 ＋ 具材 " +
+          totals.totalGrams.toLocaleString("ja-JP") +
+          "g × " +
+          PRICE_PER_GRAM +
+          "円（" +
+          formatYen(totals.ingredientsPrice) +
+          "円）";
+
+        // Render ingredient tokens inside complete bowl
+        el.completeBowlLayer.textContent = "";
+        var totalPieces = state.bowlItems.length;
+        var visibleItems = state.bowlItems.slice(-MAX_VISIBLE_TOKENS);
+        var overflowCount = Math.max(0, totalPieces - MAX_VISIBLE_TOKENS);
+
+        if (overflowCount > 0) {
+          el.completeBowlOverflow.textContent = "ほか +" + overflowCount + "個";
+          el.completeBowlOverflow.classList.remove("hidden");
+        } else {
+          el.completeBowlOverflow.classList.add("hidden");
+        }
+
+        visibleItems.forEach(function (entry) {
+          var item = ingredientMap[entry.id];
+          if (!item) return;
+
+          var pos = getTokenPosition(entry.slot, entry.uid);
+          var token = document.createElement("span");
+          token.setAttribute("title", item.name + "（" + item.grams + "g）");
+          token.setAttribute("aria-hidden", "true");
+          token.className =
+            "bowl-token bowl-token-steady pointer-events-auto flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-ivory/85 backdrop-blur-[1px] border border-white/90 text-2xl sm:text-[26px] leading-none";
+          token.textContent = item.emoji;
+          token.style.left = pos.left;
+          token.style.top = pos.top;
+          token.style.setProperty("--rot", pos.rot);
+          token.style.zIndex = String(pos.z);
+          el.completeBowlLayer.appendChild(token);
+        });
+
+        // Render receipt ingredient list (base soup + selected ingredients)
+        el.completeIngredientList.textContent = "";
+
+        var soupLi = document.createElement("li");
+        soupLi.className =
+          "flex items-center justify-between gap-2 rounded-xl border border-sand/80 bg-ivory px-3 py-2";
+        var soupLeft = document.createElement("div");
+        soupLeft.className = "flex items-center gap-2 min-w-0";
+        var soupIcon = document.createElement("span");
+        soupIcon.className = "text-lg leading-none shrink-0";
+        soupIcon.setAttribute("aria-hidden", "true");
+        soupIcon.textContent = "🍲";
+        var soupName = document.createElement("span");
+        soupName.className = "text-sm font-extrabold text-ink truncate";
+        soupName.textContent = "基本スープ " + theme.label;
+        soupLeft.appendChild(soupIcon);
+        soupLeft.appendChild(soupName);
+        var soupMeta = document.createElement("span");
+        soupMeta.className = "text-xs font-extrabold text-chili-700 shrink-0 tabular-nums";
+        soupMeta.textContent = formatYen(BASE_SOUP_PRICE) + "円";
+        soupLi.appendChild(soupLeft);
+        soupLi.appendChild(soupMeta);
+        el.completeIngredientList.appendChild(soupLi);
+
+        INGREDIENTS.forEach(function (item) {
+          var qty = getCount(item.id);
+          if (qty <= 0) return;
+
+          var subGrams = item.grams * qty;
+          var subPrice = subGrams * PRICE_PER_GRAM;
+
+          var li = document.createElement("li");
+          li.className =
+            "flex items-center justify-between gap-2 rounded-xl border border-sand/80 bg-ivory px-3 py-2";
+
+          var left = document.createElement("div");
+          left.className = "flex items-center gap-2 min-w-0";
+
+          var emoji = document.createElement("span");
+          emoji.className = "text-lg leading-none shrink-0";
+          emoji.setAttribute("aria-hidden", "true");
+          emoji.textContent = item.emoji;
+
+          var name = document.createElement("span");
+          name.className = "text-sm font-extrabold text-ink truncate";
+          name.textContent = item.name + " ×" + qty;
+
+          left.appendChild(emoji);
+          left.appendChild(name);
+
+          var meta = document.createElement("span");
+          meta.className = "text-xs font-bold text-spice shrink-0 tabular-nums";
+          meta.textContent = subGrams + "g / " + formatYen(subPrice) + "円";
+
+          li.appendChild(left);
+          li.appendChild(meta);
+          el.completeIngredientList.appendChild(li);
+        });
+      }
+
+      function clearShareFeedback() {
+        if (shareResetTimer) {
+          window.clearTimeout(shareResetTimer);
+          shareResetTimer = null;
+        }
+        el.shareFeedback.classList.add("hidden");
+        el.shareFeedback.textContent = "";
+        el.shareFallbackBox.classList.add("hidden");
+        el.btnShareLabel.textContent = "共有";
+      }
+
+      function showShareFeedback(message, buttonLabel) {
+        if (shareResetTimer) {
+          window.clearTimeout(shareResetTimer);
+        }
+        el.shareFeedback.textContent = message;
+        el.shareFeedback.classList.remove("hidden");
+        if (buttonLabel) {
+          el.btnShareLabel.textContent = buttonLabel;
+        }
+        shareResetTimer = window.setTimeout(function () {
+          el.btnShareLabel.textContent = "共有";
+          shareResetTimer = null;
+        }, 2500);
+      }
+
+      function openOrderComplete() {
+        if (state.bowlItems.length === 0) return;
+        state.isCompleteView = true;
+        clearShareFeedback();
+        renderCompleteView();
+
+        el.simulatorView.classList.add("hidden");
+        el.orderCompleteView.classList.remove("hidden");
+        el.btnResetTop.classList.add("hidden");
+        el.mobileStickyBar.style.display = "none";
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (el.completeHeading && typeof el.completeHeading.focus === "function") {
+          el.completeHeading.focus({ preventScroll: true });
+        }
+      }
+
+      function closeOrderComplete() {
+        state.isCompleteView = false;
+        clearShareFeedback();
+
+        el.orderCompleteView.classList.add("hidden");
+        el.simulatorView.classList.remove("hidden");
+        el.btnResetTop.classList.remove("hidden");
+        el.mobileStickyBar.style.display = "";
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function buildShareText() {
+        var totals = computeTotals();
+        var theme = SPICE_THEMES[state.spiceLevel] || SPICE_THEMES["2"];
+        var lines = [
+          "🍲 麻辣湯（マーラータン）注文結果",
+          "スープ：" + theme.label,
+          "合計重さ：" + totals.totalGrams.toLocaleString("ja-JP") + "g",
+          "お会計：" +
+            formatYen(totals.totalPrice) +
+            "円（基本スープ " +
+            formatYen(BASE_SOUP_PRICE) +
+            "円＋具材 " +
+            formatYen(totals.ingredientsPrice) +
+            "円）",
+          "",
+          "【選んだ具材】",
+        ];
+
+        INGREDIENTS.forEach(function (item) {
+          var qty = getCount(item.id);
+          if (qty <= 0) return;
+          var subGrams = item.grams * qty;
+          var subPrice = subGrams * PRICE_PER_GRAM;
+          lines.push(
+            "・" +
+              item.emoji +
+              " " +
+              item.name +
+              " ×" +
+              qty +
+              "（" +
+              subGrams +
+              "g / " +
+              formatYen(subPrice) +
+              "円）"
+          );
+        });
+
+        lines.push("");
+        lines.push("#麻辣湯シミュレーター");
+        return lines.join("\n");
+      }
+
+      function copyWithExecCommand(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-9999px";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        var ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (e) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      function copyShareText(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          return navigator.clipboard.writeText(text).then(
+            function () {
+              return true;
+            },
+            function () {
+              return copyWithExecCommand(text);
+            }
+          );
+        }
+        return Promise.resolve(copyWithExecCommand(text));
+      }
+
+      function shareOrderResult() {
+        var text = buildShareText();
+        el.shareFallbackBox.classList.add("hidden");
+
+        var fallbackToCopy = function () {
+          copyShareText(text).then(function (copied) {
+            if (copied) {
+              showShareFeedback("✅ 注文結果をクリップボードにコピーしました！", "コピーしました！");
+            } else {
+              el.shareFallbackTextarea.value = text;
+              el.shareFallbackBox.classList.remove("hidden");
+              el.shareFallbackTextarea.focus();
+              el.shareFallbackTextarea.select();
+              showShareFeedback("下のテキストを選択してコピーできます", "共有");
+            }
+          });
+        };
+
+        if (navigator.share && typeof navigator.share === "function") {
+          navigator
+            .share({
+              title: "麻辣湯（マーラータン）注文結果",
+              text: text,
+            })
+            .then(function () {
+              showShareFeedback("✅ 注文結果を共有しました！", "共有しました！");
+            })
+            .catch(function (err) {
+              if (err && err.name === "AbortError") {
+                return;
+              }
+              fallbackToCopy();
+            });
+        } else {
+          fallbackToCopy();
+        }
+      }
+
       // Wire static event listeners
       el.btnResetTop.addEventListener("click", resetAll);
       el.btnResetList.addEventListener("click", resetAll);
+      el.btnOrder.addEventListener("click", openOrderComplete);
+      el.btnOrderMobile.addEventListener("click", openOrderComplete);
+      el.btnShare.addEventListener("click", shareOrderResult);
+      el.btnBackToSim.addEventListener("click", closeOrderComplete);
 
       el.btnScrollBowl.addEventListener("click", function () {
         el.bowlSection.scrollIntoView({ behavior: "smooth", block: "start" });
