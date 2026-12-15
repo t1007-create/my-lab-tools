@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Excel度数分布・ヒストグラム分析ツール | My Lab Tools</title>
+  <meta name="description" content="Excel（.xlsx / .xls）やCSVを読み込み、列ごとの基本統計量・度数分布表・ヒストグラムと正規分布曲線をブラウザ内で即座に分析・PNG保存できるツール。" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    html, body {
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+    }
+    .tnum {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+    /* カスタムレンジスライダー */
+    input[type="range"].bin-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].bin-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"].bin-slider::-webkit-slider-thumb:hover {
+      background: #1d4ed8;
+      transform: scale(1.08);
+    }
+    input[type="range"].bin-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"].bin-slider:focus-visible::-webkit-slider-thumb {
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.28);
+    }
+    .dropzone-active {
+      border-color: #2563eb !important;
+      background-color: #eff6ff !important;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased selection:bg-blue-100 selection:text-blue-900">
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-16 flex flex-col gap-6">
+    <!-- ヘッダー -->
+    <header class="flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-3">
+        <a
+          href="../index.html"
+          class="inline-flex items-center gap-1.5 min-h-[44px] px-2 -ml-2 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-900 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        >
+          <span aria-hidden="true">&larr;</span>
+          <span>一覧へ</span>
+        </a>
+        <span class="inline-flex items-center gap-1.5 text-xs text-slate-500 bg-white border border-slate-200 rounded-full px-3 py-1">
+          <svg class="w-3.5 h-3.5 text-blue-600 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clip-rule="evenodd" />
+          </svg>
+          ブラウザ内処理（外部送信なし）
+        </span>
+      </div>
+
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          Excel度数分布・ヒストグラム分析ツール
+        </h1>
+        <p class="mt-1.5 text-sm text-slate-600 leading-relaxed">
+          Excel（.xlsx / .xls）やCSVの数値列から、基本統計量・度数分布表・ヒストグラム（正規分布曲線の重ね合わせ対応）を自動作成します。
+        </p>
+      </div>
+    </header>
+
+    <!-- エラー表示 -->
+    <div
+      id="error-banner"
+      role="alert"
+      class="hidden rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 flex items-start justify-between gap-3"
+    >
+      <div class="flex items-start gap-2.5">
+        <svg class="w-5 h-5 text-red-500 shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z" clip-rule="evenodd" />
+        </svg>
+        <p id="error-text"></p>
+      </div>
+      <button
+        id="btn-close-error"
+        type="button"
+        aria-label="エラーを閉じる"
+        class="text-red-500 hover:text-red-700 p-1 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- 1. ファイル読み込み＆データ選択セクション -->
+    <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+      <!-- 初期ドロップゾーン -->
+      <div
+        id="dropzone"
+        class="p-6 sm:p-10 text-center transition-colors border-2 border-dashed border-slate-200 m-4 sm:m-5 rounded-xl bg-slate-50/60"
+      >
+        <div class="mx-auto w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 mb-3">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          </svg>
+        </div>
+        <p class="text-base font-semibold text-slate-800">
+          Excel / CSVファイルをここにドラッグ＆ドロップ
+        </p>
+        <p class="mt-1 text-xs sm:text-sm text-slate-500">
+          対応形式: .xlsx / .xls / .csv（1行目を列名として自動認識・Shift-JIS / UTF-8対応）
+        </p>
+
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <label
+            for="file-input"
+            class="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 rounded-xl bg-blue-600 text-white text-sm font-semibold cursor-pointer shadow-sm hover:bg-blue-700 active:bg-blue-800 focus-within:ring-2 focus-within:ring-blue-500 focus-within:ring-offset-2 transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            ファイルを選択
+            <input id="file-input" type="file" accept=".xlsx,.xls,.csv" class="sr-only" />
+          </label>
+          <button
+            id="btn-load-sample"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 min-h-[46px] px-5 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 hover:border-slate-400 active:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            サンプルデータで試す
+          </button>
+        </div>
+      </div>
+
+      <!-- 読み込み後のコントロールバー -->
+      <div id="loaded-panel" class="hidden p-4 sm:p-6 flex flex-col gap-5 fade-in">
+        <!-- ファイル情報ヘッダー -->
+        <div
+          id="loaded-dropzone"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 transition-colors"
+        >
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <p id="file-name-display" class="text-sm font-semibold text-slate-900 truncate"></p>
+              <p id="file-meta-display" class="text-xs text-slate-500 tnum"></p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <label
+              for="file-input-replace"
+              class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-medium cursor-pointer hover:bg-slate-50 hover:border-slate-400 active:bg-slate-100 transition-colors focus-within:ring-2 focus-within:ring-blue-500"
+            >
+              別のファイルを開く
+              <input id="file-input-replace" type="file" accept=".xlsx,.xls,.csv" class="sr-only" />
+            </label>
+          </div>
+        </div>
+
+        <!-- シート・列選択＆抽出件数 -->
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-12 items-end">
+          <!-- 複数シート時のみ表示 -->
+          <div id="sheet-select-wrap" class="hidden lg:col-span-4">
+            <label for="sheet-select" class="block text-xs font-semibold text-slate-600 mb-1.5">
+              シート選択
+            </label>
+            <select
+              id="sheet-select"
+              class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            ></select>
+          </div>
+
+          <!-- 列選択 -->
+          <div id="col-select-wrap" class="lg:col-span-5">
+            <label for="col-select" class="block text-xs font-semibold text-slate-600 mb-1.5">
+              分析対象の列（1行目を列名として読込）
+            </label>
+            <select
+              id="col-select"
+              class="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            ></select>
+          </div>
+
+          <!-- 有効データ・除外データ件数 -->
+          <div id="data-count-wrap" class="lg:col-span-7 flex flex-wrap items-center gap-2 sm:justify-end">
+            <div class="inline-flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/70 px-3.5 min-h-[44px] text-sm">
+              <span class="text-slate-600">有効データ</span>
+              <strong id="valid-count-badge" class="tnum font-bold text-blue-700">0件</strong>
+            </div>
+            <div class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 min-h-[44px] text-sm">
+              <span class="text-slate-600">除外</span>
+              <strong id="excluded-count-badge" class="tnum font-semibold text-slate-700">0件</strong>
+              <span id="excluded-detail-badge" class="text-xs text-slate-500 tnum"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 数値なし空状態 -->
+    <section
+      id="no-numeric-state"
+      class="hidden rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm fade-in"
+    >
+      <p class="text-base font-semibold text-slate-800">選択した列に有効な数値データがありません</p>
+      <p class="mt-1.5 text-sm text-slate-500">
+        別の列を選択するか、数値が含まれるシート・ファイルをお試しください。
+      </p>
+    </section>
+
+    <!-- 2. 分析結果エリア -->
+    <div id="analysis-results" class="hidden flex flex-col gap-6 fade-in">
+      <!-- 基本統計量カード -->
+      <section aria-labelledby="stats-heading" class="flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="stats-heading" class="text-base font-bold text-slate-900">基本統計量</h2>
+          <div class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 text-xs" role="group" aria-label="標準偏差の計算方式">
+            <button
+              id="btn-sd-sample"
+              type="button"
+              aria-pressed="true"
+              class="min-h-[34px] px-2.5 rounded-md font-medium transition-colors bg-blue-600 text-white"
+            >
+              標本標準偏差 (n-1)
+            </button>
+            <button
+              id="btn-sd-pop"
+              type="button"
+              aria-pressed="false"
+              class="min-h-[34px] px-2.5 rounded-md font-medium transition-colors text-slate-600 hover:text-slate-900"
+            >
+              母標準偏差 (n)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">有効データ数</p>
+            <p id="stat-count" class="mt-1.5 text-xl sm:text-2xl font-bold text-slate-900 tnum">-</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">平均値</p>
+            <p id="stat-mean" class="mt-1.5 text-xl sm:text-2xl font-bold text-blue-700 tnum">-</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p id="stat-sd-label" class="text-xs font-medium text-slate-500">標準偏差 (s)</p>
+            <p id="stat-sd" class="mt-1.5 text-xl sm:text-2xl font-bold text-slate-900 tnum">-</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">最小値</p>
+            <p id="stat-min" class="mt-1.5 text-xl sm:text-2xl font-bold text-slate-900 tnum">-</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">最大値</p>
+            <p id="stat-max" class="mt-1.5 text-xl sm:text-2xl font-bold text-slate-900 tnum">-</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">中央値</p>
+            <p id="stat-median" class="mt-1.5 text-xl sm:text-2xl font-bold text-slate-900 tnum">-</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ヒストグラム＆階級調整パネル -->
+      <section aria-labelledby="chart-heading" class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <!-- グラフヘッダー -->
+        <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h2 id="chart-heading" class="text-base font-bold text-slate-900">ヒストグラム</h2>
+            <p id="chart-subtitle" class="text-xs text-slate-500 tnum mt-0.5 truncate"></p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- 通常 / 正規分布重ね合わせ切替 -->
+            <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1" role="group" aria-label="グラフ表示切替">
+              <button
+                id="btn-view-hist"
+                type="button"
+                aria-pressed="false"
+                class="min-h-[38px] px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-colors text-slate-600 hover:text-slate-900"
+              >
+                通常表示
+              </button>
+              <button
+                id="btn-view-normal"
+                type="button"
+                aria-pressed="true"
+                class="min-h-[38px] px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-colors bg-white text-blue-700 shadow-sm"
+              >
+                正規分布を重ねる
+              </button>
+            </div>
+
+            <!-- PNGダウンロード -->
+            <button
+              id="btn-download-png"
+              type="button"
+              class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-blue-600 text-white text-sm font-semibold shadow-sm hover:bg-blue-700 active:bg-blue-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+            >
+              <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+              PNG保存
+            </button>
+          </div>
+        </div>
+
+        <!-- 階級調整バー -->
+        <div class="px-4 sm:px-6 py-4 bg-slate-50/70 border-b border-slate-200 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <!-- モード切替 -->
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="text-xs font-semibold text-slate-600">階級の調整方法</span>
+              <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1" role="group" aria-label="階級調整モード">
+                <button
+                  id="btn-mode-count"
+                  type="button"
+                  aria-pressed="true"
+                  class="min-h-[36px] px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-colors bg-blue-600 text-white"
+                >
+                  階級数（分割数）
+                </button>
+                <button
+                  id="btn-mode-width"
+                  type="button"
+                  aria-pressed="false"
+                  class="min-h-[36px] px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-colors text-slate-600 hover:text-slate-900"
+                >
+                  階級幅
+                </button>
+              </div>
+            </div>
+
+            <!-- 自動計算リセット -->
+            <button
+              id="btn-reset-bins"
+              type="button"
+              class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm font-medium hover:bg-slate-50 hover:border-slate-400 active:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            >
+              <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+              自動計算に戻す
+            </button>
+          </div>
+
+          <!-- スライダー＋数値入力 -->
+          <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] items-center">
+            <div class="flex flex-col gap-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs text-slate-500 tnum">
+                <label id="bin-control-label" for="bin-slider" class="font-medium text-slate-700 whitespace-nowrap">階級数</label>
+                <span id="bin-formula-note"></span>
+              </div>
+              <input
+                id="bin-slider"
+                type="range"
+                class="bin-slider"
+                min="1"
+                max="30"
+                step="1"
+                value="7"
+              />
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input
+                id="bin-number"
+                type="number"
+                aria-label="階級の数値入力"
+                class="w-28 min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-right text-sm font-semibold text-slate-900 tnum focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
+              <span id="bin-unit" class="text-xs font-medium text-slate-500 w-10">階級</span>
+            </div>
+          </div>
+
+          <p id="bin-warning" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5"></p>
+        </div>
+
+        <!-- グラフキャンバス -->
+        <div class="p-4 sm:p-6">
+          <div class="relative w-full h-[340px] sm:h-[420px]">
+            <canvas id="histogram-canvas" role="img" aria-label="ヒストグラムグラフ"></canvas>
+          </div>
+          <p id="normal-curve-note" class="mt-3 text-xs text-slate-500 tnum text-right"></p>
+        </div>
+      </section>
+
+      <!-- 3. 度数分布表 -->
+      <section aria-labelledby="table-heading" class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="table-heading" class="text-base font-bold text-slate-900">度数分布表</h2>
+            <p class="text-xs text-slate-500 mt-0.5">各階級は「以上〜未満」、最終階級のみ「以上〜以下」で集計しています。</p>
+          </div>
+          <button
+            id="btn-copy-table"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 hover:border-slate-400 active:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+            </svg>
+            表をコピー (Excel用)
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                <th scope="col" class="py-3 px-4 sm:px-5 whitespace-nowrap">階級（以上〜未満 / 最終は以下）</th>
+                <th scope="col" class="py-3 px-4 text-right whitespace-nowrap">階級値</th>
+                <th scope="col" class="py-3 px-4 text-right whitespace-nowrap">度数</th>
+                <th scope="col" class="py-3 px-4 text-right whitespace-nowrap">相対度数 (%)</th>
+                <th scope="col" class="py-3 px-4 text-right whitespace-nowrap">累積度数</th>
+                <th scope="col" class="py-3 px-4 sm:px-5 text-right whitespace-nowrap">累積度数 (%)</th>
+              </tr>
+            </thead>
+            <tbody id="freq-table-body" class="divide-y divide-slate-100 tnum"></tbody>
+            <tfoot id="freq-table-foot" class="bg-slate-50 border-t border-slate-200 font-semibold text-slate-900 tnum"></tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- トースト通知 -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed left-1/2 -translate-x-1/2 bottom-6 z-50 hidden max-w-[90vw] rounded-xl bg-slate-900 text-white px-4 py-2.5 text-sm font-medium shadow-lg"
+  ></div>
+
+  <script>
+    (() => {
+      const $ = (sel) => document.querySelector(sel);
+      const MAX_BINS = 100;
+      const SLIDER_MAX_BINS = 40;
+
+      const state = {
+        fileName: '',
+        workbook: null,
+        sheetNames: [],
+        activeSheet: '',
+        sheetRows: [], // 2D array: row 0 = header, rows 1.. = data
+        headers: [],   // [{ index, label, colLetter }]
+        selectedCol: 0,
+        values: [],    // valid finite numbers
+        blankCount: 0,
+        nonNumericCount: 0,
+        sdMode: 'sample', // 'sample' (n-1) | 'population' (n)
+        binMode: 'count', // 'count' | 'width'
+        binCount: 7,
+        binWidth: 10,
+        sturgesCount: 7,
+        showNormalCurve: true,
+        stats: null,
+        bins: [],
+        chart: null,
+      };
+
+      /* ---------- ユーティリティ ---------- */
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $('#toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      function showError(msg) {
+        $('#error-text').textContent = msg;
+        $('#error-banner').classList.remove('hidden');
+      }
+
+      function clearError() {
+        $('#error-banner').classList.add('hidden');
+        $('#error-text').textContent = '';
+      }
+
+      function numToColLetter(idx) {
+        let n = idx + 1;
+        let s = '';
+        while (n > 0) {
+          const m = (n - 1) % 26;
+          s = String.fromCharCode(65 + m) + s;
+          n = Math.floor((n - 1) / 26);
+        }
+        return s;
+      }
+
+      function cleanZero(num) {
+        return Math.abs(num) < 1e-12 ? 0 : num;
+      }
+
+      function cleanFloat(num) {
+        return cleanZero(Number(num.toPrecision(12)));
+      }
+
+      function formatStat(num) {
+        if (!Number.isFinite(num)) return '-';
+        const v = cleanFloat(num);
+        const abs = Math.abs(v);
+        if (abs === 0) return '0';
+        if (abs >= 1000000 || (abs > 0 && abs < 0.0001)) {
+          return v.toExponential(3);
+        }
+        let maxFrac = 2;
+        if (abs < 0.01) maxFrac = 5;
+        else if (abs < 1) maxFrac = 4;
+        else if (abs < 100) maxFrac = 2;
+        else maxFrac = 2;
+        return v.toLocaleString('ja-JP', { maximumFractionDigits: maxFrac });
+      }
+
+      function getDecimalsForStep(step) {
+        if (!Number.isFinite(step) || step <= 0) return 2;
+        const abs = Math.abs(step);
+        if (abs >= 10) return 1;
+        if (abs >= 1) return 2;
+        const exp = Math.floor(Math.log10(abs));
+        return Math.min(6, Math.max(2, -exp + 1));
+      }
+
+      function formatBound(num, refWidth) {
+        if (!Number.isFinite(num)) return '-';
+        const v = cleanFloat(num);
+        const decimals = getDecimalsForStep(refWidth);
+        const rounded = cleanZero(Number(v.toFixed(decimals)));
+        return rounded.toLocaleString('ja-JP', { maximumFractionDigits: decimals });
+      }
+
+      function niceNumber(val, round) {
+        if (!Number.isFinite(val) || val <= 0) return 1;
+        const exp = Math.floor(Math.log10(val));
+        const f = val / Math.pow(10, exp);
+        let nf;
+        if (round) {
+          if (f < 1.5) nf = 1;
+          else if (f < 3) nf = 2;
+          else if (f < 7) nf = 5;
+          else nf = 10;
+        } else {
+          if (f <= 1) nf = 1;
+          else if (f <= 2) nf = 2;
+          else if (f <= 5) nf = 5;
+          else nf = 10;
+        }
+        return cleanFloat(nf * Math.pow(10, exp));
+      }
+
+      function parseNumericCell(raw) {
+        if (raw === null || raw === undefined) {
+          return { kind: 'blank', value: null };
+        }
+        if (typeof raw === 'number') {
+          if (Number.isFinite(raw)) return { kind: 'number', value: raw };
+          return { kind: 'non-numeric', value: null };
+        }
+        if (typeof raw === 'boolean') {
+          return { kind: 'non-numeric', value: null };
+        }
+        const trimmed = String(raw).trim();
+        if (trimmed === '') {
+          return { kind: 'blank', value: null };
+        }
+        // 全角数字・記号を半角へ正規化
+        const normalized = trimmed
+          .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+          .replace(/[．]/g, '.')
+          .replace(/[－−ー]/g, '-')
+          .replace(/[＋]/g, '+')
+          .replace(/[，]/g, ',');
+
+        // 3桁区切りカンマのみ許容して除去
+        const withoutCommas = /^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(normalized)
+          ? normalized.replace(/,/g, '')
+          : normalized;
+
+        if (/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(withoutCommas)) {
+          const parsed = Number(withoutCommas);
+          if (Number.isFinite(parsed)) {
+            return { kind: 'number', value: parsed };
+          }
+        }
+        return { kind: 'non-numeric', value: null };
+      }
+
+      /* ---------- 統計計算 ---------- */
+      function computeStats(values, sdMode) {
+        const n = values.length;
+        if (n === 0) return null;
+
+        const sorted = [...values].sort((a, b) => a - b);
+        const min = sorted[0];
+        const max = sorted[n - 1];
+        const mid = Math.floor(n / 2);
+        const median = n % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+
+        let sum = 0;
+        for (let i = 0; i < n; i++) sum += values[i];
+        const mean = sum / n;
+
+        let sqDiffSum = 0;
+        for (let i = 0; i < n; i++) {
+          const d = values[i] - mean;
+          sqDiffSum += d * d;
+        }
+        const denom = sdMode === 'sample' ? (n > 1 ? n - 1 : 1) : n;
+        const sd = n > 1 || sdMode === 'population' ? Math.sqrt(sqDiffSum / denom) : 0;
+
+        return { n, min, max, range: max - min, mean, sd, median };
+      }
+
+      function sturgesFormula(n) {
+        if (n <= 1) return 1;
+        return Math.max(1, Math.min(50, Math.ceil(1 + Math.log2(n))));
+      }
+
+      function computeBins(values, stats, mode, requestedCount, requestedWidth) {
+        const n = values.length;
+        if (n === 0 || !stats) return { bins: [], effectiveWidth: 0, warning: '' };
+
+        // すべての値が同じ場合
+        if (stats.range === 0) {
+          const v = stats.min;
+          return {
+            bins: [{
+              lower: v,
+              upper: v,
+              midpoint: v,
+              count: n,
+              relFreq: 100,
+              cumCount: n,
+              cumPct: 100,
+              isLast: true,
+              singleValue: true,
+            }],
+            effectiveWidth: 0,
+            warning: 'すべてのデータが同一値のため、1つの階級として表示しています。',
+          };
+        }
+
+        let edges = [];
+        let width = 0;
+        let warning = '';
+
+        if (mode === 'count') {
+          const k = Math.max(1, Math.min(MAX_BINS, Math.round(requestedCount) || 1));
+          width = stats.range / k;
+          for (let i = 0; i <= k; i++) {
+            edges.push(i === 0 ? stats.min : i === k ? stats.max : stats.min + i * width);
+          }
+        } else {
+          const minSafeWidth = stats.range / MAX_BINS;
+          width = Number(requestedWidth);
+          if (!Number.isFinite(width) || width <= 0) {
+            width = stats.range / sturgesFormula(n);
+          }
+          if (width < minSafeWidth) {
+            width = minSafeWidth;
+            warning = `階級数が上限（${MAX_BINS}階級）を超えるため、階級幅を自動調整しました。`;
+          }
+
+          let start = cleanFloat(Math.floor(stats.min / width + 1e-10) * width);
+          if (start > stats.min) start = cleanFloat(start - width);
+          let k = Math.max(1, Math.ceil((stats.max - start) / width - 1e-10));
+          if (k > MAX_BINS) {
+            width = stats.range / MAX_BINS;
+            start = stats.min;
+            k = MAX_BINS;
+            warning = `階級数が上限（${MAX_BINS}階級）を超えるため、階級幅を自動調整しました。`;
+          }
+          for (let i = 0; i <= k; i++) {
+            edges.push(cleanFloat(start + i * width));
+          }
+          // 浮動小数誤差で最大値がわずかに上限を超える場合の安全対策
+          if (edges[edges.length - 1] < stats.max) {
+            edges[edges.length - 1] = stats.max;
+          }
+        }
+
+        const k = edges.length - 1;
+        const counts = new Array(k).fill(0);
+        const startEdge = edges[0];
+
+        for (let i = 0; i < n; i++) {
+          const x = values[i];
+          let idx;
+          if (x >= edges[k]) {
+            idx = k - 1;
+          } else {
+            idx = Math.floor((x - startEdge) / width);
+            if (idx < 0) idx = 0;
+            if (idx >= k) idx = k - 1;
+            // 境界誤差を厳密に補正
+            while (idx < k - 1 && x >= edges[idx + 1]) idx++;
+            while (idx > 0 && x < edges[idx]) idx--;
+          }
+          counts[idx]++;
+        }
+
+        const bins = [];
+        let cum = 0;
+        for (let i = 0; i < k; i++) {
+          const lower = edges[i];
+          const upper = edges[i + 1];
+          const count = counts[i];
+          cum += count;
+          bins.push({
+            lower,
+            upper,
+            midpoint: (lower + upper) / 2,
+            count,
+            relFreq: (count / n) * 100,
+            cumCount: cum,
+            cumPct: (cum / n) * 100,
+            isLast: i === k - 1,
+            singleValue: false,
+          });
+        }
+
+        return { bins, effectiveWidth: width, warning };
+      }
+
+      function buildNormalCurvePoints(stats, bins, effectiveWidth) {
+        if (!stats || stats.sd <= 0 || stats.range <= 0 || bins.length === 0 || effectiveWidth <= 0) {
+          return [];
+        }
+        const xMin = bins[0].lower;
+        const xMax = bins[bins.length - 1].upper;
+        const steps = 160;
+        const coef = (stats.n * effectiveWidth) / (stats.sd * Math.sqrt(2 * Math.PI));
+        const pts = [];
+        for (let i = 0; i <= steps; i++) {
+          const x = xMin + (i / steps) * (xMax - xMin);
+          const z = (x - stats.mean) / stats.sd;
+          const y = coef * Math.exp(-0.5 * z * z);
+          pts.push({ x, y });
+        }
+        return pts;
+      }
+
+      function normalExpectedAt(x, stats, effectiveWidth) {
+        if (!stats || stats.sd <= 0 || effectiveWidth <= 0) return null;
+        const coef = (stats.n * effectiveWidth) / (stats.sd * Math.sqrt(2 * Math.PI));
+        const z = (x - stats.mean) / stats.sd;
+        return coef * Math.exp(-0.5 * z * z);
+      }
+
+      /* ---------- ファイル読み込み ---------- */
+      async function loadFile(file) {
+        clearError();
+        if (typeof XLSX === 'undefined') {
+          showError('SheetJSライブラリの読み込みに失敗しました。ネットワーク接続を確認してページを再読み込みしてください。');
+          return;
+        }
+        const name = file.name || 'data';
+        const lower = name.toLowerCase();
+        if (!lower.endsWith('.xlsx') && !lower.endsWith('.xls') && !lower.endsWith('.csv')) {
+          showError('対応していないファイル形式です。.xlsx / .xls / .csv ファイルを選択してください。');
+          return;
+        }
+
+        try {
+          const buf = await file.arrayBuffer();
+          let wb;
+          if (lower.endsWith('.csv')) {
+            const bytes = new Uint8Array(buf);
+            let text;
+            try {
+              text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+            } catch {
+              text = new TextDecoder('shift_jis').decode(bytes);
+            }
+            text = text.replace(/^\uFEFF/, '');
+            wb = XLSX.read(text, { type: 'string', raw: true });
+          } else {
+            wb = XLSX.read(buf, { type: 'array' });
+          }
+
+          if (!wb || !wb.SheetNames || wb.SheetNames.length === 0) {
+            showError('ファイル内に読み込めるシートが見つかりませんでした。');
+            return;
+          }
+
+          state.fileName = name;
+          state.workbook = wb;
+          state.sheetNames = wb.SheetNames;
+          applyWorkbookToUI();
+          showToast(`「${name}」を読み込みました`);
+        } catch (err) {
+          console.error(err);
+          showError('ファイルの解析に失敗しました。ファイルが破損していないか、パスワード保護されていないかご確認ください。');
+        }
+      }
+
+      function applyWorkbookToUI() {
+        $('#dropzone').classList.add('hidden');
+        $('#loaded-panel').classList.remove('hidden');
+        $('#file-name-display').textContent = state.fileName;
+
+        const multiSheet = state.sheetNames.length > 1;
+        const sheetWrap = $('#sheet-select-wrap');
+        const colWrap = $('#col-select-wrap');
+        const countWrap = $('#data-count-wrap');
+
+        if (multiSheet) {
+          sheetWrap.classList.remove('hidden');
+          colWrap.className = 'lg:col-span-4';
+          countWrap.className = 'lg:col-span-4 flex flex-wrap items-center gap-2 lg:justify-end';
+          const sheetSel = $('#sheet-select');
+          sheetSel.innerHTML = '';
+          state.sheetNames.forEach((sName) => {
+            const opt = document.createElement('option');
+            opt.value = sName;
+            opt.textContent = sName;
+            sheetSel.appendChild(opt);
+          });
+        } else {
+          sheetWrap.classList.add('hidden');
+          colWrap.className = 'lg:col-span-5';
+          countWrap.className = 'lg:col-span-7 flex flex-wrap items-center gap-2 sm:justify-end';
+        }
+
+        selectSheet(state.sheetNames[0]);
+      }
+
+      function selectSheet(sheetName) {
+        state.activeSheet = sheetName;
+        const sheet = state.workbook.Sheets[sheetName];
+        const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: null, raw: true });
+
+        // 末尾の完全空行をトリミング
+        let lastNonEmpty = rawRows.length - 1;
+        while (lastNonEmpty >= 0) {
+          const row = rawRows[lastNonEmpty];
+          const hasAny = Array.isArray(row) && row.some((c) => c !== null && c !== undefined && String(c).trim() !== '');
+          if (hasAny) break;
+          lastNonEmpty--;
+        }
+        const trimmedRows = rawRows.slice(0, lastNonEmpty + 1);
+        state.sheetRows = trimmedRows;
+
+        if (trimmedRows.length === 0) {
+          state.headers = [];
+          $('#col-select').innerHTML = '';
+          $('#file-meta-display').textContent = `シート: ${sheetName} ・ データなし`;
+          updateColumnExtraction(-1);
+          return;
+        }
+
+        // 列数を全行から最大幅で取得
+        let colCount = 0;
+        for (let r = 0; r < trimmedRows.length; r++) {
+          if (Array.isArray(trimmedRows[r]) && trimmedRows[r].length > colCount) {
+            colCount = trimmedRows[r].length;
+          }
+        }
+
+        const headerRow = Array.isArray(trimmedRows[0]) ? trimmedRows[0] : [];
+        const rawNames = [];
+        for (let c = 0; c < colCount; c++) {
+          const cell = headerRow[c];
+          const text = cell !== null && cell !== undefined ? String(cell).trim() : '';
+          rawNames.push(text);
+        }
+
+        // 同名ヘッダーの重複確認
+        const nameCounts = {};
+        rawNames.forEach((n) => {
+          if (n) nameCounts[n] = (nameCounts[n] || 0) + 1;
+        });
+
+        state.headers = [];
+        for (let c = 0; c < colCount; c++) {
+          const letter = numToColLetter(c);
+          const rawName = rawNames[c];
+          let label;
+          if (!rawName) {
+            label = `列${letter}（見出しなし）`;
+          } else if (nameCounts[rawName] > 1) {
+            label = `${rawName}（列${letter}）`;
+          } else {
+            label = rawName;
+          }
+          state.headers.push({ index: c, label, rawName: rawName || `列${letter}`, colLetter: letter });
+        }
+
+        const dataRowCount = Math.max(0, trimmedRows.length - 1);
+        const sheetInfo = state.sheetNames.length > 1
+          ? `全${state.sheetNames.length}シート（表示中: ${sheetName}）`
+          : `シート: ${sheetName}`;
+        $('#file-meta-display').textContent = `${sheetInfo} ・ ${colCount}列 ・ データ行 ${dataRowCount.toLocaleString('ja-JP')}行`;
+
+        // 列プルダウン構築＆最初に数値を含む列を自動選択
+        const colSel = $('#col-select');
+        colSel.innerHTML = '';
+        let firstNumericCol = 0;
+        let foundNumeric = false;
+
+        state.headers.forEach((h) => {
+          let numericInCol = 0;
+          for (let r = 1; r < trimmedRows.length; r++) {
+            const row = trimmedRows[r];
+            const res = parseNumericCell(Array.isArray(row) ? row[h.index] : null);
+            if (res.kind === 'number') numericInCol++;
+          }
+          if (!foundNumeric && numericInCol > 0) {
+            firstNumericCol = h.index;
+            foundNumeric = true;
+          }
+          const opt = document.createElement('option');
+          opt.value = String(h.index);
+          opt.textContent = numericInCol > 0
+            ? `${h.label}（数値 ${numericInCol}件）`
+            : `${h.label}（数値なし）`;
+          colSel.appendChild(opt);
+        });
+
+        colSel.value = String(firstNumericCol);
+        updateColumnExtraction(firstNumericCol);
+      }
+
+      function updateColumnExtraction(colIndex) {
+        state.selectedCol = colIndex;
+        const values = [];
+        let blankCount = 0;
+        let nonNumericCount = 0;
+
+        if (colIndex >= 0 && state.sheetRows.length > 1) {
+          for (let r = 1; r < state.sheetRows.length; r++) {
+            const row = state.sheetRows[r];
+            const cell = Array.isArray(row) ? row[colIndex] : null;
+            const parsed = parseNumericCell(cell);
+            if (parsed.kind === 'number') {
+              values.push(parsed.value);
+            } else if (parsed.kind === 'blank') {
+              blankCount++;
+            } else {
+              nonNumericCount++;
+            }
+          }
+        }
+
+        state.values = values;
+        state.blankCount = blankCount;
+        state.nonNumericCount = nonNumericCount;
+
+        const excludedTotal = blankCount + nonNumericCount;
+        $('#valid-count-badge').textContent = `${values.length.toLocaleString('ja-JP')}件`;
+        $('#excluded-count-badge').textContent = `${excludedTotal.toLocaleString('ja-JP')}件`;
+        $('#excluded-detail-badge').textContent = excludedTotal > 0
+          ? `(空欄 ${blankCount} / 非数値 ${nonNumericCount})`
+          : '';
+
+        if (values.length === 0) {
+          $('#analysis-results').classList.add('hidden');
+          $('#no-numeric-state').classList.remove('hidden');
+          destroyChart();
+          return;
+        }
+
+        $('#no-numeric-state').classList.add('hidden');
+        $('#analysis-results').classList.remove('hidden');
+
+        // 初期階級をスタージェスの公式で自動設定
+        state.stats = computeStats(state.values, state.sdMode);
+        state.sturgesCount = sturgesFormula(state.values.length);
+        state.binMode = 'count';
+        state.binCount = state.sturgesCount;
+        state.binWidth = state.stats.range > 0
+          ? cleanFloat(state.stats.range / state.sturgesCount)
+          : 1;
+
+        syncBinControlsUI();
+        renderAnalysis();
+      }
+
+      /* ---------- UI 同期 & 描画 ---------- */
+      function syncBinControlsUI() {
+        const stats = state.stats;
+        if (!stats) return;
+
+        const isCount = state.binMode === 'count';
+        const btnCount = $('#btn-mode-count');
+        const btnWidth = $('#btn-mode-width');
+
+        btnCount.setAttribute('aria-pressed', String(isCount));
+        btnWidth.setAttribute('aria-pressed', String(!isCount));
+        btnCount.className = isCount
+          ? 'min-h-[36px] px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-colors bg-blue-600 text-white'
+          : 'min-h-[36px] px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-colors text-slate-600 hover:text-slate-900';
+        btnWidth.className = !isCount
+          ? 'min-h-[36px] px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-colors bg-blue-600 text-white'
+          : 'min-h-[36px] px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-colors text-slate-600 hover:text-slate-900';
+
+        const slider = $('#bin-slider');
+        const numInput = $('#bin-number');
+        const disabled = stats.range === 0;
+        slider.disabled = disabled;
+        numInput.disabled = disabled;
+
+        if (isCount) {
+          const maxSlider = Math.max(SLIDER_MAX_BINS, Math.min(MAX_BINS, state.binCount));
+          $('#bin-control-label').textContent = '階級数（分割数）';
+          $('#bin-unit').textContent = '階級';
+          slider.min = '1';
+          slider.max = String(maxSlider);
+          slider.step = '1';
+          slider.value = String(Math.min(maxSlider, Math.max(1, state.binCount)));
+          numInput.min = '1';
+          numInput.max = String(MAX_BINS);
+          numInput.step = '1';
+          numInput.value = String(state.binCount);
+        } else {
+          $('#bin-control-label').textContent = '階級幅';
+          $('#bin-unit').textContent = '幅';
+          const range = stats.range > 0 ? stats.range : 1;
+          const minW = cleanFloat(Math.max(range / 50, range / MAX_BINS));
+          const maxW = cleanFloat(niceNumber(range, false));
+          const stepW = cleanFloat(niceNumber(range / 120, true));
+          const clampedW = Math.min(maxW, Math.max(minW, state.binWidth));
+
+          slider.min = String(minW);
+          slider.max = String(maxW);
+          slider.step = String(stepW);
+          slider.value = String(clampedW);
+
+          numInput.min = String(cleanFloat(range / MAX_BINS));
+          numInput.max = '';
+          numInput.step = String(stepW);
+          numInput.value = String(cleanFloat(Number(state.binWidth.toPrecision(6))));
+        }
+      }
+
+      function renderAnalysis() {
+        if (state.values.length === 0) return;
+        state.stats = computeStats(state.values, state.sdMode);
+        const stats = state.stats;
+
+        // 基本統計量カード更新
+        $('#stat-count').textContent = stats.n.toLocaleString('ja-JP');
+        $('#stat-mean').textContent = formatStat(stats.mean);
+        $('#stat-sd').textContent = formatStat(stats.sd);
+        $('#stat-sd-label').textContent = state.sdMode === 'sample' ? '標準偏差 (s)' : '標準偏差 (σ)';
+        $('#stat-min').textContent = formatStat(stats.min);
+        $('#stat-max').textContent = formatStat(stats.max);
+        $('#stat-median').textContent = formatStat(stats.median);
+
+        // 階級計算
+        const { bins, effectiveWidth, warning } = computeBins(
+          state.values,
+          stats,
+          state.binMode,
+          state.binCount,
+          state.binWidth
+        );
+        state.bins = bins;
+
+        const warnEl = $('#bin-warning');
+        if (warning) {
+          warnEl.textContent = warning;
+          warnEl.classList.remove('hidden');
+        } else {
+          warnEl.classList.add('hidden');
+        }
+
+        const autoNote = `スタージェスの公式 推奨: ${state.sturgesCount}階級`;
+        const currentDetail = stats.range > 0
+          ? `現在: ${bins.length}階級 / 幅 ${formatStat(effectiveWidth)}`
+          : '現在: 1階級';
+        $('#bin-formula-note').textContent = `${autoNote} ・ ${currentDetail}`;
+
+        const colInfo = state.headers.find((h) => h.index === state.selectedCol);
+        const colTitle = colInfo ? colInfo.label : '選択列';
+        $('#chart-subtitle').textContent = `${colTitle}（n = ${stats.n.toLocaleString('ja-JP')}, 平均 = ${formatStat(stats.mean)}, 標準偏差 = ${formatStat(stats.sd)}）`;
+
+        renderChart(colTitle, stats, bins, effectiveWidth);
+        renderTable(stats, bins, effectiveWidth);
+      }
+
+      function destroyChart() {
+        if (state.chart) {
+          state.chart.destroy();
+          state.chart = null;
+        }
+      }
+
+      const whiteBgPlugin = {
+        id: 'customWhiteBg',
+        beforeDraw(chart) {
+          const { ctx, width, height } = chart;
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, width, height);
+          ctx.restore();
+        },
+      };
+
+      function renderChart(colTitle, stats, bins, effectiveWidth) {
+        if (typeof Chart === 'undefined') {
+          showError('Chart.jsライブラリの読み込みに失敗しました。ネットワーク接続を確認してください。');
+          return;
+        }
+
+        const canPlotNormal = state.showNormalCurve && stats.sd > 0 && stats.range > 0;
+        const curvePoints = canPlotNormal ? buildNormalCurvePoints(stats, bins, effectiveWidth) : [];
+
+        const noteEl = $('#normal-curve-note');
+        if (state.showNormalCurve) {
+          if (canPlotNormal) {
+            noteEl.textContent = `正規分布曲線: μ = ${formatStat(stats.mean)}, σ = ${formatStat(stats.sd)} に基づく理論度数曲線（階級幅 ${formatStat(effectiveWidth)} に換算）`;
+          } else {
+            noteEl.textContent = '標準偏差が 0 のため、正規分布曲線は描画できません。';
+          }
+        } else {
+          noteEl.textContent = '';
+        }
+
+        const labels = bins.map((b) =>
+          b.singleValue
+            ? formatStat(b.lower)
+            : `${formatBound(b.lower, effectiveWidth)}–${formatBound(b.upper, effectiveWidth)}`
+        );
+
+        const datasets = [
+          {
+            type: 'bar',
+            label: '度数',
+            data: bins.map((b) => b.count),
+            xAxisID: 'x',
+            backgroundColor: 'rgba(37, 99, 235, 0.78)',
+            hoverBackgroundColor: 'rgba(29, 78, 216, 0.92)',
+            borderColor: '#1d4ed8',
+            borderWidth: 1,
+            borderRadius: { topLeft: 3, topRight: 3 },
+            categoryPercentage: 1.0,
+            barPercentage: 0.94,
+            order: 2,
+          },
+        ];
+
+        if (canPlotNormal) {
+          datasets.push({
+            type: 'line',
+            label: '正規分布（理論曲線）',
+            data: curvePoints,
+            xAxisID: 'xCurve',
+            borderColor: '#ea580c',
+            backgroundColor: 'rgba(234, 88, 12, 0.12)',
+            borderWidth: 2.5,
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            tension: 0,
+            fill: false,
+            order: 1,
+          });
+        }
+
+        const scales = {
+          x: {
+            type: 'category',
+            title: {
+              display: true,
+              text: colTitle,
+              color: '#475569',
+              font: { size: 12, weight: '600' },
+              padding: { top: 8 },
+            },
+            grid: {
+              display: false,
+            },
+            ticks: {
+              color: '#475569',
+              maxRotation: 45,
+              minRotation: 0,
+              autoSkip: true,
+              maxTicksLimit: 14,
+              font: { size: 11 },
+            },
+            border: {
+              color: '#cbd5e1',
+            },
+          },
+          y: {
+            beginAtZero: true,
+            title: {
+              display: true,
+              text: '度数（件）',
+              color: '#475569',
+              font: { size: 12, weight: '600' },
+              padding: { bottom: 4 },
+            },
+            grid: {
+              color: '#f1f5f9',
+            },
+            ticks: {
+              color: '#475569',
+              precision: 0,
+              font: { size: 11 },
+            },
+            border: {
+              color: '#cbd5e1',
+            },
+          },
+        };
+
+        if (canPlotNormal) {
+          scales.xCurve = {
+            type: 'linear',
+            display: false,
+            offset: false,
+            min: bins[0].lower,
+            max: bins[bins.length - 1].upper,
+          };
+        }
+
+        destroyChart();
+        const ctx = $('#histogram-canvas').getContext('2d');
+        state.chart = new Chart(ctx, {
+          type: 'bar',
+          data: { labels, datasets },
+          plugins: [whiteBgPlugin],
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 220 },
+            layout: {
+              padding: { top: 8, right: 12, bottom: 4, left: 4 },
+            },
+            interaction: {
+              mode: 'index',
+              intersect: false,
+            },
+            plugins: {
+              title: {
+                display: true,
+                text: `${colTitle} のヒストグラム${canPlotNormal ? '（正規分布曲線付き）' : ''}`,
+                color: '#0f172a',
+                font: { size: 14, weight: '700' },
+                padding: { top: 4, bottom: 12 },
+              },
+              legend: {
+                display: canPlotNormal,
+                position: 'top',
+                align: 'end',
+                labels: {
+                  color: '#334155',
+                  usePointStyle: true,
+                  boxWidth: 10,
+                  boxHeight: 10,
+                  padding: 14,
+                  font: { size: 12 },
+                },
+              },
+              tooltip: {
+                backgroundColor: 'rgba(15, 23, 42, 0.94)',
+                titleColor: '#f8fafc',
+                bodyColor: '#e2e8f0',
+                padding: 12,
+                cornerRadius: 10,
+                displayColors: false,
+                filter: (tooltipItem) => tooltipItem.datasetIndex === 0,
+                callbacks: {
+                  title(items) {
+                    if (!items.length) return '';
+                    const b = bins[items[0].dataIndex];
+                    if (!b) return '';
+                    if (b.singleValue) return `値: ${formatStat(b.lower)}`;
+                    const endLabel = b.isLast ? '以下' : '未満';
+                    return `階級: ${formatBound(b.lower, effectiveWidth)} 以上 〜 ${formatBound(b.upper, effectiveWidth)} ${endLabel}`;
+                  },
+                  label(item) {
+                    const b = bins[item.dataIndex];
+                    if (!b) return '';
+                    const lines = [
+                      `階級値: ${formatBound(b.midpoint, effectiveWidth)}`,
+                      `度数: ${b.count.toLocaleString('ja-JP')} 件`,
+                      `相対度数: ${b.relFreq.toFixed(1)}%`,
+                      `累積度数: ${b.cumCount.toLocaleString('ja-JP')} 件 (${b.cumPct.toFixed(1)}%)`,
+                    ];
+                    if (canPlotNormal) {
+                      const expected = normalExpectedAt(b.midpoint, stats, effectiveWidth);
+                      if (expected !== null) {
+                        lines.push(`正規分布 理論度数: ${expected.toFixed(2)} 件`);
+                      }
+                    }
+                    return lines;
+                  },
+                },
+              },
+            },
+            scales,
+          },
+        });
+      }
+
+      function renderTable(stats, bins, effectiveWidth) {
+        const tbody = $('#freq-table-body');
+        const tfoot = $('#freq-table-foot');
+        tbody.innerHTML = '';
+
+        const maxRel = bins.reduce((m, b) => Math.max(m, b.relFreq), 0) || 1;
+
+        bins.forEach((b) => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50/80 transition-colors';
+
+          const rangeText = b.singleValue
+            ? `${formatStat(b.lower)} のみ`
+            : `${formatBound(b.lower, effectiveWidth)} 以上 〜 ${formatBound(b.upper, effectiveWidth)} ${b.isLast ? '以下' : '未満'}`;
+
+          const barWidth = Math.max(0, Math.min(100, (b.relFreq / maxRel) * 100));
+
+          tr.innerHTML = `
+            <td class="py-2.5 px-4 sm:px-5 font-medium text-slate-800 whitespace-nowrap">${rangeText}</td>
+            <td class="py-2.5 px-4 text-right text-slate-600 whitespace-nowrap">${formatBound(b.midpoint, effectiveWidth)}</td>
+            <td class="py-2.5 px-4 text-right font-semibold text-slate-900 whitespace-nowrap">${b.count.toLocaleString('ja-JP')}</td>
+            <td class="py-2.5 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center justify-end gap-2.5">
+                <div class="hidden sm:block w-16 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                  <div class="h-full rounded-full bg-blue-500" style="width:${barWidth.toFixed(1)}%"></div>
+                </div>
+                <span class="inline-block w-12 text-right text-slate-700">${b.relFreq.toFixed(1)}%</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-4 text-right text-slate-700 whitespace-nowrap">${b.cumCount.toLocaleString('ja-JP')}</td>
+            <td class="py-2.5 px-4 sm:px-5 text-right text-slate-700 whitespace-nowrap">${b.cumPct.toFixed(1)}%</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        tfoot.innerHTML = `
+          <tr>
+            <td class="py-3 px-4 sm:px-5">合計</td>
+            <td class="py-3 px-4 text-right text-slate-400">-</td>
+            <td class="py-3 px-4 text-right">${stats.n.toLocaleString('ja-JP')}</td>
+            <td class="py-3 px-4 text-right">100.0%</td>
+            <td class="py-3 px-4 text-right">${stats.n.toLocaleString('ja-JP')}</td>
+            <td class="py-3 px-4 sm:px-5 text-right">100.0%</td>
+          </tr>
+        `;
+      }
+
+      /* ---------- サンプルデータ生成 ---------- */
+      function loadSampleWorkbook() {
+        clearError();
+        if (typeof XLSX === 'undefined') {
+          showError('SheetJSライブラリの読み込みに失敗しました。');
+          return;
+        }
+        // 再現可能な疑似乱数（Mulberry32）＋Box-Muller法
+        let seed = 20250401;
+        const rand = () => {
+          seed |= 0;
+          seed = (seed + 0x6d2b79f5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        const randNormal = (mean, sd) => {
+          const u1 = Math.max(1e-7, rand());
+          const u2 = rand();
+          return mean + sd * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+        };
+
+        const sheet1 = [['生徒ID', '数学', '英語', '理科', '備考']];
+        for (let i = 1; i <= 120; i++) {
+          const math = i === 18 ? '' : i === 74 ? '欠席' : Math.max(0, Math.min(100, Math.round(randNormal(66, 13))));
+          const eng = i === 42 ? null : Math.max(0, Math.min(100, Math.round(randNormal(71, 11))));
+          const sci = Math.max(0, Math.min(100, Math.round(randNormal(63, 15))));
+          const note = i === 74 ? '体調不良' : '';
+          sheet1.push([`S${String(i).padStart(3, '0')}`, math, eng, sci, note]);
+        }
+
+        const sheet2 = [['ロットID', '部品長さ(mm)', '重量(g)']];
+        for (let i = 1; i <= 85; i++) {
+          const len = Number(randNormal(50.02, 0.18).toFixed(2));
+          const wt = i === 30 ? '測定エラー' : Number(randNormal(125.4, 2.1).toFixed(1));
+          sheet2.push([`LOT-${String(i).padStart(3, '0')}`, len, wt]);
+        }
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sheet1), 'テスト結果');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sheet2), '製品寸法測定');
+
+        state.fileName = 'sample_analysis_data.xlsx';
+        state.workbook = wb;
+        state.sheetNames = wb.SheetNames;
+        applyWorkbookToUI();
+        showToast('サンプルデータを読み込みました');
+      }
+
+      /* ---------- イベント登録 ---------- */
+      function bindDropzone(el) {
+        ['dragenter', 'dragover'].forEach((ev) => {
+          el.addEventListener(ev, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            el.classList.add('dropzone-active');
+          });
+        });
+        ['dragleave', 'drop'].forEach((ev) => {
+          el.addEventListener(ev, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            el.classList.remove('dropzone-active');
+          });
+        });
+        el.addEventListener('drop', (e) => {
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) loadFile(file);
+        });
+      }
+
+      bindDropzone($('#dropzone'));
+      bindDropzone($('#loaded-dropzone'));
+
+      $('#file-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) loadFile(file);
+        e.target.value = '';
+      });
+
+      $('#file-input-replace').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) loadFile(file);
+        e.target.value = '';
+      });
+
+      $('#btn-load-sample').addEventListener('click', loadSampleWorkbook);
+      $('#btn-close-error').addEventListener('click', clearError);
+
+      $('#sheet-select').addEventListener('change', (e) => {
+        selectSheet(e.target.value);
+      });
+
+      $('#col-select').addEventListener('change', (e) => {
+        updateColumnExtraction(Number(e.target.value));
+      });
+
+      // 標準偏差モード切替
+      function setSdMode(mode) {
+        if (state.sdMode === mode) return;
+        state.sdMode = mode;
+        const isSample = mode === 'sample';
+        $('#btn-sd-sample').setAttribute('aria-pressed', String(isSample));
+        $('#btn-sd-pop').setAttribute('aria-pressed', String(!isSample));
+        $('#btn-sd-sample').className = isSample
+          ? 'min-h-[34px] px-2.5 rounded-md font-medium transition-colors bg-blue-600 text-white'
+          : 'min-h-[34px] px-2.5 rounded-md font-medium transition-colors text-slate-600 hover:text-slate-900';
+        $('#btn-sd-pop').className = !isSample
+          ? 'min-h-[34px] px-2.5 rounded-md font-medium transition-colors bg-blue-600 text-white'
+          : 'min-h-[34px] px-2.5 rounded-md font-medium transition-colors text-slate-600 hover:text-slate-900';
+        renderAnalysis();
+      }
+
+      $('#btn-sd-sample').addEventListener('click', () => setSdMode('sample'));
+      $('#btn-sd-pop').addEventListener('click', () => setSdMode('population'));
+
+      // 階級調整モード切替
+      function setBinMode(mode) {
+        if (state.binMode === mode || !state.stats) return;
+        if (mode === 'width') {
+          const currentWidth = state.stats.range > 0 ? state.stats.range / Math.max(1, state.binCount) : 1;
+          state.binWidth = niceNumber(currentWidth, true);
+        } else {
+          state.binCount = Math.max(1, Math.min(MAX_BINS, state.bins.length || state.sturgesCount));
+        }
+        state.binMode = mode;
+        syncBinControlsUI();
+        renderAnalysis();
+      }
+
+      $('#btn-mode-count').addEventListener('click', () => setBinMode('count'));
+      $('#btn-mode-width').addEventListener('click', () => setBinMode('width'));
+
+      // スライダー操作
+      $('#bin-slider').addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        if (!Number.isFinite(val) || val <= 0) return;
+        if (state.binMode === 'count') {
+          state.binCount = Math.max(1, Math.min(MAX_BINS, Math.round(val)));
+          $('#bin-number').value = String(state.binCount);
+        } else {
+          state.binWidth = cleanFloat(val);
+          $('#bin-number').value = String(cleanFloat(Number(state.binWidth.toPrecision(6))));
+        }
+        renderAnalysis();
+      });
+
+      // 数値入力操作
+      $('#bin-number').addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        if (!Number.isFinite(val) || val <= 0) return;
+        if (state.binMode === 'count') {
+          const clamped = Math.max(1, Math.min(MAX_BINS, Math.round(val)));
+          state.binCount = clamped;
+          const slider = $('#bin-slider');
+          if (clamped > Number(slider.max)) slider.max = String(clamped);
+          slider.value = String(clamped);
+        } else {
+          state.binWidth = val;
+          const slider = $('#bin-slider');
+          const sMin = Number(slider.min);
+          const sMax = Number(slider.max);
+          slider.value = String(Math.min(sMax, Math.max(sMin, val)));
+        }
+        renderAnalysis();
+      });
+
+      // 自動計算リセット
+      $('#btn-reset-bins').addEventListener('click', () => {
+        if (!state.stats) return;
+        state.binMode = 'count';
+        state.binCount = state.sturgesCount;
+        state.binWidth = state.stats.range > 0
+          ? cleanFloat(state.stats.range / state.sturgesCount)
+          : 1;
+        syncBinControlsUI();
+        renderAnalysis();
+        showToast(`スタージェスの公式（${state.sturgesCount}階級）に戻しました`);
+      });
+
+      // 正規分布重ね合わせ切替
+      function setNormalCurveView(show) {
+        if (state.showNormalCurve === show) return;
+        state.showNormalCurve = show;
+        $('#btn-view-hist').setAttribute('aria-pressed', String(!show));
+        $('#btn-view-normal').setAttribute('aria-pressed', String(show));
+        $('#btn-view-hist').className = !show
+          ? 'min-h-[38px] px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-colors bg-white text-blue-700 shadow-sm'
+          : 'min-h-[38px] px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-colors text-slate-600 hover:text-slate-900';
+        $('#btn-view-normal').className = show
+          ? 'min-h-[38px] px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-colors bg-white text-blue-700 shadow-sm'
+          : 'min-h-[38px] px-3.5 rounded-lg text-xs sm:text-sm font-medium transition-colors text-slate-600 hover:text-slate-900';
+        renderAnalysis();
+      }
+
+      $('#btn-view-hist').addEventListener('click', () => setNormalCurveView(false));
+      $('#btn-view-normal').addEventListener('click', () => setNormalCurveView(true));
+
+      // PNGダウンロード
+      $('#btn-download-png').addEventListener('click', () => {
+        if (!state.chart) return;
+        const canvas = $('#histogram-canvas');
+        const colInfo = state.headers.find((h) => h.index === state.selectedCol);
+        const colSlug = (colInfo ? colInfo.rawName : 'data')
+          .replace(/[\\/:*?"<>|\s]+/g, '_')
+          .slice(0, 40);
+        const now = new Date();
+        const ymd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+        const link = document.createElement('a');
+        link.download = `histogram_${colSlug}_${ymd}.png`;
+        link.href = canvas.toDataURL('image/png', 1.0);
+        link.click();
+        showToast('ヒストグラムをPNG画像として保存しました');
+      });
+
+      // 度数分布表コピー (TSV)
+      $('#btn-copy-table').addEventListener('click', async () => {
+        if (!state.stats || state.bins.length === 0) return;
+        const effectiveWidth = state.bins[0].singleValue ? 0 : state.bins[0].upper - state.bins[0].lower;
+        const lines = [
+          ['階級', '階級値', '度数', '相対度数(%)', '累積度数', '累積度数(%)'].join('\t'),
+        ];
+        state.bins.forEach((b) => {
+          const rangeText = b.singleValue
+            ? `${formatStat(b.lower)}のみ`
+            : `${formatBound(b.lower, effectiveWidth)}以上〜${formatBound(b.upper, effectiveWidth)}${b.isLast ? '以下' : '未満'}`;
+          lines.push([
+            rangeText,
+            formatBound(b.midpoint, effectiveWidth),
+            b.count,
+            b.relFreq.toFixed(1),
+            b.cumCount,
+            b.cumPct.toFixed(1),
+          ].join('\t'));
+        });
+        lines.push(['合計', '-', state.stats.n, '100.0', state.stats.n, '100.0'].join('\t'));
+        const tsv = lines.join('\n');
+
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(tsv);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = tsv;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          showToast('度数分布表をコピーしました（Excelにそのまま貼り付けできます）');
+        } catch {
+          showToast('コピーに失敗しました');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
