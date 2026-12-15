@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ストップウォッチ | My Lab Tools</title>
+  <meta name="description" content="目を閉じていても押せる超大型スタート／ストップボタンを備えたシンプル＆モダンなストップウォッチ。ラップ・スプリット計測と過去の計測履歴の自動保存に対応。" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    html, body {
+      -webkit-tap-highlight-color: transparent;
+    }
+    .touch-manipulation {
+      touch-action: manipulation;
+    }
+    .timer-digits {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1, "zero" 1;
+    }
+    @keyframes lap-enter {
+      0% {
+        opacity: 0;
+        transform: translateY(-6px);
+        background-color: rgba(16, 185, 129, 0.22);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+        background-color: transparent;
+      }
+    }
+    .lap-enter {
+      animation: lap-enter 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes status-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .status-pulse {
+      animation: status-pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes toast-in {
+      0% { opacity: 0; transform: translate(-50%, 10px); }
+      100% { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-in {
+      animation: toast-in 0.22s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30">
+  <main class="max-w-lg mx-auto px-4 py-5 pb-16 flex flex-col gap-5">
+    <!-- ヘッダー -->
+    <header class="flex items-center justify-between gap-3">
+      <a
+        href="../index.html"
+        class="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-slate-100 transition rounded-lg px-2 py-1 -ml-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+      >
+        <span aria-hidden="true">&larr;</span>
+        <span>一覧へ</span>
+      </a>
+      <div class="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/90 px-3 py-1 text-xs font-medium text-slate-300">
+        <span id="status-dot" class="h-2 w-2 rounded-full bg-slate-500"></span>
+        <span id="status-label">待機中</span>
+      </div>
+    </header>
+
+    <div class="flex items-baseline justify-between gap-2">
+      <h1 class="text-xl font-bold tracking-tight text-slate-50">ストップウォッチ</h1>
+      <p class="hidden sm:block text-xs text-slate-500">Space: 開始/停止 ・ L: ラップ ・ R: リセット</p>
+    </div>
+
+    <!-- タイマー表示パネル -->
+    <section
+      id="timer-panel"
+      class="rounded-3xl border border-slate-800 bg-slate-900/90 px-4 py-8 sm:px-6 sm:py-10 text-center shadow-lg shadow-black/30 transition-colors duration-200"
+      aria-label="計測時間"
+    >
+      <div class="flex flex-col items-center justify-center">
+        <div
+          id="time-display"
+          role="timer"
+          aria-live="off"
+          class="timer-digits font-mono font-bold tracking-tight text-slate-50 leading-none select-none whitespace-nowrap text-[3.5rem] sm:text-[4.5rem]"
+        >
+          <span id="time-main">00:00</span><span id="time-sub" class="text-slate-400 text-[0.68em] font-semibold">.00</span>
+        </div>
+
+        <!-- 現在ラップの経過表示 -->
+        <div class="mt-4 flex items-center justify-center gap-2 text-sm text-slate-400 min-h-[1.5rem]">
+          <span id="current-lap-badge" class="inline-flex items-center gap-1.5 rounded-full bg-slate-800/80 border border-slate-700/70 px-3 py-0.5 text-xs font-medium text-slate-300 opacity-0 transition-opacity duration-200">
+            <span id="current-lap-label">ラップ 1</span>
+            <span id="current-lap-time" class="timer-digits font-mono text-slate-100 font-semibold">00:00.00</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- メイン操作エリア -->
+    <section class="flex flex-col gap-3.5" aria-label="ストップウォッチ操作">
+      <!-- 超大型 スタート／ストップボタン -->
+      <button
+        id="btn-toggle"
+        type="button"
+        class="touch-manipulation select-none w-full min-h-[8.25rem] sm:min-h-[9rem] rounded-3xl bg-emerald-500 text-slate-950 shadow-xl shadow-emerald-950/40 hover:bg-emerald-400 active:scale-[0.985] active:bg-emerald-600 transition-all duration-150 flex flex-col items-center justify-center gap-1.5 px-6 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/80"
+      >
+        <span class="inline-flex items-center gap-3">
+          <svg id="icon-play" class="w-8 h-8 sm:w-9 sm:h-9 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.14v14l11-7-11-7z" />
+          </svg>
+          <svg id="icon-stop" class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+          </svg>
+          <span id="btn-toggle-label" class="text-3xl sm:text-4xl font-extrabold tracking-wide">スタート</span>
+        </span>
+        <span id="btn-toggle-hint" class="text-xs sm:text-sm font-semibold opacity-80">タップして計測開始</span>
+      </button>
+
+      <!-- サブ操作ボタン（ラップ／リセット） -->
+      <div class="grid grid-cols-2 gap-3 pt-0.5">
+        <button
+          id="btn-lap"
+          type="button"
+          disabled
+          class="touch-manipulation select-none h-16 rounded-2xl border border-sky-500/40 bg-sky-500/15 text-sky-200 font-bold text-lg flex items-center justify-center gap-2 hover:bg-sky-500/25 active:scale-[0.97] active:bg-sky-500/35 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:border-slate-800 disabled:bg-slate-900 disabled:text-slate-600 disabled:cursor-not-allowed disabled:active:scale-100"
+        >
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+            <line x1="4" y1="22" x2="4" y2="15" />
+          </svg>
+          <span>ラップ</span>
+        </button>
+
+        <button
+          id="btn-reset"
+          type="button"
+          disabled
+          class="touch-manipulation select-none h-16 rounded-2xl border border-slate-700 bg-slate-900 text-slate-200 font-bold text-lg flex items-center justify-center gap-2 hover:bg-slate-800 hover:border-slate-600 active:scale-[0.97] active:bg-slate-800 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 disabled:border-slate-800/80 disabled:bg-slate-900/50 disabled:text-slate-600 disabled:cursor-not-allowed disabled:active:scale-100"
+        >
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>リセット</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 現在のラップ一覧 -->
+    <section
+      id="laps-section"
+      class="rounded-2xl border border-slate-800 bg-slate-900/80 overflow-hidden"
+      aria-label="ラップ一覧"
+    >
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+        <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+          <span>ラップ</span>
+          <span id="lap-count-badge" class="rounded-full bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-300 timer-digits">0</span>
+        </h2>
+        <span class="text-xs text-slate-500">最新順</span>
+      </div>
+
+      <div id="laps-empty" class="px-4 py-6 text-center text-sm text-slate-500">
+        計測中に「ラップ」を押すと区間タイムとスプリットを記録します
+      </div>
+
+      <div id="laps-table-wrap" class="hidden max-h-72 overflow-y-auto">
+        <table class="w-full text-sm">
+          <thead class="sticky top-0 bg-slate-900/95 backdrop-blur border-b border-slate-800 text-xs text-slate-400">
+            <tr>
+              <th class="py-2 pl-4 pr-2 text-left font-medium w-20">ラップ</th>
+              <th class="py-2 px-2 text-right font-medium">ラップタイム</th>
+              <th class="py-2 pl-2 pr-4 text-right font-medium">スプリット</th>
+            </tr>
+          </thead>
+          <tbody id="laps-tbody" class="divide-y divide-slate-800/80"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 過去の計測履歴 -->
+    <section
+      id="history-section"
+      class="rounded-2xl border border-slate-800 bg-slate-900/80 overflow-hidden"
+      aria-label="過去の計測履歴"
+    >
+      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-800">
+        <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+          <span>過去の計測履歴</span>
+          <span id="history-count-badge" class="rounded-full bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-300 timer-digits">0</span>
+        </h2>
+
+        <div id="history-clear-wrap" class="hidden items-center gap-1.5">
+          <button
+            id="btn-clear-all"
+            type="button"
+            class="touch-manipulation text-xs font-medium text-slate-400 hover:text-rose-400 transition px-2.5 py-1.5 rounded-lg border border-transparent hover:border-rose-500/30 hover:bg-rose-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+          >
+            すべて削除
+          </button>
+          <div id="clear-confirm-group" class="hidden items-center gap-1.5">
+            <button
+              id="btn-clear-confirm"
+              type="button"
+              class="touch-manipulation text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 active:scale-95 transition px-2.5 py-1.5 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+            >
+              全削除を実行
+            </button>
+            <button
+              id="btn-clear-cancel"
+              type="button"
+              class="touch-manipulation text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 transition px-2.5 py-1.5 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+            >
+              キャンセル
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="history-empty" class="px-4 py-7 text-center text-sm text-slate-500 leading-relaxed">
+        まだ履歴はありません。<br />計測後に「リセット」を押すと自動で保存されます。
+      </div>
+
+      <ul id="history-list" class="hidden divide-y divide-slate-800/80"></ul>
+    </section>
+  </main>
+
+  <!-- トースト通知 -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-full border border-emerald-500/40 bg-slate-900/95 px-4 py-2 text-xs sm:text-sm font-medium text-emerald-300 shadow-lg shadow-black/50 whitespace-nowrap"
+  ></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "my-lab-tools:stopwatch:history:v1";
+      var MAX_HISTORY = 200;
+
+      var $ = function (id) { return document.getElementById(id); };
+
+      var el = {
+        timerPanel: $("timer-panel"),
+        statusDot: $("status-dot"),
+        statusLabel: $("status-label"),
+        timeDisplay: $("time-display"),
+        timeMain: $("time-main"),
+        timeSub: $("time-sub"),
+        currentLapBadge: $("current-lap-badge"),
+        currentLapLabel: $("current-lap-label"),
+        currentLapTime: $("current-lap-time"),
+        btnToggle: $("btn-toggle"),
+        btnToggleLabel: $("btn-toggle-label"),
+        btnToggleHint: $("btn-toggle-hint"),
+        iconPlay: $("icon-play"),
+        iconStop: $("icon-stop"),
+        btnLap: $("btn-lap"),
+        btnReset: $("btn-reset"),
+        lapCountBadge: $("lap-count-badge"),
+        lapsEmpty: $("laps-empty"),
+        lapsTableWrap: $("laps-table-wrap"),
+        lapsTbody: $("laps-tbody"),
+        historyCountBadge: $("history-count-badge"),
+        historyClearWrap: $("history-clear-wrap"),
+        btnClearAll: $("btn-clear-all"),
+        clearConfirmGroup: $("clear-confirm-group"),
+        btnClearConfirm: $("btn-clear-confirm"),
+        btnClearCancel: $("btn-clear-cancel"),
+        historyEmpty: $("history-empty"),
+        historyList: $("history-list"),
+        toast: $("toast")
+      };
+
+      // 計測状態
+      var running = false;
+      var accumulatedMs = 0;
+      var startPerfMs = 0;
+      var startWallMs = 0;
+      var rafId = null;
+
+      // ラップ配列（記録順: index 0 がラップ1）
+      // { number: number, lapCs: number, splitCs: number }
+      var laps = [];
+
+      // 過去履歴（最新順）
+      // { id: string, savedAt: number, totalCs: number, laps: Array<{number, lapCs, splitCs}> }
+      var history = [];
+      var expandedHistoryIds = {};
+      var toastTimerId = null;
+
+      function pad2(n) {
+        return n < 10 ? "0" + n : String(n);
+      }
+
+      /**
+       * 1/100秒（centiseconds）を { main, sub, full, hasHours } に整形する。
+       * 1時間未満: 00:00.00 / 1時間以上: 0:00:00.00
+       */
+      function formatCentisecondsParts(totalCs) {
+        var safeCs = Math.max(0, Math.floor(totalCs));
+        var cs = safeCs % 100;
+        var totalSec = Math.floor(safeCs / 100);
+        var sec = totalSec % 60;
+        var totalMin = Math.floor(totalSec / 60);
+        var min = totalMin % 60;
+        var hours = Math.floor(totalMin / 60);
+
+        var main = hours > 0
+          ? hours + ":" + pad2(min) + ":" + pad2(sec)
+          : pad2(min) + ":" + pad2(sec);
+        var sub = "." + pad2(cs);
+        return {
+          main: main,
+          sub: sub,
+          full: main + sub,
+          hasHours: hours > 0
+        };
+      }
+
+      function formatCentiseconds(totalCs) {
+        return formatCentisecondsParts(totalCs).full;
+      }
+
+      function formatDateTime(timestampMs) {
+        var d = new Date(timestampMs);
+        if (isNaN(d.getTime())) return "";
+        return (
+          d.getFullYear() + "/" +
+          pad2(d.getMonth() + 1) + "/" +
+          pad2(d.getDate()) + " " +
+          pad2(d.getHours()) + ":" +
+          pad2(d.getMinutes())
+        );
+      }
+
+      /**
+       * performance.now() の高精度と Date.now() のバックグラウンド/スリープ耐性を併用して
+       * 現在の経過時間（ms）を返す。
+       */
+      function getElapsedMs() {
+        if (!running) return accumulatedMs;
+        var nowPerf = performance.now();
+        var nowWall = Date.now();
+        var perfDelta = Math.max(0, nowPerf - startPerfMs);
+        var wallDelta = Math.max(0, nowWall - startWallMs);
+
+        // モバイルのスリープ復帰などで performance.now() が一時停止していた場合は Date.now() 側へ同期
+        if (wallDelta - perfDelta > 1500) {
+          startPerfMs = nowPerf - wallDelta;
+          return accumulatedMs + wallDelta;
+        }
+        return accumulatedMs + perfDelta;
+      }
+
+      function loadHistory() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          var parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter(function (item) {
+            return item && typeof item.id === "string" && typeof item.totalCs === "number" && typeof item.savedAt === "number";
+          });
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+        } catch (e) {
+          // プライベートモードや容量超過時はメモリ上のみで継続
+        }
+      }
+
+      function showToast(message) {
+        if (toastTimerId) clearTimeout(toastTimerId);
+        el.toast.textContent = message;
+        el.toast.classList.remove("hidden", "toast-in");
+        void el.toast.offsetWidth;
+        el.toast.classList.add("toast-in");
+        toastTimerId = setTimeout(function () {
+          el.toast.classList.add("hidden");
+        }, 2200);
+      }
+
+      function vibrateLight(ms) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(ms);
+        } catch (e) {
+          // 無視
+        }
+      }
+
+      function renderTimeDisplay(elapsedMs) {
+        var totalCs = Math.floor(elapsedMs / 10);
+        var parts = formatCentisecondsParts(totalCs);
+
+        el.timeMain.textContent = parts.main;
+        el.timeSub.textContent = parts.sub;
+
+        // 1時間以上になって桁数が増えても画面幅に美しく収まるよう文字サイズを調整
+        if (parts.hasHours) {
+          el.timeDisplay.classList.remove("text-[3.5rem]", "sm:text-[4.5rem]");
+          el.timeDisplay.classList.add("text-[2.6rem]", "sm:text-[3.6rem]");
+        } else {
+          el.timeDisplay.classList.remove("text-[2.6rem]", "sm:text-[3.6rem]");
+          el.timeDisplay.classList.add("text-[3.5rem]", "sm:text-[4.5rem]");
+        }
+
+        // 現在の区間ラップ経過表示（計測中またはラップが1件以上あるとき）
+        var hasStarted = running || totalCs > 0;
+        if (hasStarted) {
+          var lastSplitCs = laps.length > 0 ? laps[laps.length - 1].splitCs : 0;
+          var currentLapCs = Math.max(0, totalCs - lastSplitCs);
+          el.currentLapLabel.textContent = "ラップ " + (laps.length + 1);
+          el.currentLapTime.textContent = formatCentiseconds(currentLapCs);
+          el.currentLapBadge.classList.remove("opacity-0");
+          el.currentLapBadge.classList.add("opacity-100");
+        } else {
+          el.currentLapBadge.classList.remove("opacity-100");
+          el.currentLapBadge.classList.add("opacity-0");
+        }
+      }
+
+      function renderControls() {
+        var hasTime = running || accumulatedMs > 0 || laps.length > 0;
+
+        if (running) {
+          el.statusDot.className = "h-2 w-2 rounded-full bg-emerald-400 status-pulse";
+          el.statusLabel.textContent = "計測中";
+          el.timerPanel.classList.remove("border-slate-800");
+          el.timerPanel.classList.add("border-emerald-500/50");
+
+          el.btnToggle.className =
+            "touch-manipulation select-none w-full min-h-[8.25rem] sm:min-h-[9rem] rounded-3xl " +
+            "bg-rose-500 text-white shadow-xl shadow-rose-950/50 " +
+            "hover:bg-rose-400 active:scale-[0.985] active:bg-rose-600 transition-all duration-150 " +
+            "flex flex-col items-center justify-center gap-1.5 px-6 " +
+            "focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-300/80";
+          el.btnToggleLabel.textContent = "ストップ";
+          el.btnToggleHint.textContent = "タップして一時停止";
+          el.iconPlay.classList.add("hidden");
+          el.iconStop.classList.remove("hidden");
+        } else {
+          el.statusDot.className = hasTime
+            ? "h-2 w-2 rounded-full bg-amber-400"
+            : "h-2 w-2 rounded-full bg-slate-500";
+          el.statusLabel.textContent = hasTime ? "一時停止中" : "待機中";
+          el.timerPanel.classList.remove("border-emerald-500/50");
+          el.timerPanel.classList.add("border-slate-800");
+
+          el.btnToggle.className =
+            "touch-manipulation select-none w-full min-h-[8.25rem] sm:min-h-[9rem] rounded-3xl " +
+            "bg-emerald-500 text-slate-950 shadow-xl shadow-emerald-950/40 " +
+            "hover:bg-emerald-400 active:scale-[0.985] active:bg-emerald-600 transition-all duration-150 " +
+            "flex flex-col items-center justify-center gap-1.5 px-6 " +
+            "focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/80";
+          el.btnToggleLabel.textContent = "スタート";
+          el.btnToggleHint.textContent = hasTime ? "タップして計測再開" : "タップして計測開始";
+          el.iconPlay.classList.remove("hidden");
+          el.iconStop.classList.add("hidden");
+        }
+
+        el.btnLap.disabled = !running;
+        el.btnReset.disabled = !hasTime;
+      }
+
+      function renderLaps(animateLatest) {
+        el.lapCountBadge.textContent = String(laps.length);
+
+        if (laps.length === 0) {
+          el.lapsEmpty.classList.remove("hidden");
+          el.lapsTableWrap.classList.add("hidden");
+          el.lapsTbody.innerHTML = "";
+          return;
+        }
+
+        el.lapsEmpty.classList.add("hidden");
+        el.lapsTableWrap.classList.remove("hidden");
+
+        // ラップが2件以上ある場合は最速・最遅を算出
+        var minLapCs = Infinity;
+        var maxLapCs = -1;
+        if (laps.length >= 2) {
+          for (var i = 0; i < laps.length; i++) {
+            if (laps[i].lapCs < minLapCs) minLapCs = laps[i].lapCs;
+            if (laps[i].lapCs > maxLapCs) maxLapCs = laps[i].lapCs;
+          }
+          if (minLapCs === maxLapCs) {
+            minLapCs = Infinity;
+            maxLapCs = -1;
+          }
+        }
+
+        var fragment = document.createDocumentFragment();
+        // 最新順（末尾から先頭へ）
+        for (var idx = laps.length - 1; idx >= 0; idx--) {
+          var lap = laps[idx];
+          var isLatest = idx === laps.length - 1;
+          var isFastest = lap.lapCs === minLapCs;
+          var isSlowest = lap.lapCs === maxLapCs;
+
+          var tr = document.createElement("tr");
+          tr.className = isLatest && animateLatest ? "lap-enter" : "";
+
+          var tdNum = document.createElement("td");
+          tdNum.className = "py-2.5 pl-4 pr-2 text-left font-medium whitespace-nowrap";
+
+          var numSpan = document.createElement("span");
+          numSpan.className = "timer-digits text-slate-300";
+          numSpan.textContent = "#" + lap.number;
+          tdNum.appendChild(numSpan);
+
+          if (isFastest) {
+            var fastTag = document.createElement("span");
+            fastTag.className = "ml-1.5 inline-block rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400";
+            fastTag.textContent = "最速";
+            tdNum.appendChild(fastTag);
+          } else if (isSlowest) {
+            var slowTag = document.createElement("span");
+            slowTag.className = "ml-1.5 inline-block rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-400";
+            slowTag.textContent = "最遅";
+            tdNum.appendChild(slowTag);
+          }
+
+          var tdLap = document.createElement("td");
+          tdLap.className =
+            "py-2.5 px-2 text-right font-mono timer-digits font-semibold " +
+            (isFastest ? "text-emerald-400" : isSlowest ? "text-rose-400" : "text-slate-100");
+          tdLap.textContent = formatCentiseconds(lap.lapCs);
+
+          var tdSplit = document.createElement("td");
+          tdSplit.className = "py-2.5 pl-2 pr-4 text-right font-mono timer-digits text-slate-400";
+          tdSplit.textContent = formatCentiseconds(lap.splitCs);
+
+          tr.appendChild(tdNum);
+          tr.appendChild(tdLap);
+          tr.appendChild(tdSplit);
+          fragment.appendChild(tr);
+        }
+
+        el.lapsTbody.innerHTML = "";
+        el.lapsTbody.appendChild(fragment);
+        if (animateLatest) {
+          el.lapsTableWrap.scrollTop = 0;
+        }
+      }
+
+      function resetClearAllConfirm() {
+        el.btnClearAll.classList.remove("hidden");
+        el.clearConfirmGroup.classList.add("hidden");
+        el.clearConfirmGroup.classList.remove("flex");
+      }
+
+      function renderHistory() {
+        el.historyCountBadge.textContent = String(history.length);
+        resetClearAllConfirm();
+
+        if (history.length === 0) {
+          el.historyClearWrap.classList.add("hidden");
+          el.historyClearWrap.classList.remove("flex");
+          el.historyEmpty.classList.remove("hidden");
+          el.historyList.classList.add("hidden");
+          el.historyList.innerHTML = "";
+          return;
+        }
+
+        el.historyClearWrap.classList.remove("hidden");
+        el.historyClearWrap.classList.add("flex");
+        el.historyEmpty.classList.add("hidden");
+        el.historyList.classList.remove("hidden");
+
+        var fragment = document.createDocumentFragment();
+
+        for (var i = 0; i < history.length; i++) {
+          (function (record) {
+            var li = document.createElement("li");
+            li.className = "px-4 py-3.5";
+
+            var lapCount = Array.isArray(record.laps) ? record.laps.length : 0;
+            var isExpanded = Boolean(expandedHistoryIds[record.id]);
+
+            var row = document.createElement("div");
+            row.className = "flex items-center justify-between gap-3";
+
+            // 左側: 合計時間・日時・ラップ数（ラップがある場合は展開トリガー）
+            var mainTrigger = document.createElement("button");
+            mainTrigger.type = "button";
+            mainTrigger.className =
+              "touch-manipulation flex-1 min-w-0 text-left rounded-xl p-1 -m-1 transition " +
+              (lapCount > 0
+                ? "hover:bg-slate-800/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
+                : "cursor-default focus:outline-none");
+            if (lapCount > 0) {
+              mainTrigger.setAttribute("aria-expanded", String(isExpanded));
+            }
+
+            var topLine = document.createElement("div");
+            topLine.className = "flex items-baseline gap-2.5 flex-wrap";
+
+            var timeText = document.createElement("span");
+            timeText.className = "font-mono timer-digits text-xl font-bold text-slate-50";
+            timeText.textContent = formatCentiseconds(record.totalCs);
+            topLine.appendChild(timeText);
+
+            var lapChip = document.createElement("span");
+            lapChip.className =
+              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium " +
+              (lapCount > 0
+                ? "bg-sky-500/15 text-sky-300 border border-sky-500/30"
+                : "bg-slate-800 text-slate-400");
+            lapChip.textContent = lapCount > 0 ? "ラップ " + lapCount + "件" : "ラップなし";
+            if (lapCount > 0) {
+              var chevron = document.createElement("span");
+              chevron.className = "inline-block transition-transform duration-150 " + (isExpanded ? "rotate-180" : "");
+              chevron.setAttribute("aria-hidden", "true");
+              chevron.textContent = "▾";
+              lapChip.appendChild(chevron);
+            }
+            topLine.appendChild(lapChip);
+
+            var dateLine = document.createElement("p");
+            dateLine.className = "mt-1 text-xs text-slate-400 timer-digits";
+            dateLine.textContent = formatDateTime(record.savedAt);
+
+            mainTrigger.appendChild(topLine);
+            mainTrigger.appendChild(dateLine);
+
+            if (lapCount > 0) {
+              mainTrigger.addEventListener("click", function () {
+                if (expandedHistoryIds[record.id]) {
+                  delete expandedHistoryIds[record.id];
+                } else {
+                  expandedHistoryIds[record.id] = true;
+                }
+                renderHistory();
+              });
+            }
+
+            // 右側: 個別削除ボタン
+            var deleteBtn = document.createElement("button");
+            deleteBtn.type = "button";
+            deleteBtn.className =
+              "touch-manipulation shrink-0 h-10 w-10 rounded-xl border border-slate-800 bg-slate-900/90 text-slate-400 " +
+              "hover:text-rose-400 hover:border-rose-500/40 hover:bg-rose-500/10 active:scale-95 transition " +
+              "flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400";
+            deleteBtn.setAttribute("aria-label", formatDateTime(record.savedAt) + " の履歴を削除");
+            deleteBtn.title = "この履歴を削除";
+            deleteBtn.innerHTML =
+              '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+              '<polyline points="3 6 5 6 21 6"></polyline>' +
+              '<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>' +
+              '<path d="M10 11v6"></path><path d="M14 11v6"></path>' +
+              '<path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>' +
+              "</svg>";
+            deleteBtn.addEventListener("click", function () {
+              deleteHistoryRecord(record.id);
+            });
+
+            row.appendChild(mainTrigger);
+            row.appendChild(deleteBtn);
+            li.appendChild(row);
+
+            // ラップ詳細展開エリア
+            if (lapCount > 0 && isExpanded) {
+              var detailBox = document.createElement("div");
+              detailBox.className = "mt-3 rounded-xl border border-slate-800 bg-slate-950/70 overflow-hidden";
+
+              var table = document.createElement("table");
+              table.className = "w-full text-xs";
+
+              var thead = document.createElement("thead");
+              thead.className = "bg-slate-900/80 border-b border-slate-800 text-slate-400";
+              thead.innerHTML =
+                '<tr>' +
+                '<th class="py-1.5 pl-3 pr-2 text-left font-medium">ラップ</th>' +
+                '<th class="py-1.5 px-2 text-right font-medium">ラップタイム</th>' +
+                '<th class="py-1.5 pl-2 pr-3 text-right font-medium">スプリット</th>' +
+                '</tr>';
+
+              var tbody = document.createElement("tbody");
+              tbody.className = "divide-y divide-slate-800/70";
+
+              // 履歴詳細では #1 から順に見やすく表示
+              for (var j = 0; j < record.laps.length; j++) {
+                var rLap = record.laps[j];
+                var rTr = document.createElement("tr");
+
+                var rTdNum = document.createElement("td");
+                rTdNum.className = "py-1.5 pl-3 pr-2 text-left text-slate-400 timer-digits";
+                rTdNum.textContent = "#" + rLap.number;
+
+                var rTdLap = document.createElement("td");
+                rTdLap.className = "py-1.5 px-2 text-right font-mono timer-digits text-slate-200 font-medium";
+                rTdLap.textContent = formatCentiseconds(rLap.lapCs);
+
+                var rTdSplit = document.createElement("td");
+                rTdSplit.className = "py-1.5 pl-2 pr-3 text-right font-mono timer-digits text-slate-400";
+                rTdSplit.textContent = formatCentiseconds(rLap.splitCs);
+
+                rTr.appendChild(rTdNum);
+                rTr.appendChild(rTdLap);
+                rTr.appendChild(rTdSplit);
+                tbody.appendChild(rTr);
+              }
+
+              table.appendChild(thead);
+              table.appendChild(tbody);
+              detailBox.appendChild(table);
+              li.appendChild(detailBox);
+            }
+
+            fragment.appendChild(li);
+          })(history[i]);
+        }
+
+        el.historyList.innerHTML = "";
+        el.historyList.appendChild(fragment);
+      }
+
+      function tick() {
+        if (!running) return;
+        renderTimeDisplay(getElapsedMs());
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startTimer() {
+        if (running) return;
+        running = true;
+        startPerfMs = performance.now();
+        startWallMs = Date.now();
+        vibrateLight(15);
+        renderControls();
+        renderTimeDisplay(getElapsedMs());
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function stopTimer() {
+        if (!running) return;
+        accumulatedMs = getElapsedMs();
+        running = false;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        vibrateLight(15);
+        renderControls();
+        renderTimeDisplay(accumulatedMs);
+      }
+
+      function toggleTimer() {
+        if (running) {
+          stopTimer();
+        } else {
+          startTimer();
+        }
+      }
+
+      function recordLap() {
+        if (!running) return;
+        var elapsedMs = getElapsedMs();
+        var splitCs = Math.floor(elapsedMs / 10);
+        var prevSplitCs = laps.length > 0 ? laps[laps.length - 1].splitCs : 0;
+        var lapCs = Math.max(0, splitCs - prevSplitCs);
+
+        laps.push({
+          number: laps.length + 1,
+          lapCs: lapCs,
+          splitCs: splitCs
+        });
+
+        vibrateLight(10);
+        renderTimeDisplay(elapsedMs);
+        renderLaps(true);
+      }
+
+      function resetTimer() {
+        var finalElapsedMs = getElapsedMs();
+        var finalTotalCs = Math.floor(finalElapsedMs / 10);
+
+        if (running) {
+          running = false;
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+        }
+
+        // 計測時間がある場合は履歴として自動保存
+        if (finalElapsedMs > 0 || laps.length > 0) {
+          var savedTotalCs = finalTotalCs > 0 ? finalTotalCs : (laps.length > 0 ? laps[laps.length - 1].splitCs : 1);
+          var newRecord = {
+            id: String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8),
+            savedAt: Date.now(),
+            totalCs: savedTotalCs,
+            laps: laps.map(function (l) {
+              return { number: l.number, lapCs: l.lapCs, splitCs: l.splitCs };
+            })
+          };
+          history.unshift(newRecord);
+          if (history.length > MAX_HISTORY) {
+            history = history.slice(0, MAX_HISTORY);
+          }
+          saveHistory();
+          renderHistory();
+          showToast("履歴に保存しました（" + formatCentiseconds(savedTotalCs) + "）");
+        }
+
+        accumulatedMs = 0;
+        laps = [];
+        vibrateLight(20);
+        renderControls();
+        renderTimeDisplay(0);
+        renderLaps(false);
+      }
+
+      function deleteHistoryRecord(id) {
+        history = history.filter(function (item) { return item.id !== id; });
+        delete expandedHistoryIds[id];
+        saveHistory();
+        renderHistory();
+        showToast("履歴を削除しました");
+      }
+
+      function clearAllHistory() {
+        history = [];
+        expandedHistoryIds = {};
+        saveHistory();
+        renderHistory();
+        showToast("すべての履歴を削除しました");
+      }
+
+      // イベント登録
+      el.btnToggle.addEventListener("click", toggleTimer);
+      el.btnLap.addEventListener("click", recordLap);
+      el.btnReset.addEventListener("click", resetTimer);
+
+      el.btnClearAll.addEventListener("click", function () {
+        el.btnClearAll.classList.add("hidden");
+        el.clearConfirmGroup.classList.remove("hidden");
+        el.clearConfirmGroup.classList.add("flex");
+      });
+
+      el.btnClearCancel.addEventListener("click", resetClearAllConfirm);
+      el.btnClearConfirm.addEventListener("click", clearAllHistory);
+
+      // バックグラウンド／画面スリープ復帰時に即座に表示を同期
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden && running) {
+          renderTimeDisplay(getElapsedMs());
+        }
+      });
+
+      window.addEventListener("pageshow", function () {
+        if (running) {
+          renderTimeDisplay(getElapsedMs());
+        }
+      });
+
+      // PC向けキーボードショートカット
+      document.addEventListener("keydown", function (e) {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        var tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+        if (tag === "input" || tag === "textarea" || tag === "select") return;
+
+        if (e.code === "Space") {
+          // 既にボタンにフォーカスがある場合でも Space の既定クリックと二重発火しないようにする
+          e.preventDefault();
+          toggleTimer();
+        } else if (e.key === "l" || e.key === "L") {
+          if (running) {
+            e.preventDefault();
+            recordLap();
+          }
+        } else if (e.key === "r" || e.key === "R") {
+          if (!el.btnReset.disabled) {
+            e.preventDefault();
+            resetTimer();
+          }
+        }
+      });
+
+      // 初期化
+      history = loadHistory();
+      renderControls();
+      renderTimeDisplay(0);
+      renderLaps(false);
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
