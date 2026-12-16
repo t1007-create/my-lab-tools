@@ -1,0 +1,2754 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#faf7f0" />
+  <title>Macro Baton（マクロ・バトン）— 指揮者のマクロ視点トレーニング＆語彙ストック | My Lab Tools</title>
+  <meta
+    name="description"
+    content="指揮者がマクロ視点を鍛え、合奏の課題仕分け・10秒比喩変換ドリル（音声入力対応）・比喩ワードの語彙ストックを片手で楽しく続けられるトレーニングアプリ。"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --mb-bg: #faf7f0;
+      --mb-surface: #ffffff;
+      --mb-border: #e7decb;
+      --mb-ink: #1d2432;
+      --mb-primary: #df4f37;
+      --mb-shadow-sm: 0 2px 8px rgba(40, 30, 15, 0.05), 0 1px 2px rgba(40, 30, 15, 0.04);
+      --mb-shadow-md: 0 10px 26px rgba(40, 30, 15, 0.08), 0 2px 6px rgba(40, 30, 15, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      max-width: 100%;
+      min-height: 100dvh;
+      overflow-x: clip;
+      -webkit-tap-highlight-color: transparent;
+      background-color: var(--mb-bg);
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(255, 224, 178, 0.44) 0%, transparent 46%),
+        radial-gradient(circle at 92% 4%, rgba(255, 206, 194, 0.34) 0%, transparent 40%);
+      color: var(--mb-ink);
+      font-family:
+        "M PLUS Rounded 1c",
+        "Plus Jakarta Sans",
+        "Hiragino Maru Gothic ProN",
+        "Yu Gothic",
+        system-ui,
+        sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .mb-num {
+      font-family: "Plus Jakarta Sans", "M PLUS Rounded 1c", system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    .mb-card {
+      background: var(--mb-surface);
+      border: 1px solid var(--mb-border);
+      border-radius: 20px;
+      box-shadow: var(--mb-shadow-sm);
+    }
+
+    .mb-card-elevated {
+      background: var(--mb-surface);
+      border: 1px solid var(--mb-border);
+      border-radius: 24px;
+      box-shadow: var(--mb-shadow-md);
+    }
+
+    .mb-pressable {
+      transition:
+        transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 160ms ease,
+        border-color 160ms ease,
+        box-shadow 160ms ease,
+        color 160ms ease;
+    }
+
+    .mb-pressable:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .mb-tab-panel {
+      animation: mbPanelIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes mbPanelIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .mb-toast-in {
+      animation: mbToastIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes mbToastIn {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 14px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+      }
+    }
+
+    .mb-timer-urgent {
+      animation: mbUrgentBeat 650ms ease-in-out infinite;
+    }
+
+    @keyframes mbUrgentBeat {
+      0%,
+      100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.06);
+      }
+    }
+
+    .mb-mic-ring {
+      animation: mbMicRipple 1.3s ease-out infinite;
+    }
+
+    @keyframes mbMicRipple {
+      0% {
+        transform: scale(1);
+        opacity: 0.55;
+      }
+      100% {
+        transform: scale(1.32);
+        opacity: 0;
+      }
+    }
+
+    .mb-wave-bar {
+      display: inline-block;
+      width: 3px;
+      border-radius: 999px;
+      background-color: currentColor;
+      animation: mbWaveDance 820ms ease-in-out infinite;
+    }
+
+    .mb-wave-bar:nth-child(2) {
+      animation-delay: 140ms;
+    }
+
+    .mb-wave-bar:nth-child(3) {
+      animation-delay: 280ms;
+    }
+
+    .mb-wave-bar:nth-child(4) {
+      animation-delay: 420ms;
+    }
+
+    @keyframes mbWaveDance {
+      0%,
+      100% {
+        height: 6px;
+      }
+      50% {
+        height: 18px;
+      }
+    }
+
+    .mb-celebrate {
+      animation: mbCelebratePop 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    @keyframes mbCelebratePop {
+      from {
+        opacity: 0;
+        transform: scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .mb-safe-bottom {
+      padding-bottom: max(0.55rem, env(safe-area-inset-bottom));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .mb-tab-panel,
+      .mb-toast-in,
+      .mb-timer-urgent,
+      .mb-mic-ring,
+      .mb-wave-bar,
+      .mb-celebrate {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="flex min-h-[100dvh] flex-col">
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-30 border-b border-[#E9E0CF]/90 bg-[#FAF7F0]/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
+      <div class="flex min-w-0 items-center gap-2.5">
+        <a
+          href="../index.html"
+          aria-label="ツール一覧へ戻る"
+          class="mb-pressable inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-xl border border-[#E7DECB] bg-white px-2.5 text-xs font-extrabold text-[#535D70] hover:bg-[#F5EFE4] hover:text-[#1D2432]"
+        >
+          <span aria-hidden="true">&larr;</span>
+          <span class="ml-1 hidden sm:inline">一覧</span>
+        </a>
+        <!-- Baton Logo SVG -->
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true" class="h-10 w-10 shrink-0 shadow-[0_4px_12px_rgba(223,79,55,0.25)]">
+          <rect width="36" height="36" rx="11" fill="#DF4F37" />
+          <path d="M8.5 23.5C11.5 14.5 17.5 11.5 25.5 10.5" stroke="#FFE8A3" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="2.5 3.5" />
+          <path d="M11 26.5L26.5 10.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" />
+          <path d="M9.5 28L13.2 24.3" stroke="#FFD08A" stroke-width="4.4" stroke-linecap="round" />
+          <circle cx="27.5" cy="9.5" r="2.2" fill="#FFE8A3" />
+        </svg>
+        <div class="min-w-0">
+          <h1 class="truncate text-lg font-extrabold tracking-tight text-[#1D2432] sm:text-xl">
+            Macro Baton
+          </h1>
+          <p class="truncate text-[11px] font-semibold text-[#6E7789] sm:text-xs">
+            指揮者のマクロ視点トレーニング＆語彙ストック
+          </p>
+        </div>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-1.5">
+        <button
+          id="header-today-pill"
+          type="button"
+          class="mb-pressable mb-num inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#F0DCAD] bg-[#FEF6E4] px-2.5 py-1 text-xs font-extrabold text-[#9A5B04]"
+          title="今日の10秒ドリル回数"
+        >
+          <span>今日</span>
+          <span id="header-today-count">0</span>
+        </button>
+        <button
+          id="header-vocab-pill"
+          type="button"
+          class="mb-pressable mb-num inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#F5C7BD] bg-[#FFF0EC] px-2.5 py-1 text-xs font-extrabold text-[#C53E28]"
+          title="語彙ストック件数"
+        >
+          <span>語彙</span>
+          <span id="header-vocab-count">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop / Tablet Segmented Tab Navigation -->
+    <nav
+      aria-label="メインナビゲーション（デスクトップ）"
+      class="mx-auto hidden max-w-3xl px-4 pb-3 sm:px-6 md:block"
+    >
+      <div
+        id="desktop-tablist"
+        role="tablist"
+        class="grid grid-cols-4 gap-2 rounded-2xl border border-[#E7DECB] bg-[#F4EFE4] p-1.5"
+      ></div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main
+    id="app-main"
+    class="mx-auto w-full max-w-3xl flex-1 px-4 pt-5 pb-28 sm:px-6 md:pb-12"
+  ></main>
+
+  <!-- Toast Notification -->
+  <div
+    id="app-toast"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed bottom-24 left-1/2 z-50 hidden max-w-[90vw] -translate-x-1/2 rounded-full bg-[#1D2432] px-4 py-2.5 text-center text-xs font-extrabold text-white shadow-[0_10px_24px_rgba(29,36,50,0.28)] md:bottom-6"
+  ></div>
+
+  <!-- Mobile Bottom 4-Tab Bar -->
+  <nav
+    aria-label="メインナビゲーション（モバイル）"
+    class="mb-safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-[#E6DCCA] bg-[#FFFDF9]/95 px-2 pt-1.5 shadow-[0_-6px_20px_rgba(40,30,15,0.06)] backdrop-blur-md md:hidden"
+  >
+    <div id="mobile-tablist" role="tablist" class="mx-auto grid max-w-lg grid-cols-4 gap-1"></div>
+  </nav>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "macro-baton:v1:state";
+      const DRILL_DURATION_MS = 10000;
+      const RING_RADIUS = 50;
+      const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+      const ISSUE_CATEGORIES = [
+        {
+          id: "structure",
+          label: "構造・テンポ",
+          shortLabel: "構造・テンポ",
+          description: "フレーズの呼吸、推進力、拍の重心、構成の見通し",
+          accentColor: "#1D6FA5",
+          softBg: "#EAF4FB",
+          borderColor: "#BFDDF2",
+          badgeText: "#155580",
+          quickTemplates: [
+            "クライマックス前でテンポが走って軽くなる",
+            "フレーズの終わりがぷつっと切れて次へつながらない",
+            "アウフタクトの呼吸が揃わず入りがばらつく",
+          ],
+        },
+        {
+          id: "balance",
+          label: "バランス",
+          shortLabel: "バランス",
+          description: "主旋律・対旋律・伴奏・低音の遠近感と立体配置",
+          accentColor: "#1F8A65",
+          softBg: "#E8F7F1",
+          borderColor: "#B7E4D3",
+          badgeText: "#156348",
+          quickTemplates: [
+            "伴奏が前に出すぎて主旋律の輪郭が埋もれる",
+            "低音の支えが薄くハーモニーが浮いて聴こえる",
+            "対旋律の受け渡しが聴こえず平面的に感じる",
+          ],
+        },
+        {
+          id: "tone",
+          label: "音色・表現",
+          shortLabel: "音色・表現",
+          description: "質感・温度感・響きの広がり・キャラクターの描き分け",
+          accentColor: "#D84B35",
+          softBg: "#FFF0ED",
+          borderColor: "#F7C5BC",
+          badgeText: "#A93220",
+          quickTemplates: [
+            "フォルテが硬く鋭くなり温かみが失われる",
+            "弱音（p）で息のスピードが落ちて音が痩せる",
+            "場面転換しても音のキャラクターが変わらない",
+          ],
+        },
+        {
+          id: "other",
+          label: "その他",
+          shortLabel: "その他",
+          description: "姿勢・アイコンタクト・合奏の空気づくり・段取り",
+          accentColor: "#6B53A8",
+          softBg: "#F3EFFB",
+          borderColor: "#D6C9F0",
+          badgeText: "#513B87",
+          quickTemplates: [
+            "譜面ばかり見てしまい指揮や周囲とのアイコンタクトが減る",
+            "止め直しが続いて合奏の空気が重くなっている",
+            "セクション間の合図・キューの共有が曖昧",
+          ],
+        },
+      ];
+
+      const CATEGORY_MAP = Object.fromEntries(
+        ISSUE_CATEGORIES.map((c) => [c.id, c])
+      );
+
+      const PRIORITY_OPTIONS = [
+        { id: "now", label: "今すぐ優先", cls: "bg-[#FFF0EC] text-[#C53E28] border-[#F6C8BF]" },
+        { id: "next", label: "次回合奏", cls: "bg-[#FEF6E4] text-[#9A5B04] border-[#F2D99C]" },
+        { id: "watch", label: "経過観察", cls: "bg-[#F3F4F6] text-[#4B5563] border-[#DCE0E6]" },
+      ];
+
+      const THINKING_STEPS = [
+        {
+          stepNumber: 1,
+          id: "step-overview",
+          title: "曲の全体像",
+          subtitle: "Macro Vision — まず「森」と「旅の地図」を掴む",
+          summary:
+            "細かいミスに飛びつく前に、この曲の最大の山場・物語の起点と終点・聴衆に残したい余韻を一言で描きます。",
+          microTrap: "1小節目の音程や縦のズレだけで止めてしまい、曲全体の流れが寸断される。",
+          macroQuestion:
+            "「このセクションは、曲全体の中でどんな役割（助走・転換・頂点・余韻）を担っている？」",
+          conductorCue:
+            "合奏の最初に「今日の目的地（いちばん聴かせたい瞬間）」を15秒で共有する。",
+          focusCategory: "other",
+        },
+        {
+          stepNumber: 2,
+          id: "step-structure",
+          title: "構造・バランス",
+          subtitle: "Architecture — 骨組み・遠近感・推進力を整える",
+          summary:
+            "主役・支え・彩りの役割分担（レイヤー）と、フレーズがどこへ向かって呼吸しているかを立体的に聴き分けます。",
+          microTrap: "「もっと小さく」「遅い」と単発の音量・速度だけを指示してしまい、音楽の意図が伝わらない。",
+          macroQuestion:
+            "「いま一番スポットライトを当てる主役は誰で、土台の低音はどこへ運んでいる？」",
+          conductorCue:
+            "「メロディを1階、伴奏を2歩後ろ、バスを床の土台に」と立体配置で伝える。",
+          focusCategory: "balance",
+        },
+        {
+          stepNumber: 3,
+          id: "step-tone",
+          title: "音色・表現",
+          subtitle: "Color & Atmosphere — 音の質感・温度・空気を描く",
+          summary:
+            "強弱記号（p / f）をただの音量ではなく「どんな風景・素材・温度の音か」という色彩と表情に変換します。",
+          microTrap: "「もっとフォルテで」「もっと表現して」と抽象的なお願いになり、奏者がどう吹くか迷う。",
+          macroQuestion:
+            "「この響きを色・手触り・天気・映画のワンシーンに例えるなら何に近い？」",
+          conductorCue:
+            "「鋭い針のfではなく、ホール全体を包む厚いベルベットのfで」と質感で描く。",
+          focusCategory: "tone",
+        },
+        {
+          stepNumber: 4,
+          id: "step-action",
+          title: "具体的な指示",
+          subtitle: "Metaphor × Action — 10秒で動ける言葉に翻訳する",
+          summary:
+            "頭の中のイメージを「ひとことの比喩＋すぐ試せる身体アクション（ブレス・発音・視線）」に絞って届けます。",
+          microTrap: "説明が長くなり、奏者の体が冷えて集中力が途切れてしまう。",
+          macroQuestion:
+            "「10秒以内で、奏者が思わず『あ、わかった！』と顔が上がる比喩は何か？」",
+          conductorCue:
+            "「（比喩）みたいに＋（アクション）してみよう！」のワンフレーズで即・音出し。",
+          focusCategory: "structure",
+        },
+      ];
+
+      const PRE_REHEARSAL_CHECKS = [
+        {
+          id: "check-goal",
+          label: "今日の合奏のゴール（山場）を1行で言える",
+          hint: "「今日は[D]のクライマックスにたどり着く流れを作る」など焦点は1つに絞る",
+        },
+        {
+          id: "check-breath",
+          label: "最初の1音の「ブレスと空気感」を頭の中で鳴らした",
+          hint: "振り下ろす前の1拍で、曲の温度・テンポ・表情の8割が決まる",
+        },
+        {
+          id: "check-layers",
+          label: "主旋律・対旋律・低音の役割分担をスコアで確認した",
+          hint: "メロディ以外が「今どんな仕事をしているか」を言語化しておく",
+        },
+        {
+          id: "check-praise",
+          label: "止める前に「良かった変化」を1つ見つける視点を持った",
+          hint: "ポジティブなフィードバックが奏者の耳と反応を一気に開く",
+        },
+        {
+          id: "check-metaphor",
+          label: "合奏で試したい「比喩ワード」を1つポケットに入れた",
+          hint: "語彙ストックや10秒ドリルから今日のキラーフレーズを1つ選ぶ",
+        },
+      ];
+
+      const INITIAL_DRILL_PROMPTS = [
+        { id: "prompt-heavy", text: "もっと重厚に", category: "tone", hint: "重さ・重心・大きな存在や素材の質感で例えてみよう", suggestedTags: ["重厚", "フォルテ", "低音"], isCustom: false },
+        { id: "prompt-bouncy", text: "軽やかに跳ねて", category: "structure", hint: "地面に触れる瞬間の短さ・弾むもの・足取りでイメージ", suggestedTags: ["軽やか", "スタッカート", "リズム"], isCustom: false },
+        { id: "prompt-tension", text: "緊張感を持って", category: "tone", hint: "張り詰めた糸・息を潜める場面・何かが起きる直前", suggestedTags: ["緊張感", "静寂", "集中"], isCustom: false },
+        { id: "prompt-transparent-p", text: "透明感のある弱音で", category: "tone", hint: "ただ小さいのではなく、芯が透き通る光や水のイメージ", suggestedTags: ["弱音", "透明感", "音色"], isCustom: false },
+        { id: "prompt-crescendo-burst", text: "エネルギーを溜めて一気に解放する", category: "structure", hint: "弓を引く・波がせり上がる・扉がバンと開く瞬間", suggestedTags: ["クレッシェンド", "クライマックス", "推進力"], isCustom: false },
+        { id: "prompt-warm-blend", text: "温かく溶け合うハーモニーで", category: "balance", hint: "光・飲み物・毛布のように角が取れて混ざる質感", suggestedTags: ["ハーモニー", "温かい", "ブレンド"], isCustom: false },
+        { id: "prompt-legato-glide", text: "音と音をなめらかにつないで", category: "structure", hint: "氷の上を滑る・一筆書き・リボンが風になびく動き", suggestedTags: ["レガート", "フレーズ", "歌う"], isCustom: false },
+        { id: "prompt-forward-flow", text: "停滞せず前へ推進力を持って", category: "structure", hint: "追い風・川の流れ・坂道を転がるイメージ", suggestedTags: ["推進力", "テンポ", "フレーズ"], isCustom: false },
+        { id: "prompt-spotlight-melody", text: "伴奏は一歩引いて主旋律を浮かび上がらせる", category: "balance", hint: "舞台の照明・背景のぼかし・額縁と絵の関係", suggestedTags: ["バランス", "主旋律", "伴奏"], isCustom: false },
+        { id: "prompt-deep-bass", text: "低音で音楽の土台をしっかり支えて", category: "balance", hint: "大木の根っこ・建築の礎石・大地のように動じない支え", suggestedTags: ["低音", "土台", "安定感"], isCustom: false },
+        { id: "prompt-sharp-accent", text: "鋭くキレのあるアクセントで", category: "tone", hint: "稲妻・カメラのシャッター・包丁がスッと入る瞬間", suggestedTags: ["アクセント", "キレ", "発音"], isCustom: false },
+        { id: "prompt-echo-distance", text: "遠くからこだまが返ってくるように", category: "balance", hint: "距離感・山の向こう・記憶の中の残響", suggestedTags: ["距離感", "弱音", "立体感"], isCustom: false },
+        { id: "prompt-release-tension", text: "緊張がふっとほどけて安心感が出るように", category: "tone", hint: "雲間から陽が差す・深く息を吐く・家に帰った瞬間", suggestedTags: ["解決", "温かい", "呼吸"], isCustom: false },
+        { id: "prompt-unified-breath", text: "全員で息を合わせて一斉に飛び立つ", category: "other", hint: "渡り鳥の群れ・リレーのバトン・ジャンプ前の沈み込み", suggestedTags: ["ブレス", "アインザッツ", "一体感"], isCustom: false },
+        { id: "prompt-mysterious", text: "ミステリアスで霧がかかったような雰囲気で", category: "tone", hint: "早朝の森・霧の街灯・輪郭が少しぼやけた風景", suggestedTags: ["幻想的", "音色", "弱音"], isCustom: false },
+        { id: "prompt-dialogue", text: "パート同士で会話のキャッチボールをして", category: "balance", hint: "相手の目を見て頷く・言葉の語尾を受け取って返す", suggestedTags: ["掛け合い", "対旋律", "アイコンタクト"], isCustom: false },
+        { id: "prompt-ending-decay", text: "曲の最後の余韻を大切に消えていく", category: "structure", hint: "線香花火の残り火・波紋が広がり消える・夜空に溶ける", suggestedTags: ["余韻", "ディミヌエンド", "終止"], isCustom: false },
+        { id: "prompt-festive", text: "祝祭感あふれる華やかな響きで", category: "tone", hint: "紙吹雪・シャンパンの泡・陽光を浴びた広場", suggestedTags: ["華やか", "ファンファーレ", "明るい"], isCustom: false },
+      ];
+
+      const INITIAL_TRIAGE_ITEMS = [
+        {
+          id: "triage-sample-1",
+          category: "structure",
+          pieceRef: "メイン曲 [C] 4小節前〜",
+          symptom: "クレッシェンドの途中でテンポが前傾し、頂点に着く前に勢いを使い切っている",
+          macroNote: "「大きな客船がゆっくり進路を切るように」重心は低く保ったまま音圧だけを広げる",
+          priority: "now",
+          resolved: false,
+        },
+        {
+          id: "triage-sample-2",
+          category: "balance",
+          pieceRef: "中間部 アンダンテ",
+          symptom: "中音域の伴奏が厚くなり、木管ソロの歌い回しが隠れがち",
+          macroNote: "伴奏は「ソロの後ろに敷く柔らかな絨毯」のイメージで発音の角を取る",
+          priority: "next",
+          resolved: false,
+        },
+      ];
+
+      const INITIAL_VOCAB_ITEMS = [
+        {
+          id: "vocab-sample-1",
+          expression: "大きな鐘が鳴ったあとの、空気ごと震えるような重みで",
+          sourcePrompt: "もっと重厚に",
+          category: "tone",
+          tags: ["重厚", "フォルテ", "低音"],
+          note: "力任せに押さず、息の太さと響きの広がりを引き出したいときに有効",
+          favorite: true,
+          fromDrill: true,
+        },
+        {
+          id: "vocab-sample-2",
+          expression: "熱いフライパンの上で水滴がコロコロ弾むように",
+          sourcePrompt: "軽やかに跳ねて",
+          category: "structure",
+          tags: ["軽やか", "スタッカート", "リズム"],
+          note: "音が重くベタッとしたスタッカートを一瞬で軽くする一言",
+          favorite: true,
+          fromDrill: true,
+        },
+        {
+          id: "vocab-sample-3",
+          expression: "朝露のついたガラスをそっと指でなぞるような透明さで",
+          sourcePrompt: "透明感のある弱音で",
+          category: "tone",
+          tags: ["弱音", "透明感", "音色"],
+          note: "pで音が曇るとき。息のスピードを落とさずに細く真っ直ぐ保つイメージ",
+          favorite: false,
+          fromDrill: true,
+        },
+        {
+          id: "vocab-sample-4",
+          expression: "主役の後ろで照明を少し落として、額縁のように支えよう",
+          sourcePrompt: "伴奏は一歩引いて主旋律を浮かび上がらせる",
+          category: "balance",
+          tags: ["バランス", "主旋律", "伴奏"],
+          note: "「小さくして」と言わずに伴奏の誇りを保ったまま立体感を作れる",
+          favorite: true,
+          fromDrill: false,
+        },
+        {
+          id: "vocab-sample-5",
+          expression: "一本の細い糸がピンと張って、今にも音が鳴りそうな静けさで",
+          sourcePrompt: "緊張感を持って",
+          category: "tone",
+          tags: ["緊張感", "静寂", "集中"],
+          note: "休符やフェルマータで空気が緩んでしまう場面の引き締めに",
+          favorite: false,
+          fromDrill: true,
+        },
+      ];
+
+      const RECOMMENDED_TAGS = [
+        "重厚", "軽やか", "緊張感", "弱音", "フォルテ", "透明感",
+        "推進力", "バランス", "ブレス", "レガート", "スタッカート", "温かい",
+      ];
+
+      const TABS = [
+        { id: "flow", label: "思考の型", shortLabel: "思考の型", icon: "compass" },
+        { id: "triage", label: "課題の仕分け", shortLabel: "課題仕分け", icon: "layers" },
+        { id: "drill", label: "10秒ドリル", shortLabel: "10秒ドリル", icon: "timer" },
+        { id: "vocab", label: "語彙ストック", shortLabel: "語彙ストック", icon: "book" },
+      ];
+
+      // --- Utilities ---
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function getTodayKey(date = new Date()) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function createId(prefix) {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+          return `${prefix}-${window.crypto.randomUUID().slice(0, 8)}`;
+        }
+        return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function normalizeCategory(value) {
+        return CATEGORY_MAP[value] ? value : "other";
+      }
+
+      function normalizePriority(value) {
+        return value === "now" || value === "next" || value === "watch" ? value : "next";
+      }
+
+      function normalizeTags(rawTags) {
+        const seen = new Set();
+        const result = [];
+        for (const t of rawTags) {
+          const cleaned = String(t || "").trim().replace(/^#+/, "");
+          if (!cleaned || seen.has(cleaned)) continue;
+          seen.add(cleaned);
+          result.push(cleaned);
+          if (result.length >= 10) break;
+        }
+        return result;
+      }
+
+      function parseTagsInput(input) {
+        return normalizeTags(String(input || "").split(/[\s,、，#]+/));
+      }
+
+      function createDefaultState() {
+        return {
+          version: 1,
+          checkedIds: [],
+          triageItems: INITIAL_TRIAGE_ITEMS.map((item) => ({ ...item })),
+          customPrompts: [],
+          vocabItems: INITIAL_VOCAB_ITEMS.map((item) => ({ ...item, tags: [...item.tags] })),
+          drillStats: { totalCompleted: 0, todayDate: "", todayCount: 0 },
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return createDefaultState();
+
+          const checkedIds = Array.isArray(parsed.checkedIds)
+            ? parsed.checkedIds.filter((id) => typeof id === "string")
+            : [];
+
+          const triageItems = Array.isArray(parsed.triageItems)
+            ? parsed.triageItems
+                .filter((x) => x && typeof x === "object" && typeof x.symptom === "string" && x.symptom.trim())
+                .map((x) => ({
+                  id: typeof x.id === "string" && x.id ? x.id : createId("triage"),
+                  category: normalizeCategory(x.category),
+                  pieceRef: typeof x.pieceRef === "string" ? x.pieceRef.trim() : "",
+                  symptom: x.symptom.trim(),
+                  macroNote: typeof x.macroNote === "string" ? x.macroNote.trim() : "",
+                  priority: normalizePriority(x.priority),
+                  resolved: Boolean(x.resolved),
+                }))
+            : createDefaultState().triageItems;
+
+          const customPrompts = Array.isArray(parsed.customPrompts)
+            ? parsed.customPrompts
+                .filter((x) => x && typeof x === "object" && typeof x.text === "string" && x.text.trim())
+                .map((x) => ({
+                  id: typeof x.id === "string" && x.id ? x.id : createId("prompt"),
+                  text: x.text.trim(),
+                  category: normalizeCategory(x.category),
+                  hint: typeof x.hint === "string" ? x.hint.trim() : "",
+                  suggestedTags: Array.isArray(x.suggestedTags) ? normalizeTags(x.suggestedTags) : [],
+                  isCustom: true,
+                }))
+            : [];
+
+          const vocabItems = Array.isArray(parsed.vocabItems)
+            ? parsed.vocabItems
+                .filter((x) => x && typeof x === "object" && typeof x.expression === "string" && x.expression.trim())
+                .map((x) => ({
+                  id: typeof x.id === "string" && x.id ? x.id : createId("vocab"),
+                  expression: x.expression.trim(),
+                  sourcePrompt: typeof x.sourcePrompt === "string" ? x.sourcePrompt.trim() : "",
+                  category: normalizeCategory(x.category),
+                  tags: Array.isArray(x.tags) ? normalizeTags(x.tags) : [],
+                  note: typeof x.note === "string" ? x.note.trim() : "",
+                  favorite: Boolean(x.favorite),
+                  fromDrill: Boolean(x.fromDrill),
+                }))
+            : createDefaultState().vocabItems;
+
+          const ds = parsed.drillStats && typeof parsed.drillStats === "object" ? parsed.drillStats : {};
+          const drillStats = {
+            totalCompleted: Number.isFinite(ds.totalCompleted) ? Math.max(0, Math.floor(ds.totalCompleted)) : 0,
+            todayDate: typeof ds.todayDate === "string" ? ds.todayDate : "",
+            todayCount: Number.isFinite(ds.todayCount) ? Math.max(0, Math.floor(ds.todayCount)) : 0,
+          };
+
+          return { version: 1, checkedIds, triageItems, customPrompts, vocabItems, drillStats };
+        } catch {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch {
+          // Ignore storage quota or private-mode errors
+        }
+      }
+
+      function getTodayDrillCount() {
+        const today = getTodayKey();
+        return appState.drillStats.todayDate === today ? appState.drillStats.todayCount : 0;
+      }
+
+      function incrementDrillStats() {
+        const today = getTodayKey();
+        const sameDay = appState.drillStats.todayDate === today;
+        appState.drillStats = {
+          totalCompleted: appState.drillStats.totalCompleted + 1,
+          todayDate: today,
+          todayCount: sameDay ? appState.drillStats.todayCount + 1 : 1,
+        };
+      }
+
+      // --- Web Audio Cues ---
+      let audioCtx = null;
+      function playTone(freq, durationSec, volume, type = "triangle", delaySec = 0) {
+        if (!ui.drill.soundEnabled) return;
+        const Ctor = window.AudioContext || window.webkitAudioContext;
+        if (!Ctor) return;
+        try {
+          if (!audioCtx) audioCtx = new Ctor();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+          const start = audioCtx.currentTime + delaySec;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(volume, start + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + durationSec);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + durationSec + 0.02);
+        } catch {
+          // Ignore audio policy errors
+        }
+      }
+
+      function playTick(urgent) {
+        if (urgent) playTone(1046.5, 0.08, 0.08, "triangle");
+        else playTone(659.25, 0.05, 0.045, "sine");
+      }
+
+      function playTimeUp() {
+        playTone(587.33, 0.14, 0.07, "triangle", 0);
+        playTone(880, 0.24, 0.08, "triangle", 0.11);
+      }
+
+      function playSaveChime() {
+        playTone(523.25, 0.1, 0.06, "triangle", 0);
+        playTone(659.25, 0.12, 0.06, "triangle", 0.07);
+        playTone(783.99, 0.18, 0.07, "triangle", 0.14);
+      }
+
+      // --- Clipboard Copy ---
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch {
+          // Fallback below
+        }
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        try {
+          ta.focus({ preventScroll: true });
+          ta.select();
+          return document.execCommand("copy");
+        } catch {
+          return false;
+        } finally {
+          ta.remove();
+        }
+      }
+
+      // --- Inline SVG Icons ---
+      function iconSvg(name, cls = "h-4 w-4") {
+        const base = `viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="${cls}"`;
+        switch (name) {
+          case "compass":
+            return `<svg ${base}><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`;
+          case "layers":
+            return `<svg ${base}><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>`;
+          case "timer":
+            return `<svg ${base}><line x1="10" y1="2" x2="14" y2="2"/><line x1="12" y1="14" x2="15" y2="11"/><circle cx="12" cy="14" r="8"/></svg>`;
+          case "book":
+            return `<svg ${base}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7"/><path d="M9 11h5"/></svg>`;
+          case "mic":
+            return `<svg ${base}><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>`;
+          case "play":
+            return `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="${cls}"><path d="M8 5.14v14l11-7-11-7z"/></svg>`;
+          case "stop":
+            return `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="${cls}"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>`;
+          case "shuffle":
+            return `<svg ${base}><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`;
+          case "star-filled":
+            return `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="${cls}"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+          case "star":
+            return `<svg ${base}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+          case "check":
+            return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="${cls}"><polyline points="20 6 9 17 4 12"/></svg>`;
+          case "plus":
+            return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="${cls}"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
+          case "search":
+            return `<svg ${base}><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
+          case "copy":
+            return `<svg ${base}><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+          case "trash":
+            return `<svg ${base}><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+          case "edit":
+            return `<svg ${base}><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
+          case "volume-on":
+            return `<svg ${base}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+          case "volume-off":
+            return `<svg ${base}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+          case "arrow-right":
+            return `<svg ${base}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
+          case "chevron":
+            return `<svg ${base}><polyline points="6 9 12 15 18 9"/></svg>`;
+          case "sparkle":
+            return `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="${cls}"><path d="M12 2l2.1 6.2L20.5 10l-6.4 1.8L12 18l-2.1-6.2L3.5 10l6.4-1.8L12 2zm7 13l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6z"/></svg>`;
+          default:
+            return "";
+        }
+      }
+
+      // --- State ---
+      let appState = loadState();
+
+      function getAllPrompts() {
+        return [...appState.customPrompts, ...INITIAL_DRILL_PROMPTS];
+      }
+
+      const initialPrompt = getAllPrompts()[0];
+
+      const ui = {
+        activeTab: "flow",
+        expandedStepId: THINKING_STEPS[0].id,
+        triage: {
+          formOpen: true,
+          filter: "all",
+          hideResolved: false,
+          category: "structure",
+          pieceRef: "",
+          symptom: "",
+          macroNote: "",
+          priority: "now",
+          editingId: null,
+          editDraft: null,
+        },
+        drill: {
+          deckCategory: "all",
+          activePrompt: initialPrompt,
+          phase: "idle", // idle | running | paused | finished
+          remainingMs: DRILL_DURATION_MS,
+          soundEnabled: true,
+          answer: "",
+          selectedTags: [...(initialPrompt.suggestedTags || [])],
+          extraTagsText: "",
+          justSaved: false,
+          customDrawerOpen: false,
+          newPromptText: "",
+          newPromptCategory: "tone",
+          newPromptHint: "",
+          newPromptTags: "",
+          speechSupported: Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
+          speechListening: false,
+          speechInterim: "",
+          speechError: "",
+        },
+        vocab: {
+          query: "",
+          favoritesOnly: false,
+          categoryFilter: "all",
+          selectedTag: null,
+          addOpen: false,
+          expression: "",
+          sourcePrompt: "",
+          category: "tone",
+          tagsInput: "",
+          note: "",
+          editingId: null,
+          editDraft: null,
+          taggingId: null,
+          quickTagText: "",
+          copiedId: null,
+        },
+      };
+
+      // --- Toast ---
+      let toastTimer = null;
+      function showToast(message) {
+        const el = document.getElementById("app-toast");
+        if (!el) return;
+        el.textContent = message;
+        el.classList.remove("hidden", "mb-toast-in");
+        void el.offsetWidth;
+        el.classList.add("mb-toast-in");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add("hidden");
+          toastTimer = null;
+        }, 2400);
+      }
+
+      // --- Drill Timer Engine ---
+      let timerRafId = 0;
+      let timerEndAt = 0;
+      let timerLastWholeSec = 10;
+
+      function stopTimerRaf() {
+        if (timerRafId) {
+          cancelAnimationFrame(timerRafId);
+          timerRafId = 0;
+        }
+      }
+
+      function updateTimerDomOnly() {
+        const numEl = document.getElementById("drill-timer-display");
+        const labelEl = document.getElementById("drill-timer-sublabel");
+        const ringEl = document.getElementById("drill-timer-ring");
+        const wrapEl = document.getElementById("drill-timer-wrap");
+        if (!numEl || !ringEl) return;
+
+        const ratio = ui.drill.remainingMs / DRILL_DURATION_MS;
+        const whole = Math.ceil(ui.drill.remainingMs / 1000);
+        const urgent = ui.drill.phase === "running" && whole <= 3 && whole > 0;
+        const color =
+          ui.drill.phase === "finished"
+            ? "#D98A1A"
+            : urgent
+              ? "#DF4F37"
+              : whole <= 5 && ui.drill.phase === "running"
+                ? "#D98A1A"
+                : "#1F8A65";
+
+        numEl.textContent = (ui.drill.remainingMs / 1000).toFixed(1);
+        numEl.style.color = color;
+        ringEl.setAttribute("stroke", color);
+        ringEl.setAttribute("stroke-dashoffset", String(RING_CIRCUMFERENCE * (1 - ratio)));
+        if (labelEl) {
+          labelEl.textContent =
+            ui.drill.phase === "finished"
+              ? "タイムアップ"
+              : ui.drill.phase === "running"
+                ? "あと秒"
+                : "10秒ドリル";
+        }
+        if (wrapEl) {
+          wrapEl.classList.toggle("mb-timer-urgent", urgent);
+        }
+      }
+
+      function tickDrillTimer() {
+        if (ui.drill.phase !== "running") return;
+        const left = Math.max(0, timerEndAt - performance.now());
+        ui.drill.remainingMs = left;
+
+        const whole = Math.ceil(left / 1000);
+        if (whole < timerLastWholeSec && whole > 0) {
+          timerLastWholeSec = whole;
+          playTick(whole <= 3);
+        }
+
+        if (left <= 0) {
+          ui.drill.phase = "finished";
+          stopTimerRaf();
+          playTimeUp();
+          renderMain();
+          return;
+        }
+
+        updateTimerDomOnly();
+        timerRafId = requestAnimationFrame(tickDrillTimer);
+      }
+
+      function startDrillTimer() {
+        const startFrom =
+          ui.drill.phase === "paused" && ui.drill.remainingMs > 0
+            ? ui.drill.remainingMs
+            : DRILL_DURATION_MS;
+        timerEndAt = performance.now() + startFrom;
+        timerLastWholeSec = Math.ceil(startFrom / 1000);
+        ui.drill.remainingMs = startFrom;
+        ui.drill.phase = "running";
+        playTick(false);
+        renderMain();
+        stopTimerRaf();
+        timerRafId = requestAnimationFrame(tickDrillTimer);
+      }
+
+      function pauseDrillTimer() {
+        stopTimerRaf();
+        ui.drill.phase = "paused";
+        renderMain();
+      }
+
+      function resetDrillTimerOnly() {
+        stopTimerRaf();
+        ui.drill.phase = "idle";
+        ui.drill.remainingMs = DRILL_DURATION_MS;
+        timerLastWholeSec = 10;
+        renderMain();
+      }
+
+      // --- Web Speech API ---
+      let recognition = null;
+
+      function mapSpeechError(code) {
+        switch (code) {
+          case "not-allowed":
+          case "service-not-allowed":
+            return "マイクの使用が許可されていません。ブラウザの設定を確認するか、テキストで入力してください。";
+          case "no-speech":
+            return "音声が聞き取れませんでした。もう一度マイクを押して話してみてください。";
+          case "audio-capture":
+            return "マイクが見つかりませんでした。テキスト入力をご利用ください。";
+          case "network":
+            return "音声認識の通信に失敗しました。テキスト入力もそのまま使えます。";
+          case "aborted":
+            return "";
+          default:
+            return "音声認識を終了しました。テキスト入力で続けて編集できます。";
+        }
+      }
+
+      function stopSpeech(abortMode = false) {
+        if (recognition) {
+          try {
+            if (abortMode) recognition.abort();
+            else recognition.stop();
+          } catch {
+            // Ignore cleanup errors
+          }
+        }
+        ui.drill.speechListening = false;
+        if (abortMode) ui.drill.speechInterim = "";
+      }
+
+      function startSpeech() {
+        const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Ctor) {
+          ui.drill.speechError =
+            "お使いのブラウザは音声入力に未対応です。テキスト欄からそのまま回答できます。";
+          renderMain();
+          return;
+        }
+        stopSpeech(true);
+        ui.drill.speechError = "";
+        const rec = new Ctor();
+        rec.lang = "ja-JP";
+        rec.continuous = true;
+        rec.interimResults = true;
+
+        rec.onresult = (event) => {
+          let finalText = "";
+          let interimText = "";
+          for (let i = event.resultIndex; i < event.results.length; i += 1) {
+            const res = event.results[i];
+            const text = (res[0] && res[0].transcript) || "";
+            if (res.isFinal) finalText += text;
+            else interimText += text;
+          }
+          ui.drill.speechInterim = interimText;
+          if (finalText.trim()) {
+            const prev = ui.drill.answer.trim();
+            const needsSpace = prev && !/[。、！？\s]$/.test(prev);
+            ui.drill.answer = prev ? `${prev}${needsSpace ? " " : ""}${finalText.trim()}` : finalText.trim();
+            ui.drill.justSaved = false;
+            ui.drill.speechInterim = "";
+          }
+          renderMain();
+        };
+
+        rec.onerror = (event) => {
+          const msg = mapSpeechError(event.error);
+          if (msg) ui.drill.speechError = msg;
+          ui.drill.speechListening = false;
+          ui.drill.speechInterim = "";
+          renderMain();
+        };
+
+        rec.onend = () => {
+          ui.drill.speechListening = false;
+          ui.drill.speechInterim = "";
+          if (ui.activeTab === "drill") renderMain();
+        };
+
+        recognition = rec;
+        try {
+          rec.start();
+          ui.drill.speechListening = true;
+          if (ui.drill.phase === "idle") {
+            startDrillTimer();
+          } else {
+            renderMain();
+          }
+        } catch {
+          ui.drill.speechListening = false;
+          ui.drill.speechError = "音声入力を開始できませんでした。テキスト入力をご利用ください。";
+          renderMain();
+        }
+      }
+
+      function loadPrompt(nextPrompt) {
+        stopSpeech(true);
+        stopTimerRaf();
+        ui.drill.activePrompt = nextPrompt;
+        ui.drill.answer = "";
+        ui.drill.selectedTags = [...(nextPrompt.suggestedTags || [])];
+        ui.drill.extraTagsText = "";
+        ui.drill.justSaved = false;
+        ui.drill.phase = "idle";
+        ui.drill.remainingMs = DRILL_DURATION_MS;
+        timerLastWholeSec = 10;
+        renderMain();
+      }
+
+      function pickNextPrompt(pool, currentId) {
+        if (!pool.length) return null;
+        if (pool.length === 1) return pool[0];
+        const candidates = pool.filter((p) => p.id !== currentId);
+        const src = candidates.length ? candidates : pool;
+        return src[Math.floor(Math.random() * src.length)];
+      }
+
+      function switchTab(tabId) {
+        if (ui.activeTab === "drill" && tabId !== "drill") {
+          stopSpeech(true);
+          if (ui.drill.phase === "running") {
+            stopTimerRaf();
+            ui.drill.phase = "paused";
+          }
+        }
+        ui.activeTab = tabId;
+        renderAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      // --- Render Header & Navigation ---
+      function renderChrome() {
+        const todayEl = document.getElementById("header-today-count");
+        const vocabEl = document.getElementById("header-vocab-count");
+        if (todayEl) todayEl.textContent = String(getTodayDrillCount());
+        if (vocabEl) vocabEl.textContent = String(appState.vocabItems.length);
+
+        const unresolved = appState.triageItems.filter((i) => !i.resolved).length;
+
+        const desktopList = document.getElementById("desktop-tablist");
+        if (desktopList) {
+          desktopList.innerHTML = TABS.map((tab) => {
+            const active = ui.activeTab === tab.id;
+            const badge =
+              tab.id === "triage" && unresolved > 0
+                ? unresolved
+                : tab.id === "vocab"
+                  ? appState.vocabItems.length
+                  : null;
+            return `
+              <button
+                id="desktop-tab-${tab.id}"
+                type="button"
+                role="tab"
+                data-tab="${tab.id}"
+                aria-selected="${active}"
+                class="mb-pressable flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 text-sm font-extrabold ${
+                  active
+                    ? "bg-white text-[#DF4F37] shadow-[0_3px_10px_rgba(40,30,15,0.08)]"
+                    : "text-[#535D70] hover:text-[#1D2432]"
+                }"
+              >
+                ${iconSvg(tab.icon, "h-4 w-4 shrink-0")}
+                <span>${tab.label}</span>
+                ${
+                  badge !== null
+                    ? `<span class="mb-num rounded-full px-1.5 py-0.5 text-[11px] leading-none font-extrabold ${
+                        active ? "bg-[#FFF0EC] text-[#C53E28]" : "bg-[#EAE2D2] text-[#535D70]"
+                      }">${badge}</span>`
+                    : ""
+                }
+              </button>
+            `;
+          }).join("");
+        }
+
+        const mobileList = document.getElementById("mobile-tablist");
+        if (mobileList) {
+          mobileList.innerHTML = TABS.map((tab) => {
+            const active = ui.activeTab === tab.id;
+            const badge =
+              tab.id === "triage" && unresolved > 0
+                ? unresolved
+                : tab.id === "vocab"
+                  ? appState.vocabItems.length
+                  : null;
+            return `
+              <button
+                id="mobile-tab-${tab.id}"
+                type="button"
+                role="tab"
+                data-tab="${tab.id}"
+                aria-selected="${active}"
+                class="mb-pressable relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 ${
+                  active ? "bg-[#FFF0EC] text-[#DF4F37]" : "text-[#616B7D] hover:text-[#1D2432]"
+                }"
+              >
+                <span class="relative">
+                  ${iconSvg(tab.icon, "h-5 w-5")}
+                  ${
+                    badge !== null
+                      ? `<span class="mb-num absolute -top-1.5 -right-3 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-extrabold ${
+                          active ? "bg-[#DF4F37] text-white" : "bg-[#E7DECB] text-[#1D2432]"
+                        }">${badge}</span>`
+                      : ""
+                  }
+                </span>
+                <span class="text-[11px] leading-tight font-extrabold">${tab.shortLabel}</span>
+              </button>
+            `;
+          }).join("");
+        }
+      }
+
+      // --- Tab 1: Thinking Flow ---
+      function renderFlowTab() {
+        const checkedSet = new Set(appState.checkedIds);
+        const completed = PRE_REHEARSAL_CHECKS.filter((c) => checkedSet.has(c.id)).length;
+        const total = PRE_REHEARSAL_CHECKS.length;
+        const pct = Math.round((completed / total) * 100);
+        const allReady = completed === total;
+
+        const stepsHtml = THINKING_STEPS.map((step, idx) => {
+          const isOpen = ui.expandedStepId === step.id;
+          const cat = CATEGORY_MAP[step.focusCategory];
+          const isLast = idx === THINKING_STEPS.length - 1;
+          return `
+            <li class="relative">
+              ${
+                !isLast
+                  ? `<div aria-hidden="true" class="pointer-events-none absolute top-14 left-7 z-0 h-[calc(100%-2.25rem)] w-0.5 rounded-full bg-[#E5D9C3]"></div>`
+                  : ""
+              }
+              <article class="mb-card relative z-10 overflow-hidden ${isOpen ? "shadow-[0_10px_24px_rgba(40,30,15,0.08)]" : ""}">
+                <button
+                  id="thinking-step-toggle-${step.stepNumber}"
+                  type="button"
+                  data-action="toggle-step"
+                  data-step-id="${step.id}"
+                  aria-expanded="${isOpen}"
+                  class="flex w-full items-start gap-3.5 p-4 text-left sm:p-5"
+                >
+                  <div class="mb-num flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-extrabold text-white shadow-sm" style="background-color:${cat.accentColor}">
+                    0${step.stepNumber}
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <h3 class="text-base font-extrabold text-[#1D2432] sm:text-lg">${escapeHtml(step.title)}</h3>
+                      ${iconSvg("chevron", `h-5 w-5 shrink-0 text-[#6E7789] transition-transform duration-200 ${isOpen ? "rotate-180 text-[#DF4F37]" : ""}`)}
+                    </div>
+                    <p class="mt-0.5 text-xs font-semibold text-[#6E7789]">${escapeHtml(step.subtitle)}</p>
+                    <p class="mt-2 text-sm leading-relaxed text-[#394152]">${escapeHtml(step.summary)}</p>
+                  </div>
+                </button>
+                ${
+                  isOpen
+                    ? `
+                      <div class="border-t border-[#F0E8DA] bg-[#FFFDF9] px-4 pt-3.5 pb-4 sm:px-5 sm:pb-5">
+                        <div class="grid gap-3 sm:grid-cols-2">
+                          <div class="rounded-2xl border border-[#F6D5CE] bg-[#FFF4F1] p-3.5">
+                            <p class="text-xs font-extrabold tracking-wide text-[#B53723]">ミクロ視点の落とし穴</p>
+                            <p class="mt-1.5 text-sm leading-relaxed text-[#3B2622]">${escapeHtml(step.microTrap)}</p>
+                          </div>
+                          <div class="rounded-2xl border border-[#C6E8DA] bg-[#EFFAF5] p-3.5">
+                            <p class="text-xs font-extrabold tracking-wide text-[#176C4F]">マクロ視点の問いかけ</p>
+                            <p class="mt-1.5 text-sm font-medium leading-relaxed text-[#1B3A30]">${escapeHtml(step.macroQuestion)}</p>
+                          </div>
+                        </div>
+                        <div class="mt-3 flex flex-col gap-3 rounded-2xl border border-[#F1DFB6] bg-[#FEF9EC] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                          <div class="min-w-0">
+                            <p class="text-xs font-extrabold text-[#A16207]">合奏でのワンアクション</p>
+                            <p class="mt-1 text-sm font-semibold text-[#3C2E14]">${escapeHtml(step.conductorCue)}</p>
+                          </div>
+                          ${
+                            step.stepNumber === 4
+                              ? `<button type="button" data-action="jump-drill" class="mb-pressable inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#DF4F37] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#C53E28]">10秒ドリルで練習 ${iconSvg("arrow-right", "h-3.5 w-3.5")}</button>`
+                              : `<button type="button" data-action="jump-triage-cat" data-category="${step.focusCategory}" class="mb-pressable inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E5CFA2] bg-white px-3.5 py-2 text-xs font-bold text-[#5A4217] hover:bg-[#FFFBF0]">「${escapeHtml(cat.label)}」の課題を見る</button>`
+                          }
+                        </div>
+                      </div>
+                    `
+                    : ""
+                }
+              </article>
+            </li>
+          `;
+        }).join("");
+
+        const checksHtml = PRE_REHEARSAL_CHECKS.map((item) => {
+          const checked = checkedSet.has(item.id);
+          return `
+            <li>
+              <button
+                id="precheck-${item.id}"
+                type="button"
+                role="checkbox"
+                aria-checked="${checked}"
+                data-action="toggle-check"
+                data-check-id="${item.id}"
+                class="mb-pressable flex min-h-[54px] w-full items-start gap-3 rounded-2xl border p-3.5 text-left ${
+                  checked ? "border-[#BCE3D4] bg-[#F1FBF7]" : "border-[#ECE4D4] bg-[#FFFDF9] hover:border-[#D9CCB4]"
+                }"
+              >
+                <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 transition-colors ${
+                  checked ? "border-[#1F8A65] bg-[#1F8A65] text-white" : "border-[#CFC2AA] bg-white text-transparent"
+                }">
+                  ${iconSvg("check", "h-3.5 w-3.5")}
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm font-bold ${
+                    checked ? "text-[#175B43] line-through decoration-[#1F8A65]/50" : "text-[#1D2432]"
+                  }">${escapeHtml(item.label)}</span>
+                  <span class="mt-0.5 block text-xs text-[#616B7D]">${escapeHtml(item.hint)}</span>
+                </span>
+              </button>
+            </li>
+          `;
+        }).join("");
+
+        return `
+          <div class="mb-tab-panel space-y-6">
+            <section aria-labelledby="flow-hero-heading" class="mb-card-elevated relative overflow-hidden p-5 sm:p-6">
+              <div aria-hidden="true" class="pointer-events-none absolute -top-10 -right-10 h-36 w-36 rounded-full" style="background:radial-gradient(circle, rgba(223,79,55,0.14) 0%, rgba(217,138,26,0.06) 55%, transparent 72%)"></div>
+              <div class="relative space-y-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-[#FFF0EC] px-3 py-1 text-xs font-bold text-[#C53E28]">
+                    ${iconSvg("sparkle", "h-3.5 w-3.5")} 指揮者の思考フレーム
+                  </span>
+                  <span class="text-xs font-medium text-[#6E7789]">ミクロに迷う前に、森を見渡す4ステップ</span>
+                </div>
+                <h2 id="flow-hero-heading" class="text-xl font-extrabold tracking-tight text-[#1D2432] sm:text-2xl">
+                  全体像から「ひと言の指示」へつなぐ思考の型
+                </h2>
+                <p class="text-sm leading-relaxed text-[#535D70]">
+                  合奏中に細かいミスが気になり始めたら、一度視線を上げて
+                  <strong class="font-bold text-[#1D2432]">「全体像 → 構造・バランス → 音色・表現 → 具体的な指示」</strong>
+                  の順にたどり直しましょう。各ステップをタップすると、ミクロ視点からの切り替えヒントを確認できます。
+                </p>
+                <div class="flex flex-wrap gap-2.5 pt-1">
+                  <button id="flow-start-drill-btn" type="button" data-action="jump-drill" class="mb-pressable inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#DF4F37] px-4 py-2.5 text-sm font-bold text-white shadow-[0_6px_16px_rgba(223,79,55,0.24)] hover:bg-[#C53E28]">
+                    ${iconSvg("timer", "h-4 w-4")} 10秒・比喩変換ドリルへ ${iconSvg("arrow-right", "h-4 w-4")}
+                  </button>
+                  <button id="flow-open-triage-btn" type="button" data-action="jump-triage-cat" data-category="all" class="mb-pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E7DECB] bg-[#FAF7F0] px-4 py-2.5 text-sm font-bold text-[#1D2432] hover:bg-[#F4EFE4]">
+                    合奏の課題を仕分ける
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <section aria-labelledby="thinking-steps-heading" class="space-y-3">
+              <div class="flex items-baseline justify-between px-1">
+                <h2 id="thinking-steps-heading" class="text-base font-extrabold text-[#1D2432] sm:text-lg">4ステップ思考フロー</h2>
+                <span class="text-xs font-medium text-[#6E7789]">タップで詳細を開閉</span>
+              </div>
+              <ol class="relative space-y-3">${stepsHtml}</ol>
+            </section>
+
+            <section aria-labelledby="pre-rehearsal-heading" class="mb-card p-5 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 id="pre-rehearsal-heading" class="text-base font-extrabold text-[#1D2432] sm:text-lg">合奏前 5つのチェックポイント</h2>
+                  <p class="mt-0.5 text-xs text-[#6E7789]">指揮台に立つ前の1分で頭をマクロモードに切り替え</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="checklist-progress-label" class="mb-num rounded-full bg-[#FAF4E8] px-3 py-1 text-sm font-extrabold text-[#1D2432]">${completed} / ${total}</span>
+                  ${
+                    completed > 0
+                      ? `<button id="checklist-uncheck-all-btn" type="button" data-action="reset-checks" class="mb-pressable min-h-[36px] rounded-lg border border-[#E7DECB] bg-white px-2.5 py-1 text-xs font-semibold text-[#535D70] hover:bg-[#FAF7F0]">チェックを外す</button>`
+                      : ""
+                  }
+                </div>
+              </div>
+              <div class="mt-3.5 h-2.5 w-full overflow-hidden rounded-full bg-[#F2ECE0]" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="合奏前チェックの進捗">
+                <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%;background-color:${allReady ? "#1F8A65" : "#DF4F37"}"></div>
+              </div>
+              ${
+                allReady
+                  ? `<div class="mb-celebrate mt-3.5 flex items-center gap-2.5 rounded-2xl border border-[#B7E4D3] bg-[#E8F7F1] px-4 py-3 text-sm font-bold text-[#145C43]">${iconSvg("sparkle", "h-5 w-5 shrink-0 text-[#1F8A65]")}<span>準備バッチリ！視線は広く、言葉は短く。今日の合奏を楽しもう！</span></div>`
+                  : ""
+              }
+              <ul class="mt-4 space-y-2.5">${checksHtml}</ul>
+            </section>
+          </div>
+        `;
+      }
+
+      // --- Tab 2: Issue Triage ---
+      function renderTriageTab() {
+        const t = ui.triage;
+        const counts = { all: appState.triageItems.length, structure: 0, balance: 0, tone: 0, other: 0 };
+        for (const item of appState.triageItems) counts[item.category] += 1;
+        const unresolvedCount = appState.triageItems.filter((i) => !i.resolved).length;
+
+        const filtered = appState.triageItems.filter((item) => {
+          if (t.filter !== "all" && item.category !== t.filter) return false;
+          if (t.hideResolved && item.resolved) return false;
+          return true;
+        });
+
+        const activeCat = CATEGORY_MAP[t.category];
+
+        const formHtml = t.formOpen
+          ? `
+            <form id="triage-add-form" class="mt-4 space-y-4 rounded-2xl border border-[#EFE6D6] bg-[#FFFDF9] p-4">
+              <div>
+                <span class="block text-xs font-extrabold text-[#535D70]">1. 課題のカテゴリを選ぶ</span>
+                <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  ${ISSUE_CATEGORIES.map((cat) => {
+                    const sel = t.category === cat.id;
+                    return `<button type="button" data-action="triage-set-cat" data-category="${cat.id}" class="mb-pressable flex min-h-[44px] items-center justify-center rounded-xl border px-3 py-2 text-xs font-extrabold sm:text-sm" style="background-color:${sel ? cat.accentColor : cat.softBg};border-color:${sel ? cat.accentColor : cat.borderColor};color:${sel ? "#FFFFFF" : cat.badgeText}">${cat.label}</button>`;
+                  }).join("")}
+                </div>
+                <p class="mt-1.5 text-xs text-[#6E7789]">${escapeHtml(activeCat.description)}</p>
+              </div>
+
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label for="triage-piece-input" class="block text-xs font-extrabold text-[#535D70]">曲名・練習番号（任意）</label>
+                  <input id="triage-piece-input" type="text" value="${escapeHtml(t.pieceRef)}" placeholder="例：課題曲Ⅱ [D] 8小節前〜" class="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#DFD5C2] bg-white px-3.5 py-2 text-sm text-[#1D2432] placeholder:text-[#98A0B0] focus:border-[#DF4F37] focus:outline-none" />
+                </div>
+                <div>
+                  <span class="block text-xs font-extrabold text-[#535D70]">優先度</span>
+                  <div class="mt-1.5 flex gap-2">
+                    ${PRIORITY_OPTIONS.map((opt) => {
+                      const active = t.priority === opt.id;
+                      return `<button type="button" data-action="triage-set-prio" data-priority="${opt.id}" class="mb-pressable min-h-[44px] flex-1 rounded-xl border px-2 text-xs font-bold ${active ? "border-[#1D2432] bg-[#1D2432] text-white" : "border-[#E5DCC9] bg-white text-[#535D70] hover:bg-[#FAF7F0]"}">${opt.label}</button>`;
+                    }).join("")}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label for="triage-symptom-input" class="block text-xs font-extrabold text-[#535D70]">2. 合奏で起きた現象・課題 <span class="text-[#DF4F37]">*</span></label>
+                <textarea id="triage-symptom-input" rows="2" required placeholder="例：サビ手前でテンポが前傾して音が軽くなる" class="mt-1.5 w-full rounded-xl border border-[#DFD5C2] bg-white px-3.5 py-2.5 text-sm text-[#1D2432] placeholder:text-[#98A0B0] focus:border-[#DF4F37] focus:outline-none">${escapeHtml(t.symptom)}</textarea>
+                <div class="mt-2 flex flex-wrap gap-1.5">
+                  ${activeCat.quickTemplates
+                    .map(
+                      (tpl, idx) =>
+                        `<button type="button" data-action="triage-use-template" data-tpl-index="${idx}" class="mb-pressable rounded-full border border-[#E7DECB] bg-[#FAF7F0] px-2.5 py-1 text-xs font-medium text-[#535D70] hover:bg-[#F3ECDF]">+ ${escapeHtml(tpl)}</button>`
+                    )
+                    .join("")}
+                </div>
+              </div>
+
+              <div>
+                <label for="triage-macro-note-input" class="block text-xs font-extrabold text-[#535D70]">3. マクロ視点の処方箋・比喩メモ（任意）</label>
+                <textarea id="triage-macro-note-input" rows="2" placeholder="例：大きな客船が進むように重心を低く保ち、低音から広げる" class="mt-1.5 w-full rounded-xl border border-[#DFD5C2] bg-white px-3.5 py-2.5 text-sm text-[#1D2432] placeholder:text-[#98A0B0] focus:border-[#DF4F37] focus:outline-none">${escapeHtml(t.macroNote)}</textarea>
+              </div>
+
+              <div class="flex justify-end">
+                <button id="triage-submit-btn" type="submit" class="mb-pressable inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#1D2432] px-5 py-2.5 text-sm font-extrabold text-white hover:bg-[#2F394D] sm:w-auto">
+                  ${iconSvg("plus", "h-4 w-4")} この課題を仕分けリストへ登録
+                </button>
+              </div>
+            </form>
+          `
+          : "";
+
+        const listHtml = !filtered.length
+          ? `<div class="mb-card p-8 text-center"><p class="text-base font-bold text-[#1D2432]">該当する課題はまだありません</p><p class="mt-1 text-xs text-[#6E7789]">上のフォームから合奏の気づきをメモして仕分けてみましょう</p></div>`
+          : filtered
+              .map((item) => {
+                const cat = CATEGORY_MAP[item.category];
+                const prio = PRIORITY_OPTIONS.find((p) => p.id === item.priority) || PRIORITY_OPTIONS[1];
+                if (t.editingId === item.id && t.editDraft) {
+                  const d = t.editDraft;
+                  return `
+                    <article class="mb-card p-4 sm:p-5 space-y-3">
+                      <div class="flex flex-wrap gap-1.5">
+                        ${ISSUE_CATEGORIES.map((c) => `<button type="button" data-action="triage-edit-cat" data-category="${c.id}" class="min-h-[38px] rounded-lg border px-3 text-xs font-extrabold" style="background-color:${d.category === c.id ? c.accentColor : c.softBg};border-color:${d.category === c.id ? c.accentColor : c.borderColor};color:${d.category === c.id ? "#FFFFFF" : c.badgeText}">${c.label}</button>`).join("")}
+                      </div>
+                      <div class="grid gap-2.5 sm:grid-cols-2">
+                        <input id="triage-edit-piece" type="text" value="${escapeHtml(d.pieceRef)}" placeholder="曲名・練習番号" class="min-h-[42px] w-full rounded-xl border border-[#DFD5C2] bg-white px-3 text-sm text-[#1D2432]" />
+                        <div class="flex gap-1.5">
+                          ${PRIORITY_OPTIONS.map((opt) => `<button type="button" data-action="triage-edit-prio" data-priority="${opt.id}" class="min-h-[42px] flex-1 rounded-xl border text-xs font-bold ${d.priority === opt.id ? "border-[#1D2432] bg-[#1D2432] text-white" : "border-[#E5DCC9] bg-white text-[#535D70]"}">${opt.label}</button>`).join("")}
+                        </div>
+                      </div>
+                      <textarea id="triage-edit-symptom" rows="2" class="w-full rounded-xl border border-[#DFD5C2] bg-white p-3 text-sm text-[#1D2432]">${escapeHtml(d.symptom)}</textarea>
+                      <textarea id="triage-edit-note" rows="2" placeholder="マクロ視点の処方箋・比喩メモ" class="w-full rounded-xl border border-[#DFD5C2] bg-white p-3 text-sm text-[#1D2432]">${escapeHtml(d.macroNote)}</textarea>
+                      <div class="flex justify-end gap-2">
+                        <button type="button" data-action="triage-edit-cancel" class="min-h-[42px] rounded-xl border border-[#E7DECB] bg-white px-4 text-xs font-bold text-[#535D70]">キャンセル</button>
+                        <button type="button" data-action="triage-edit-save" data-id="${item.id}" class="min-h-[42px] rounded-xl bg-[#DF4F37] px-4 text-xs font-extrabold text-white">変更を保存</button>
+                      </div>
+                    </article>
+                  `;
+                }
+
+                return `
+                  <article class="mb-card p-4 sm:p-5 ${item.resolved ? "opacity-75" : ""}">
+                    <div class="space-y-3">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-extrabold" style="background-color:${cat.softBg};border-color:${cat.borderColor};color:${cat.badgeText}">${cat.label}</span>
+                          <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${prio.cls}">${prio.label}</span>
+                          ${item.pieceRef ? `<span class="inline-flex items-center rounded-full bg-[#F5F0E6] px-2.5 py-0.5 text-xs font-semibold text-[#4B5365]">${escapeHtml(item.pieceRef)}</span>` : ""}
+                        </div>
+                        <button type="button" data-action="triage-toggle-resolve" data-id="${item.id}" class="mb-pressable inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold ${
+                          item.resolved
+                            ? "border-[#1F8A65] bg-[#1F8A65] text-white"
+                            : "border-[#DDD2BE] bg-[#FFFDF9] text-[#535D70] hover:border-[#1F8A65] hover:text-[#156348]"
+                        }">
+                          ${iconSvg("check", "h-3.5 w-3.5")} ${item.resolved ? "解決済み" : "解決にする"}
+                        </button>
+                      </div>
+
+                      <p class="text-base font-bold leading-snug ${item.resolved ? "text-[#6E7789] line-through" : "text-[#1D2432]"}">${escapeHtml(item.symptom)}</p>
+
+                      ${
+                        item.macroNote
+                          ? `<div class="rounded-2xl border border-[#F0E3C4] bg-[#FFFBF2] px-3.5 py-2.5"><p class="text-[11px] font-extrabold text-[#9A5B04]">マクロ処方箋・比喩メモ</p><p class="mt-0.5 text-sm font-medium text-[#2E3646]">${escapeHtml(item.macroNote)}</p></div>`
+                          : ""
+                      }
+
+                      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[#F3ECE0] pt-3">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <button type="button" data-action="triage-to-drill" data-id="${item.id}" class="mb-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#FFF0EC] px-3 py-1.5 text-xs font-extrabold text-[#C53E28] hover:bg-[#FFE3DC]">
+                            ${iconSvg("timer", "h-3.5 w-3.5")} 10秒ドリルで言い換える ${iconSvg("arrow-right", "h-3 w-3")}
+                          </button>
+                          ${
+                            item.macroNote
+                              ? `<button type="button" data-action="triage-to-vocab" data-id="${item.id}" class="mb-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#DCE8F2] bg-[#F2F8FD] px-3 py-1.5 text-xs font-extrabold text-[#155580] hover:bg-[#E4F1FA]">${iconSvg("book", "h-3.5 w-3.5")} メモを語彙へ</button>`
+                              : ""
+                          }
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                          <button type="button" data-action="triage-edit-start" data-id="${item.id}" aria-label="この課題を編集" class="mb-pressable inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#EAE1D0] bg-white text-[#535D70] hover:bg-[#FAF7F0]">${iconSvg("edit", "h-4 w-4")}</button>
+                          <button type="button" data-action="triage-delete" data-id="${item.id}" aria-label="この課題を削除" class="mb-pressable inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#EAE1D0] bg-white text-[#8B5650] hover:border-[#F2C6BE] hover:bg-[#FFF0EC] hover:text-[#C53E28]">${iconSvg("trash", "h-4 w-4")}</button>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                `;
+              })
+              .join("");
+
+        return `
+          <div class="mb-tab-panel space-y-5">
+            <section class="mb-card p-4 sm:p-5">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-lg font-extrabold text-[#1D2432]">合奏の課題をマクロ視点で仕分け</h2>
+                  <p class="mt-0.5 text-xs text-[#616B7D]">気になった現象をまずカテゴリに振り分けると、本質的な処方箋が見えてきます</p>
+                </div>
+                <button id="triage-toggle-form-btn" type="button" data-action="triage-toggle-form" class="mb-pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#DF4F37] px-4 py-2 text-sm font-bold text-white shadow-[0_6px_14px_rgba(223,79,55,0.22)] hover:bg-[#C53E28]">
+                  ${iconSvg("plus", "h-4 w-4")} ${t.formOpen ? "入力フォームを閉じる" : "課題を追加"}
+                </button>
+              </div>
+              ${formHtml}
+            </section>
+
+            <section aria-label="課題フィルター" class="space-y-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="triage-filter-all" type="button" data-action="triage-filter" data-category="all" class="mb-pressable min-h-[40px] rounded-full border px-3.5 py-1.5 text-xs font-extrabold ${
+                  t.filter === "all" ? "border-[#1D2432] bg-[#1D2432] text-white" : "border-[#E5DCC9] bg-white text-[#535D70]"
+                }">すべて <span class="mb-num ml-1 opacity-80">${counts.all}</span></button>
+                ${ISSUE_CATEGORIES.map((cat) => {
+                  const active = t.filter === cat.id;
+                  return `<button id="triage-filter-${cat.id}" type="button" data-action="triage-filter" data-category="${cat.id}" class="mb-pressable min-h-[40px] rounded-full border px-3.5 py-1.5 text-xs font-extrabold" style="background-color:${active ? cat.accentColor : "#FFFFFF"};border-color:${active ? cat.accentColor : cat.borderColor};color:${active ? "#FFFFFF" : cat.badgeText}">${cat.label} <span class="mb-num ml-1 opacity-85">${counts[cat.id]}</span></button>`;
+                }).join("")}
+              </div>
+
+              <div class="flex items-center justify-between px-1">
+                <p class="text-xs font-semibold text-[#616B7D]">未解決 <span class="mb-num font-extrabold text-[#1D2432]">${unresolvedCount}</span> 件 ／ 全 <span class="mb-num font-extrabold text-[#1D2432]">${appState.triageItems.length}</span> 件</p>
+                <button id="triage-hide-resolved-toggle" type="button" data-action="triage-toggle-hide-resolved" class="mb-pressable min-h-[36px] rounded-lg border px-3 py-1 text-xs font-bold ${
+                  t.hideResolved ? "border-[#1F8A65] bg-[#E8F7F1] text-[#156348]" : "border-[#E7DECB] bg-white text-[#535D70]"
+                }">${t.hideResolved ? "未解決のみ表示中" : "未解決だけ見る"}</button>
+              </div>
+            </section>
+
+            <section aria-label="仕分け済み課題一覧" class="space-y-3">${listHtml}</section>
+          </div>
+        `;
+      }
+
+      // --- Tab 3: 10s Metaphor Drill ---
+      function renderDrillTab() {
+        const d = ui.drill;
+        const allPrompts = getAllPrompts();
+        const prompt = d.activePrompt || allPrompts[0];
+        const cat = CATEGORY_MAP[prompt.category];
+
+        const ratio = d.remainingMs / DRILL_DURATION_MS;
+        const dashOffset = RING_CIRCUMFERENCE * (1 - ratio);
+        const whole = Math.ceil(d.remainingMs / 1000);
+        const urgent = d.phase === "running" && whole <= 3 && whole > 0;
+        const ringColor =
+          d.phase === "finished"
+            ? "#D98A1A"
+            : urgent
+              ? "#DF4F37"
+              : whole <= 5 && d.phase === "running"
+                ? "#D98A1A"
+                : "#1F8A65";
+
+        const customListHtml = appState.customPrompts.length
+          ? `<ul class="space-y-2">${appState.customPrompts
+              .map((cp) => {
+                const c = CATEGORY_MAP[cp.category];
+                return `
+                  <li class="flex items-center justify-between gap-2 rounded-2xl border border-[#ECE4D4] bg-white px-3.5 py-2.5">
+                    <div class="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
+                      <span class="rounded-full px-2 py-0.5 text-[11px] font-extrabold" style="background-color:${c.softBg};color:${c.badgeText}">${c.shortLabel}</span>
+                      <span class="truncate text-sm font-bold text-[#1D2432]">${escapeHtml(cp.text)}</span>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-1.5">
+                      <button type="button" data-action="drill-try-custom" data-id="${cp.id}" class="mb-pressable min-h-[36px] rounded-lg bg-[#FFF0EC] px-2.5 text-xs font-extrabold text-[#C53E28]">挑戦</button>
+                      <button type="button" data-action="drill-delete-custom" data-id="${cp.id}" aria-label="このカスタムお題を削除" class="mb-pressable inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[#EAE1D0] text-[#8B5650] hover:bg-[#FFF0EC]">${iconSvg("trash", "h-3.5 w-3.5")}</button>
+                    </div>
+                  </li>
+                `;
+              })
+              .join("")}</ul>`
+          : "";
+
+        return `
+          <div class="mb-tab-panel space-y-5">
+            <section class="flex flex-wrap items-center justify-between gap-2.5 px-0.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="drill-deck-all" type="button" data-action="drill-deck-cat" data-category="all" class="mb-pressable min-h-[38px] rounded-full border px-3 py-1 text-xs font-extrabold ${
+                  d.deckCategory === "all" ? "border-[#1D2432] bg-[#1D2432] text-white" : "border-[#E5DCC9] bg-white text-[#535D70]"
+                }">全お題 (${allPrompts.length})</button>
+                ${ISSUE_CATEGORIES.map((c) => {
+                  const count = allPrompts.filter((p) => p.category === c.id).length;
+                  const active = d.deckCategory === c.id;
+                  return `<button id="drill-deck-${c.id}" type="button" data-action="drill-deck-cat" data-category="${c.id}" class="mb-pressable min-h-[38px] rounded-full border px-3 py-1 text-xs font-extrabold" style="background-color:${active ? c.accentColor : "#FFFFFF"};border-color:${active ? c.accentColor : c.borderColor};color:${active ? "#FFFFFF" : c.badgeText}">${c.shortLabel} (${count})</button>`;
+                }).join("")}
+              </div>
+
+              <span class="mb-num inline-flex items-center gap-1.5 rounded-full border border-[#F0DCAD] bg-[#FEF6E4] px-3 py-1 text-xs font-extrabold text-[#9A5B04]">
+                ${iconSvg("sparkle", "h-3.5 w-3.5 text-[#D98A1A]")}
+                今日 ${getTodayDrillCount()} 回 ／ 累計 ${appState.drillStats.totalCompleted} 回
+              </span>
+            </section>
+
+            <section aria-labelledby="drill-prompt-heading" class="mb-card-elevated overflow-hidden p-5 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-extrabold" style="background-color:${cat.softBg};border-color:${cat.borderColor};color:${cat.badgeText}">${cat.label}</span>
+                  ${prompt.isCustom ? `<span class="inline-flex items-center rounded-full bg-[#FEF6E4] px-2.5 py-1 text-xs font-bold text-[#9A5B04]">カスタムお題</span>` : ""}
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="drill-sound-toggle" type="button" data-action="drill-toggle-sound" aria-label="${d.soundEnabled ? "効果音をオフにする" : "効果音をオンにする"}" class="mb-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold ${
+                    d.soundEnabled ? "border-[#E7DECB] bg-[#FFFDF9] text-[#1D2432]" : "border-[#E7DECB] bg-[#F5F1E8] text-[#838C9E]"
+                  }">
+                    ${iconSvg(d.soundEnabled ? "volume-on" : "volume-off", "h-4 w-4")}
+                    <span class="hidden sm:inline">${d.soundEnabled ? "音ON" : "音OFF"}</span>
+                  </button>
+                  <button id="drill-next-prompt-btn" type="button" data-action="drill-next-prompt" class="mb-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E7DECB] bg-[#FAF7F0] px-3.5 text-xs font-extrabold text-[#1D2432] hover:bg-[#F3ECE0]">
+                    ${iconSvg("shuffle", "h-4 w-4 text-[#DF4F37]")} 別のお題
+                  </button>
+                </div>
+              </div>
+
+              <div class="mt-5 grid items-center gap-5 sm:grid-cols-[1fr_auto]">
+                <div class="min-w-0 space-y-2.5">
+                  <p class="text-xs font-extrabold tracking-wide text-[#DF4F37]">この音楽的要求を「10秒で比喩」に変換！</p>
+                  <h2 id="drill-prompt-heading" class="text-2xl font-extrabold leading-snug tracking-tight text-[#1D2432] sm:text-3xl">
+                    「${escapeHtml(prompt.text)}」
+                  </h2>
+                  ${prompt.hint ? `<p class="rounded-xl bg-[#FAF7F0] px-3.5 py-2 text-xs leading-relaxed text-[#535D70]">ヒント：${escapeHtml(prompt.hint)}</p>` : ""}
+                </div>
+
+                <div class="flex flex-col items-center gap-2.5">
+                  <div id="drill-timer-wrap" class="relative flex h-32 w-32 items-center justify-center ${urgent ? "mb-timer-urgent" : ""}">
+                    <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90" aria-hidden="true">
+                      <circle cx="60" cy="60" r="${RING_RADIUS}" fill="none" stroke="#F1EAE0" stroke-width="9" />
+                      <circle id="drill-timer-ring" cx="60" cy="60" r="${RING_RADIUS}" fill="none" stroke="${ringColor}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${RING_CIRCUMFERENCE}" stroke-dashoffset="${dashOffset}" style="transition:stroke 180ms ease" />
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                      <span id="drill-timer-display" class="mb-num text-3xl font-extrabold tracking-tight" style="color:${ringColor}">${(d.remainingMs / 1000).toFixed(1)}</span>
+                      <span id="drill-timer-sublabel" class="text-[11px] font-bold text-[#6E7789]">${
+                        d.phase === "finished" ? "タイムアップ" : d.phase === "running" ? "あと秒" : "10秒ドリル"
+                      }</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    ${
+                      d.phase === "running"
+                        ? `<button id="drill-pause-btn" type="button" data-action="drill-pause" class="mb-pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#DFD5C2] bg-white px-4 text-xs font-extrabold text-[#1D2432]">${iconSvg("stop", "h-3.5 w-3.5 text-[#DF4F37]")} 一時停止</button>`
+                        : `<button id="drill-start-btn" type="button" data-action="drill-start" class="mb-pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#DF4F37] px-4 text-xs font-extrabold text-white shadow-[0_6px_14px_rgba(223,79,55,0.24)] hover:bg-[#C53E28]">${iconSvg("play", "h-3.5 w-3.5")} ${d.phase === "paused" ? "再開する" : d.phase === "finished" ? "もう一度10秒" : "10秒スタート"}</button>`
+                    }
+                    ${
+                      d.phase === "paused" || d.phase === "running"
+                        ? `<button id="drill-restart-10s-btn" type="button" data-action="drill-restart-10s" class="mb-pressable min-h-[44px] rounded-xl border border-[#E7DECB] bg-[#FAF7F0] px-3 text-xs font-bold text-[#535D70]">10秒に戻す</button>`
+                        : ""
+                    }
+                  </div>
+                </div>
+              </div>
+
+              ${
+                d.phase === "finished"
+                  ? `<div class="mb-celebrate mt-4 rounded-2xl border border-[#F2D99C] bg-[#FEF9EC] px-4 py-3 text-xs font-bold text-[#8A5104]">10秒経過！浮かんできた言葉をそのまま仕上げて、語彙ストックへ保存しましょう。</div>`
+                  : ""
+              }
+
+              <div class="mt-5 space-y-3 border-t border-[#F0E8DA] pt-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label for="drill-answer-input" class="text-sm font-extrabold text-[#1D2432]">あなたの比喩・イメージ言葉</label>
+                  <div class="relative">
+                    ${d.speechListening ? `<span aria-hidden="true" class="mb-mic-ring pointer-events-none absolute inset-0 rounded-full bg-[#DF4F37]/40"></span>` : ""}
+                    <button id="drill-mic-btn" type="button" data-action="drill-toggle-mic" class="mb-pressable relative inline-flex min-h-[46px] items-center gap-2 rounded-full px-4 py-2 text-sm font-extrabold ${
+                      d.speechListening
+                        ? "bg-[#DF4F37] text-white shadow-[0_8px_18px_rgba(223,79,55,0.3)]"
+                        : "border border-[#E7C6BF] bg-[#FFF2EE] text-[#C53E28] hover:bg-[#FFE5DE]"
+                    }">
+                      ${iconSvg("mic", "h-4 w-4")}
+                      ${
+                        d.speechListening
+                          ? `<span>聞き取り中…</span><span class="inline-flex h-5 items-center gap-0.5"><span class="mb-wave-bar"></span><span class="mb-wave-bar"></span><span class="mb-wave-bar"></span><span class="mb-wave-bar"></span></span>`
+                          : `<span>音声で答える</span>`
+                      }
+                    </button>
+                  </div>
+                </div>
+
+                ${d.speechInterim ? `<div class="rounded-xl border border-[#F5CEC5] bg-[#FFF6F4] px-3.5 py-2 text-xs font-semibold text-[#B33924]">認識中：${escapeHtml(d.speechInterim)}</div>` : ""}
+                ${d.speechError ? `<div role="status" class="rounded-xl border border-[#F1DDA9] bg-[#FEF9EB] px-3.5 py-2 text-xs font-medium text-[#7F4D08]">${escapeHtml(d.speechError)}</div>` : ""}
+                ${
+                  !d.speechSupported && !d.speechError
+                    ? `<p class="text-xs text-[#6E7789]">※ 現在のブラウザは音声認識（Web Speech API）非対応のため、下のテキスト欄から回答できます（Chrome / Safari 等でマイク入力が使えます）。</p>`
+                    : ""
+                }
+
+                <textarea id="drill-answer-input" rows="3" placeholder="例：大きな鐘が鳴ったあとの、空気ごと震えるような重みで！" class="w-full rounded-2xl border border-[#DFD5C2] bg-[#FFFDF9] px-4 py-3 text-base font-medium text-[#1D2432] placeholder:text-[#98A0B0] focus:border-[#DF4F37] focus:bg-white focus:outline-none">${escapeHtml(d.answer)}</textarea>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-bold text-[#616B7D]">タグ：</span>
+                  ${(prompt.suggestedTags || [])
+                    .map((tag) => {
+                      const active = d.selectedTags.includes(tag);
+                      return `<button type="button" data-action="drill-toggle-tag" data-tag="${escapeHtml(tag)}" class="mb-pressable min-h-[34px] rounded-full border px-3 py-0.5 text-xs font-bold ${
+                        active ? "border-[#1F8A65] bg-[#E8F7F1] text-[#156348]" : "border-[#E7DECB] bg-white text-[#6E7789]"
+                      }">#${escapeHtml(tag)}</button>`;
+                    })
+                    .join("")}
+                  <input id="drill-extra-tags-input" type="text" value="${escapeHtml(d.extraTagsText)}" placeholder="追加タグ（スペース区切り）" class="min-h-[34px] min-w-[160px] flex-1 rounded-full border border-[#E5DCC9] bg-white px-3 text-xs text-[#1D2432] placeholder:text-[#9AA2B2] focus:border-[#DF4F37] focus:outline-none" />
+                </div>
+
+                <div class="flex flex-col gap-2.5 pt-1 sm:flex-row sm:items-center">
+                  <button id="drill-save-vocab-btn" type="button" data-action="drill-save-vocab" ${!d.answer.trim() || d.justSaved ? "disabled" : ""} class="mb-pressable inline-flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-extrabold text-white transition-colors disabled:cursor-not-allowed ${
+                    d.justSaved
+                      ? "bg-[#1F8A65]"
+                      : "bg-[#DF4F37] shadow-[0_8px_18px_rgba(223,79,55,0.25)] hover:bg-[#C53E28] disabled:opacity-45"
+                  }">
+                    ${iconSvg("check", "h-5 w-5")}
+                    ${d.justSaved ? "語彙ストックへ保存しました！" : "語彙ストックへワンタップ保存"}
+                  </button>
+                  ${
+                    d.justSaved
+                      ? `
+                        <div class="mb-celebrate flex gap-2">
+                          <button id="drill-saved-next-btn" type="button" data-action="drill-next-prompt" class="mb-pressable inline-flex min-h-[50px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#1D2432] px-4 text-sm font-extrabold text-white hover:bg-[#2F394D]">次のお題へ ${iconSvg("arrow-right", "h-4 w-4")}</button>
+                          <button id="drill-saved-view-vocab-btn" type="button" data-action="jump-vocab" class="mb-pressable inline-flex min-h-[50px] items-center justify-center rounded-2xl border border-[#DFD5C2] bg-white px-4 text-xs font-extrabold text-[#1D2432] hover:bg-[#FAF7F0]">ストックを見る</button>
+                        </div>
+                      `
+                      : ""
+                  }
+                </div>
+              </div>
+            </section>
+
+            <section class="mb-card p-4 sm:p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-base font-extrabold text-[#1D2432]">オリジナルお題を追加・管理</h3>
+                  <p class="text-xs text-[#6E7789]">いま練習中の曲でよく使う音楽的要求をお題プールに加えられます（登録数：<span class="mb-num font-bold text-[#1D2432]">${appState.customPrompts.length}</span>件）</p>
+                </div>
+                <button id="drill-toggle-custom-btn" type="button" data-action="drill-toggle-custom" class="mb-pressable inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#DFD5C2] bg-[#FAF7F0] px-3.5 text-xs font-extrabold text-[#1D2432] hover:bg-[#F2EBE0]">
+                  ${iconSvg("plus", "h-4 w-4 text-[#DF4F37]")} ${d.customDrawerOpen ? "閉じる" : "お題を追加する"}
+                </button>
+              </div>
+              ${
+                d.customDrawerOpen
+                  ? `
+                    <div class="mt-4 space-y-4 border-t border-[#F0E8DA] pt-4">
+                      <form id="drill-add-custom-form" class="space-y-3 rounded-2xl border border-[#EFE6D6] bg-[#FFFDF9] p-4">
+                        <div>
+                          <label for="custom-prompt-text" class="block text-xs font-extrabold text-[#535D70]">新しいお題（音楽的要求） <span class="text-[#DF4F37]">*</span></label>
+                          <input id="custom-prompt-text" type="text" required value="${escapeHtml(d.newPromptText)}" placeholder="例：嵐の前の静けさを保つ、夕焼けのように温かく" class="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#DFD5C2] bg-white px-3.5 text-sm text-[#1D2432] placeholder:text-[#98A0B0] focus:border-[#DF4F37] focus:outline-none" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          ${ISSUE_CATEGORIES.map((c) => {
+                            const sel = d.newPromptCategory === c.id;
+                            return `<button type="button" data-action="drill-custom-cat" data-category="${c.id}" class="min-h-[40px] rounded-xl border text-xs font-extrabold" style="background-color:${sel ? c.accentColor : c.softBg};border-color:${sel ? c.accentColor : c.borderColor};color:${sel ? "#FFFFFF" : c.badgeText}">${c.label}</button>`;
+                          }).join("")}
+                        </div>
+                        <div class="grid gap-3 sm:grid-cols-2">
+                          <input id="custom-prompt-hint" type="text" value="${escapeHtml(d.newPromptHint)}" placeholder="発想ヒント（任意）" class="min-h-[42px] w-full rounded-xl border border-[#DFD5C2] bg-white px-3.5 text-xs text-[#1D2432]" />
+                          <input id="custom-prompt-tags" type="text" value="${escapeHtml(d.newPromptTags)}" placeholder="おすすめタグ（スペース区切り・任意）" class="min-h-[42px] w-full rounded-xl border border-[#DFD5C2] bg-white px-3.5 text-xs text-[#1D2432]" />
+                        </div>
+                        <button id="custom-prompt-submit-btn" type="submit" class="mb-pressable inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#1D2432] px-4 text-xs font-extrabold text-white hover:bg-[#2F394D] sm:w-auto">
+                          ${iconSvg("plus", "h-4 w-4")} お題を追加してすぐ挑戦
+                        </button>
+                      </form>
+                      ${customListHtml}
+                    </div>
+                  `
+                  : ""
+              }
+            </section>
+          </div>
+        `;
+      }
+
+      // --- Tab 4: Vocab Stock ---
+      function collectTagCounts() {
+        const map = new Map();
+        for (const item of appState.vocabItems) {
+          for (const tag of item.tags) {
+            map.set(tag, (map.get(tag) || 0) + 1);
+          }
+        }
+        return Array.from(map.entries())
+          .map(([tag, count]) => ({ tag, count }))
+          .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, "ja"));
+      }
+
+      function renderVocabTab() {
+        const v = ui.vocab;
+        const favCount = appState.vocabItems.filter((i) => i.favorite).length;
+        const tagCounts = collectTagCounts();
+        const activeTag =
+          v.selectedTag && tagCounts.some((t) => t.tag === v.selectedTag) ? v.selectedTag : null;
+        const q = v.query.trim().toLowerCase();
+
+        const filtered = appState.vocabItems.filter((item) => {
+          if (v.favoritesOnly && !item.favorite) return false;
+          if (v.categoryFilter !== "all" && item.category !== v.categoryFilter) return false;
+          if (activeTag && !item.tags.includes(activeTag)) return false;
+          if (!q) return true;
+          return [item.expression, item.sourcePrompt, item.note, ...item.tags]
+            .join(" ")
+            .toLowerCase()
+            .includes(q);
+        });
+
+        const hasFilters = Boolean(q) || v.favoritesOnly || v.categoryFilter !== "all" || Boolean(activeTag);
+
+        const addFormHtml = v.addOpen
+          ? `
+            <form id="vocab-add-form" class="mt-4 space-y-3.5 rounded-2xl border border-[#EFE6D6] bg-[#FFFDF9] p-4">
+              <div>
+                <label for="vocab-expression-input" class="block text-xs font-extrabold text-[#535D70]">比喩・指示ワード <span class="text-[#DF4F37]">*</span></label>
+                <textarea id="vocab-expression-input" rows="2" required placeholder="例：夕焼けが空にじんわり広がるような温かいクレッシェンドで" class="mt-1.5 w-full rounded-xl border border-[#DFD5C2] bg-white px-3.5 py-2.5 text-sm font-medium text-[#1D2432] focus:border-[#DF4F37] focus:outline-none">${escapeHtml(v.expression)}</textarea>
+              </div>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label for="vocab-source-input" class="block text-xs font-extrabold text-[#535D70]">元の音楽的要求・シーン（任意）</label>
+                  <input id="vocab-source-input" type="text" value="${escapeHtml(v.sourcePrompt)}" placeholder="例：温かく溶け合うハーモニーで" class="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#DFD5C2] bg-white px-3.5 text-sm text-[#1D2432]" />
+                </div>
+                <div>
+                  <span class="block text-xs font-extrabold text-[#535D70]">カテゴリ</span>
+                  <div class="mt-1.5 grid grid-cols-2 gap-1.5">
+                    ${ISSUE_CATEGORIES.map((c) => {
+                      const sel = v.category === c.id;
+                      return `<button type="button" data-action="vocab-add-cat" data-category="${c.id}" class="min-h-[38px] rounded-xl border text-xs font-extrabold" style="background-color:${sel ? c.accentColor : c.softBg};border-color:${sel ? c.accentColor : c.borderColor};color:${sel ? "#FFFFFF" : c.badgeText}">${c.shortLabel}</button>`;
+                    }).join("")}
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label for="vocab-tags-input" class="block text-xs font-extrabold text-[#535D70]">タグ（スペース・カンマ区切り）</label>
+                <input id="vocab-tags-input" type="text" value="${escapeHtml(v.tagsInput)}" placeholder="例：温かい ハーモニー クレッシェンド" class="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#DFD5C2] bg-white px-3.5 text-sm text-[#1D2432]" />
+                <div class="mt-2 flex flex-wrap gap-1.5">
+                  ${RECOMMENDED_TAGS.slice(0, 10)
+                    .map(
+                      (tag) =>
+                        `<button type="button" data-action="vocab-append-rec-tag" data-tag="${escapeHtml(tag)}" class="mb-pressable rounded-full border border-[#E7DECB] bg-[#FAF7F0] px-2.5 py-1 text-xs font-semibold text-[#535D70] hover:bg-[#F1E8D8]">+#${escapeHtml(tag)}</button>`
+                    )
+                    .join("")}
+                </div>
+              </div>
+              <div>
+                <label for="vocab-note-input" class="block text-xs font-extrabold text-[#535D70]">合奏メモ・使いどころ（任意）</label>
+                <input id="vocab-note-input" type="text" value="${escapeHtml(v.note)}" placeholder="例：金管が力みやすい場面で息を緩めたいときに使う" class="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#DFD5C2] bg-white px-3.5 text-sm text-[#1D2432]" />
+              </div>
+              <div class="flex justify-end">
+                <button id="vocab-submit-btn" type="submit" class="mb-pressable inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#1D2432] px-5 text-sm font-extrabold text-white hover:bg-[#2F394D] sm:w-auto">
+                  ${iconSvg("plus", "h-4 w-4")} ストックに登録
+                </button>
+              </div>
+            </form>
+          `
+          : "";
+
+        const cardsHtml = !filtered.length
+          ? `<div class="mb-card p-8 text-center"><p class="text-base font-bold text-[#1D2432]">条件に合う語彙が見つかりませんでした</p><p class="mt-1 text-xs text-[#6E7789]">検索条件を変えるか、10秒ドリル・上の「語彙を追加」から新しい表現を登録しましょう</p></div>`
+          : filtered
+              .map((item) => {
+                const cat = CATEGORY_MAP[item.category];
+                const isCopied = v.copiedId === item.id;
+                if (v.editingId === item.id && v.editDraft) {
+                  const d = v.editDraft;
+                  return `
+                    <article class="mb-card p-4 sm:p-5 space-y-3">
+                      <textarea id="vocab-edit-expression" rows="2" class="w-full rounded-xl border border-[#DFD5C2] bg-white p-3 text-sm font-bold text-[#1D2432]">${escapeHtml(d.expression)}</textarea>
+                      <div class="grid gap-2.5 sm:grid-cols-2">
+                        <input id="vocab-edit-source" type="text" value="${escapeHtml(d.sourcePrompt)}" placeholder="元の音楽的要求・シーン" class="min-h-[42px] w-full rounded-xl border border-[#DFD5C2] bg-white px-3 text-sm text-[#1D2432]" />
+                        <input id="vocab-edit-tags" type="text" value="${escapeHtml(d.tagsInput)}" placeholder="タグ（スペース区切り）" class="min-h-[42px] w-full rounded-xl border border-[#DFD5C2] bg-white px-3 text-sm text-[#1D2432]" />
+                      </div>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${ISSUE_CATEGORIES.map((c) => `<button type="button" data-action="vocab-edit-cat" data-category="${c.id}" class="min-h-[36px] rounded-lg border px-2.5 text-xs font-extrabold" style="background-color:${d.category === c.id ? c.accentColor : c.softBg};border-color:${d.category === c.id ? c.accentColor : c.borderColor};color:${d.category === c.id ? "#FFFFFF" : c.badgeText}">${c.label}</button>`).join("")}
+                      </div>
+                      <input id="vocab-edit-note" type="text" value="${escapeHtml(d.note)}" placeholder="合奏メモ" class="min-h-[42px] w-full rounded-xl border border-[#DFD5C2] bg-white px-3 text-sm text-[#1D2432]" />
+                      <div class="flex justify-end gap-2">
+                        <button type="button" data-action="vocab-edit-cancel" class="min-h-[40px] rounded-xl border border-[#E7DECB] bg-white px-4 text-xs font-bold text-[#535D70]">キャンセル</button>
+                        <button type="button" data-action="vocab-edit-save" data-id="${item.id}" class="min-h-[40px] rounded-xl bg-[#DF4F37] px-4 text-xs font-extrabold text-white">保存</button>
+                      </div>
+                    </article>
+                  `;
+                }
+
+                const isTagging = v.taggingId === item.id;
+
+                return `
+                  <article class="mb-card p-4 sm:p-5">
+                    <div class="space-y-3">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-extrabold" style="background-color:${cat.softBg};border-color:${cat.borderColor};color:${cat.badgeText}">${cat.label}</span>
+                          ${item.sourcePrompt ? `<span class="inline-flex items-center rounded-full bg-[#F5F0E6] px-2.5 py-0.5 text-xs font-semibold text-[#4B5365]">お題：${escapeHtml(item.sourcePrompt)}</span>` : ""}
+                          ${item.fromDrill ? `<span class="inline-flex items-center gap-1 rounded-full bg-[#FEF6E4] px-2 py-0.5 text-[11px] font-bold text-[#9A5B04]">${iconSvg("sparkle", "h-3 w-3 text-[#D98A1A]")} 10秒ドリル</span>` : ""}
+                        </div>
+                        <button type="button" data-action="vocab-toggle-fav" data-id="${item.id}" aria-label="${item.favorite ? "お気に入りから外す" : "お気に入りに登録する"}" aria-pressed="${item.favorite}" class="mb-pressable inline-flex min-h-[42px] min-w-[42px] shrink-0 items-center justify-center rounded-xl border ${
+                          item.favorite ? "border-[#F1D596] bg-[#FEF6E4] text-[#D98A1A]" : "border-[#EAE1D0] bg-white text-[#9AA2B2] hover:text-[#D98A1A]"
+                        }">
+                          ${iconSvg(item.favorite ? "star-filled" : "star", "h-5 w-5")}
+                        </button>
+                      </div>
+
+                      <p class="text-lg font-extrabold leading-snug text-[#1D2432] sm:text-xl">「${escapeHtml(item.expression)}」</p>
+                      ${item.note ? `<p class="rounded-xl bg-[#FAF7F0] px-3.5 py-2 text-xs leading-relaxed text-[#535D70]">${escapeHtml(item.note)}</p>` : ""}
+
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        ${item.tags
+                          .map(
+                            (tag) =>
+                              `<button type="button" data-action="vocab-filter-tag" data-tag="${escapeHtml(tag)}" class="rounded-full px-2.5 py-1 text-xs font-bold ${
+                                activeTag === tag ? "bg-[#DF4F37] text-white" : "bg-[#F3EEE4] text-[#4C5566] hover:bg-[#EAE1D1]"
+                              }">#${escapeHtml(tag)}</button>`
+                          )
+                          .join("")}
+                        ${
+                          isTagging
+                            ? `
+                              <form data-action="vocab-quick-tag-form" data-id="${item.id}" class="inline-flex items-center gap-1">
+                                <input id="vocab-quick-tag-input" type="text" value="${escapeHtml(v.quickTagText)}" placeholder="タグ名" class="h-8 w-28 rounded-full border border-[#DF4F37] bg-white px-2.5 text-xs text-[#1D2432] focus:outline-none" />
+                                <button type="submit" class="h-8 rounded-full bg-[#DF4F37] px-2.5 text-xs font-bold text-white">追加</button>
+                                <button type="button" data-action="vocab-quick-tag-cancel" class="h-8 rounded-full border border-[#E5DCC9] bg-white px-2 text-xs font-semibold text-[#6E7789]">×</button>
+                              </form>
+                            `
+                            : `<button type="button" data-action="vocab-quick-tag-open" data-id="${item.id}" class="rounded-full border border-dashed border-[#D6C8AD] px-2.5 py-1 text-xs font-bold text-[#6E7789] hover:border-[#DF4F37] hover:text-[#DF4F37]">+ タグ</button>`
+                        }
+                      </div>
+
+                      <div class="flex items-center justify-between gap-2 border-t border-[#F3ECE0] pt-3">
+                        <button type="button" data-action="vocab-copy" data-id="${item.id}" class="mb-pressable inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold ${
+                          isCopied ? "border-[#BCE3D4] bg-[#E8F7F1] text-[#156348]" : "border-[#E7DECB] bg-[#FAF7F0] text-[#1D2432] hover:bg-[#F2EBE0]"
+                        }">
+                          ${iconSvg(isCopied ? "check" : "copy", "h-3.5 w-3.5")} ${isCopied ? "コピー済み" : "コピー"}
+                        </button>
+                        <div class="flex items-center gap-1.5">
+                          <button type="button" data-action="vocab-edit-start" data-id="${item.id}" aria-label="この語彙を編集" class="mb-pressable inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#EAE1D0] bg-white text-[#535D70] hover:bg-[#FAF7F0]">${iconSvg("edit", "h-4 w-4")}</button>
+                          <button type="button" data-action="vocab-delete" data-id="${item.id}" aria-label="この語彙を削除" class="mb-pressable inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#EAE1D0] bg-white text-[#8B5650] hover:border-[#F2C6BE] hover:bg-[#FFF0EC] hover:text-[#C53E28]">${iconSvg("trash", "h-4 w-4")}</button>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                `;
+              })
+              .join("");
+
+        return `
+          <div class="mb-tab-panel space-y-5">
+            <section class="mb-card p-4 sm:p-5">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-lg font-extrabold text-[#1D2432]">指揮者の語彙ストック</h2>
+                  <p class="mt-0.5 text-xs text-[#616B7D]">合奏前にサッと見返せる、あなただけの比喩・指示ワード辞典</p>
+                </div>
+                <button id="vocab-toggle-add-btn" type="button" data-action="vocab-toggle-add" class="mb-pressable inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#DF4F37] px-4 py-2 text-sm font-bold text-white shadow-[0_6px_14px_rgba(223,79,55,0.22)] hover:bg-[#C53E28]">
+                  ${iconSvg("plus", "h-4 w-4")} ${v.addOpen ? "フォームを閉じる" : "語彙を追加"}
+                </button>
+              </div>
+              ${addFormHtml}
+
+              <div class="mt-4 flex flex-col gap-2.5 sm:flex-row">
+                <div class="relative flex-1">
+                  <span class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#80889A]">${iconSvg("search", "h-4 w-4")}</span>
+                  <input id="vocab-search-input" type="search" value="${escapeHtml(v.query)}" placeholder="比喩ワード・お題・タグで検索..." class="min-h-[46px] w-full rounded-xl border border-[#DFD5C2] bg-[#FFFDF9] pr-3.5 pl-10 text-sm text-[#1D2432] placeholder:text-[#98A0B0] focus:border-[#DF4F37] focus:bg-white focus:outline-none" />
+                </div>
+                <button id="vocab-favorites-filter-btn" type="button" data-action="vocab-toggle-fav-filter" aria-pressed="${v.favoritesOnly}" class="mb-pressable inline-flex min-h-[46px] shrink-0 items-center justify-center gap-1.5 rounded-xl border px-4 text-sm font-extrabold ${
+                  v.favoritesOnly ? "border-[#D98A1A] bg-[#FEF6E4] text-[#9A5B04]" : "border-[#E5DCC9] bg-white text-[#535D70] hover:bg-[#FAF7F0]"
+                }">
+                  ${iconSvg(v.favoritesOnly ? "star-filled" : "star", `h-4 w-4 ${v.favoritesOnly ? "text-[#D98A1A]" : "text-[#9AA2B2]"}`)}
+                  お気に入り <span class="mb-num text-xs opacity-80">(${favCount})</span>
+                </button>
+              </div>
+
+              <div class="mt-3 flex flex-wrap gap-1.5">
+                <button type="button" data-action="vocab-filter-cat" data-category="all" class="mb-pressable min-h-[36px] rounded-full border px-3 text-xs font-extrabold ${
+                  v.categoryFilter === "all" ? "border-[#1D2432] bg-[#1D2432] text-white" : "border-[#E5DCC9] bg-white text-[#535D70]"
+                }">すべて</button>
+                ${ISSUE_CATEGORIES.map((c) => {
+                  const active = v.categoryFilter === c.id;
+                  return `<button type="button" data-action="vocab-filter-cat" data-category="${c.id}" class="mb-pressable min-h-[36px] rounded-full border px-3 text-xs font-extrabold" style="background-color:${active ? c.accentColor : "#FFFFFF"};border-color:${active ? c.accentColor : c.borderColor};color:${active ? "#FFFFFF" : c.badgeText}">${c.label}</button>`;
+                }).join("")}
+              </div>
+
+              ${
+                tagCounts.length
+                  ? `
+                    <div class="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#F3ECE0] pt-3">
+                      <span class="text-[11px] font-extrabold text-[#6E7789]">タグで絞る：</span>
+                      ${tagCounts
+                        .slice(0, 14)
+                        .map(
+                          ({ tag, count }) =>
+                            `<button type="button" data-action="vocab-filter-tag" data-tag="${escapeHtml(tag)}" class="mb-pressable min-h-[32px] rounded-full border px-2.5 py-0.5 text-xs font-bold ${
+                              activeTag === tag ? "border-[#DF4F37] bg-[#DF4F37] text-white" : "border-[#EAE1D0] bg-[#FAF7F0] text-[#535D70]"
+                            }">#${escapeHtml(tag)} <span class="mb-num opacity-75">${count}</span></button>`
+                        )
+                        .join("")}
+                    </div>
+                  `
+                  : ""
+              }
+            </section>
+
+            <div class="flex items-center justify-between px-1">
+              <p class="text-xs font-bold text-[#616B7D]">表示中 <span class="mb-num text-sm font-extrabold text-[#1D2432]">${filtered.length}</span> 件 ／ 全 <span class="mb-num">${appState.vocabItems.length}</span> 件</p>
+              ${hasFilters ? `<button type="button" data-action="vocab-clear-filters" class="text-xs font-extrabold text-[#DF4F37] hover:underline">絞り込みを解除</button>` : ""}
+            </div>
+
+            <section aria-label="語彙ストック一覧" class="space-y-3">${cardsHtml}</section>
+          </div>
+        `;
+      }
+
+      function renderMain(preserveFocusId = null, selectionPos = null) {
+        const main = document.getElementById("app-main");
+        if (!main) return;
+        if (ui.activeTab === "flow") main.innerHTML = renderFlowTab();
+        else if (ui.activeTab === "triage") main.innerHTML = renderTriageTab();
+        else if (ui.activeTab === "drill") main.innerHTML = renderDrillTab();
+        else if (ui.activeTab === "vocab") main.innerHTML = renderVocabTab();
+
+        if (preserveFocusId) {
+          const el = document.getElementById(preserveFocusId);
+          if (el) {
+            el.focus();
+            if (typeof selectionPos === "number" && typeof el.setSelectionRange === "function") {
+              try {
+                el.setSelectionRange(selectionPos, selectionPos);
+              } catch {
+                // Ignore non-selectable input types
+              }
+            }
+          }
+        }
+      }
+
+      function renderAll() {
+        renderChrome();
+        renderMain();
+      }
+
+      // --- Event Delegation ---
+      document.addEventListener("click", async (event) => {
+        const target = event.target.closest("button");
+        if (!target) return;
+
+        if (target.id === "header-today-pill") {
+          switchTab("drill");
+          return;
+        }
+        if (target.id === "header-vocab-pill") {
+          switchTab("vocab");
+          return;
+        }
+        if (target.dataset.tab) {
+          switchTab(target.dataset.tab);
+          return;
+        }
+
+        const action = target.dataset.action;
+        if (!action) return;
+
+        // Tab 1 actions
+        if (action === "toggle-step") {
+          const id = target.dataset.stepId;
+          ui.expandedStepId = ui.expandedStepId === id ? "" : id;
+          renderMain();
+          return;
+        }
+        if (action === "toggle-check") {
+          const id = target.dataset.checkId;
+          const exists = appState.checkedIds.includes(id);
+          appState.checkedIds = exists
+            ? appState.checkedIds.filter((x) => x !== id)
+            : [...appState.checkedIds, id];
+          saveState();
+          renderMain();
+          return;
+        }
+        if (action === "reset-checks") {
+          appState.checkedIds = [];
+          saveState();
+          showToast("合奏前チェックをすべて未チェックに戻しました");
+          renderMain();
+          return;
+        }
+        if (action === "jump-drill") {
+          switchTab("drill");
+          return;
+        }
+        if (action === "jump-vocab") {
+          switchTab("vocab");
+          return;
+        }
+        if (action === "jump-triage-cat") {
+          const cat = target.dataset.category || "all";
+          ui.triage.filter = cat;
+          if (cat !== "all") ui.triage.category = cat;
+          switchTab("triage");
+          return;
+        }
+
+        // Tab 2 actions
+        if (action === "triage-toggle-form") {
+          ui.triage.formOpen = !ui.triage.formOpen;
+          renderMain();
+          return;
+        }
+        if (action === "triage-set-cat") {
+          ui.triage.category = normalizeCategory(target.dataset.category);
+          renderMain();
+          return;
+        }
+        if (action === "triage-set-prio") {
+          ui.triage.priority = normalizePriority(target.dataset.priority);
+          renderMain();
+          return;
+        }
+        if (action === "triage-use-template") {
+          const idx = Number(target.dataset.tplIndex);
+          const tpl = CATEGORY_MAP[ui.triage.category].quickTemplates[idx];
+          if (tpl) {
+            ui.triage.symptom = tpl;
+            renderMain();
+          }
+          return;
+        }
+        if (action === "triage-filter") {
+          ui.triage.filter = target.dataset.category || "all";
+          renderMain();
+          return;
+        }
+        if (action === "triage-toggle-hide-resolved") {
+          ui.triage.hideResolved = !ui.triage.hideResolved;
+          renderMain();
+          return;
+        }
+        if (action === "triage-toggle-resolve") {
+          const id = target.dataset.id;
+          appState.triageItems = appState.triageItems.map((item) =>
+            item.id === id ? { ...item, resolved: !item.resolved } : item
+          );
+          saveState();
+          renderAll();
+          return;
+        }
+        if (action === "triage-delete") {
+          const id = target.dataset.id;
+          appState.triageItems = appState.triageItems.filter((item) => item.id !== id);
+          saveState();
+          showToast("課題を削除しました");
+          renderAll();
+          return;
+        }
+        if (action === "triage-edit-start") {
+          const item = appState.triageItems.find((x) => x.id === target.dataset.id);
+          if (item) {
+            ui.triage.editingId = item.id;
+            ui.triage.editDraft = { ...item };
+            renderMain();
+          }
+          return;
+        }
+        if (action === "triage-edit-cat" && ui.triage.editDraft) {
+          ui.triage.editDraft.category = normalizeCategory(target.dataset.category);
+          renderMain();
+          return;
+        }
+        if (action === "triage-edit-prio" && ui.triage.editDraft) {
+          ui.triage.editDraft.priority = normalizePriority(target.dataset.priority);
+          renderMain();
+          return;
+        }
+        if (action === "triage-edit-cancel") {
+          ui.triage.editingId = null;
+          ui.triage.editDraft = null;
+          renderMain();
+          return;
+        }
+        if (action === "triage-edit-save" && ui.triage.editDraft) {
+          const symptom = (ui.triage.editDraft.symptom || "").trim();
+          if (!symptom) return;
+          const id = target.dataset.id;
+          appState.triageItems = appState.triageItems.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  category: ui.triage.editDraft.category,
+                  pieceRef: (ui.triage.editDraft.pieceRef || "").trim(),
+                  symptom,
+                  macroNote: (ui.triage.editDraft.macroNote || "").trim(),
+                  priority: ui.triage.editDraft.priority,
+                }
+              : item
+          );
+          ui.triage.editingId = null;
+          ui.triage.editDraft = null;
+          saveState();
+          showToast("課題を更新しました");
+          renderAll();
+          return;
+        }
+        if (action === "triage-to-drill") {
+          const item = appState.triageItems.find((x) => x.id === target.dataset.id);
+          if (item) {
+            loadPrompt({
+              id: `injected-${Date.now()}`,
+              text: item.symptom,
+              category: item.category,
+              hint: "課題仕分けから送られたお題です。奏者が一瞬で動けるイメージ言葉に変換してみよう！",
+              suggestedTags: [CATEGORY_MAP[item.category].shortLabel],
+              isCustom: false,
+            });
+            ui.activeTab = "drill";
+            renderAll();
+            showToast("課題を10秒ドリルのお題にセットしました");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+          return;
+        }
+        if (action === "triage-to-vocab") {
+          const item = appState.triageItems.find((x) => x.id === target.dataset.id);
+          if (item && item.macroNote.trim()) {
+            appState.vocabItems.unshift({
+              id: createId("vocab"),
+              expression: item.macroNote.trim(),
+              sourcePrompt: item.symptom,
+              category: item.category,
+              tags: normalizeTags([CATEGORY_MAP[item.category].shortLabel]),
+              note: item.pieceRef ? `練習メモ：${item.pieceRef}` : "課題仕分けから保存",
+              favorite: false,
+              fromDrill: false,
+            });
+            saveState();
+            showToast("処方箋メモを語彙ストックへ保存しました！");
+            renderChrome();
+          }
+          return;
+        }
+
+        // Tab 3 actions
+        if (action === "drill-deck-cat") {
+          const cat = target.dataset.category || "all";
+          ui.drill.deckCategory = cat;
+          const all = getAllPrompts();
+          const pool = cat === "all" ? all : all.filter((p) => p.category === cat);
+          if (pool.length && !pool.some((p) => p.id === ui.drill.activePrompt.id)) {
+            loadPrompt(pool[0]);
+          } else {
+            renderMain();
+          }
+          return;
+        }
+        if (action === "drill-toggle-sound") {
+          ui.drill.soundEnabled = !ui.drill.soundEnabled;
+          renderMain();
+          return;
+        }
+        if (action === "drill-next-prompt") {
+          const all = getAllPrompts();
+          const pool =
+            ui.drill.deckCategory === "all"
+              ? all
+              : all.filter((p) => p.category === ui.drill.deckCategory);
+          const next = pickNextPrompt(pool.length ? pool : all, ui.drill.activePrompt.id);
+          if (next) loadPrompt(next);
+          return;
+        }
+        if (action === "drill-start") {
+          startDrillTimer();
+          return;
+        }
+        if (action === "drill-pause") {
+          pauseDrillTimer();
+          return;
+        }
+        if (action === "drill-restart-10s") {
+          resetDrillTimerOnly();
+          return;
+        }
+        if (action === "drill-toggle-mic") {
+          if (ui.drill.speechListening) {
+            stopSpeech(false);
+            renderMain();
+          } else {
+            startSpeech();
+          }
+          return;
+        }
+        if (action === "drill-toggle-tag") {
+          const tag = target.dataset.tag;
+          if (!tag) return;
+          const exists = ui.drill.selectedTags.includes(tag);
+          ui.drill.selectedTags = exists
+            ? ui.drill.selectedTags.filter((t) => t !== tag)
+            : [...ui.drill.selectedTags, tag];
+          renderMain();
+          return;
+        }
+        if (action === "drill-save-vocab") {
+          const expression = ui.drill.answer.trim();
+          if (!expression || ui.drill.justSaved) return;
+          stopSpeech(false);
+          if (ui.drill.phase === "running") {
+            stopTimerRaf();
+            ui.drill.phase = "paused";
+          }
+          const prompt = ui.drill.activePrompt;
+          const tags = normalizeTags([
+            ...ui.drill.selectedTags,
+            ...parseTagsInput(ui.drill.extraTagsText),
+          ]);
+          appState.vocabItems.unshift({
+            id: createId("vocab"),
+            expression,
+            sourcePrompt: prompt.text,
+            category: prompt.category,
+            tags,
+            note: "",
+            favorite: false,
+            fromDrill: true,
+          });
+          incrementDrillStats();
+          saveState();
+          ui.drill.justSaved = true;
+          playSaveChime();
+          showToast("語彙ストックへ保存しました！");
+          renderAll();
+          return;
+        }
+        if (action === "drill-toggle-custom") {
+          ui.drill.customDrawerOpen = !ui.drill.customDrawerOpen;
+          renderMain();
+          return;
+        }
+        if (action === "drill-custom-cat") {
+          ui.drill.newPromptCategory = normalizeCategory(target.dataset.category);
+          renderMain();
+          return;
+        }
+        if (action === "drill-try-custom") {
+          const cp = appState.customPrompts.find((x) => x.id === target.dataset.id);
+          if (cp) loadPrompt(cp);
+          return;
+        }
+        if (action === "drill-delete-custom") {
+          const id = target.dataset.id;
+          appState.customPrompts = appState.customPrompts.filter((p) => p.id !== id);
+          saveState();
+          if (ui.drill.activePrompt.id === id) {
+            loadPrompt(getAllPrompts()[0]);
+          } else {
+            renderMain();
+          }
+          showToast("カスタムお題を削除しました");
+          return;
+        }
+
+        // Tab 4 actions
+        if (action === "vocab-toggle-add") {
+          ui.vocab.addOpen = !ui.vocab.addOpen;
+          renderMain();
+          return;
+        }
+        if (action === "vocab-add-cat") {
+          ui.vocab.category = normalizeCategory(target.dataset.category);
+          renderMain();
+          return;
+        }
+        if (action === "vocab-append-rec-tag") {
+          const tag = target.dataset.tag;
+          const existing = parseTagsInput(ui.vocab.tagsInput);
+          if (tag && !existing.includes(tag)) {
+            ui.vocab.tagsInput = existing.length ? `${existing.join(" ")} ${tag}` : tag;
+            renderMain();
+          }
+          return;
+        }
+        if (action === "vocab-toggle-fav-filter") {
+          ui.vocab.favoritesOnly = !ui.vocab.favoritesOnly;
+          renderMain();
+          return;
+        }
+        if (action === "vocab-filter-cat") {
+          ui.vocab.categoryFilter = target.dataset.category || "all";
+          renderMain();
+          return;
+        }
+        if (action === "vocab-filter-tag") {
+          const tag = target.dataset.tag;
+          ui.vocab.selectedTag = ui.vocab.selectedTag === tag ? null : tag;
+          renderMain();
+          return;
+        }
+        if (action === "vocab-clear-filters") {
+          ui.vocab.query = "";
+          ui.vocab.favoritesOnly = false;
+          ui.vocab.categoryFilter = "all";
+          ui.vocab.selectedTag = null;
+          renderMain();
+          return;
+        }
+        if (action === "vocab-toggle-fav") {
+          const id = target.dataset.id;
+          appState.vocabItems = appState.vocabItems.map((item) =>
+            item.id === id ? { ...item, favorite: !item.favorite } : item
+          );
+          saveState();
+          renderMain();
+          return;
+        }
+        if (action === "vocab-copy") {
+          const item = appState.vocabItems.find((x) => x.id === target.dataset.id);
+          if (!item) return;
+          const text = item.sourcePrompt
+            ? `「${item.expression}」（${item.sourcePrompt}）`
+            : item.expression;
+          const ok = await copyText(text);
+          if (ok) {
+            ui.vocab.copiedId = item.id;
+            showToast("比喩フレーズをコピーしました");
+            renderMain();
+            setTimeout(() => {
+              if (ui.vocab.copiedId === item.id) {
+                ui.vocab.copiedId = null;
+                if (ui.activeTab === "vocab") renderMain();
+              }
+            }, 1800);
+          } else {
+            showToast("コピーに失敗しました");
+          }
+          return;
+        }
+        if (action === "vocab-quick-tag-open") {
+          ui.vocab.taggingId = target.dataset.id;
+          ui.vocab.quickTagText = "";
+          renderMain("vocab-quick-tag-input", 0);
+          return;
+        }
+        if (action === "vocab-quick-tag-cancel") {
+          ui.vocab.taggingId = null;
+          ui.vocab.quickTagText = "";
+          renderMain();
+          return;
+        }
+        if (action === "vocab-edit-start") {
+          const item = appState.vocabItems.find((x) => x.id === target.dataset.id);
+          if (item) {
+            ui.vocab.editingId = item.id;
+            ui.vocab.editDraft = {
+              expression: item.expression,
+              sourcePrompt: item.sourcePrompt,
+              category: item.category,
+              tagsInput: item.tags.join(" "),
+              note: item.note,
+            };
+            renderMain();
+          }
+          return;
+        }
+        if (action === "vocab-edit-cat" && ui.vocab.editDraft) {
+          ui.vocab.editDraft.category = normalizeCategory(target.dataset.category);
+          renderMain();
+          return;
+        }
+        if (action === "vocab-edit-cancel") {
+          ui.vocab.editingId = null;
+          ui.vocab.editDraft = null;
+          renderMain();
+          return;
+        }
+        if (action === "vocab-edit-save" && ui.vocab.editDraft) {
+          const expression = (ui.vocab.editDraft.expression || "").trim();
+          if (!expression) return;
+          const id = target.dataset.id;
+          appState.vocabItems = appState.vocabItems.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  expression,
+                  sourcePrompt: (ui.vocab.editDraft.sourcePrompt || "").trim(),
+                  category: ui.vocab.editDraft.category,
+                  tags: parseTagsInput(ui.vocab.editDraft.tagsInput),
+                  note: (ui.vocab.editDraft.note || "").trim(),
+                }
+              : item
+          );
+          ui.vocab.editingId = null;
+          ui.vocab.editDraft = null;
+          saveState();
+          showToast("語彙を更新しました");
+          renderMain();
+          return;
+        }
+        if (action === "vocab-delete") {
+          const id = target.dataset.id;
+          appState.vocabItems = appState.vocabItems.filter((item) => item.id !== id);
+          saveState();
+          showToast("語彙を削除しました");
+          renderAll();
+          return;
+        }
+      });
+
+      // --- Input Synchronization ---
+      document.addEventListener("input", (event) => {
+        const el = event.target;
+        if (!el || !el.id) return;
+
+        switch (el.id) {
+          case "triage-piece-input":
+            ui.triage.pieceRef = el.value;
+            break;
+          case "triage-symptom-input":
+            ui.triage.symptom = el.value;
+            break;
+          case "triage-macro-note-input":
+            ui.triage.macroNote = el.value;
+            break;
+          case "triage-edit-piece":
+            if (ui.triage.editDraft) ui.triage.editDraft.pieceRef = el.value;
+            break;
+          case "triage-edit-symptom":
+            if (ui.triage.editDraft) ui.triage.editDraft.symptom = el.value;
+            break;
+          case "triage-edit-note":
+            if (ui.triage.editDraft) ui.triage.editDraft.macroNote = el.value;
+            break;
+          case "drill-answer-input": {
+            ui.drill.answer = el.value;
+            ui.drill.justSaved = false;
+            const saveBtn = document.getElementById("drill-save-vocab-btn");
+            if (saveBtn) {
+              saveBtn.disabled = !el.value.trim();
+              if (!saveBtn.disabled && saveBtn.classList.contains("bg-[#1F8A65]")) {
+                renderMain("drill-answer-input", el.selectionStart);
+              }
+            }
+            break;
+          }
+          case "drill-extra-tags-input":
+            ui.drill.extraTagsText = el.value;
+            break;
+          case "custom-prompt-text":
+            ui.drill.newPromptText = el.value;
+            break;
+          case "custom-prompt-hint":
+            ui.drill.newPromptHint = el.value;
+            break;
+          case "custom-prompt-tags":
+            ui.drill.newPromptTags = el.value;
+            break;
+          case "vocab-expression-input":
+            ui.vocab.expression = el.value;
+            break;
+          case "vocab-source-input":
+            ui.vocab.sourcePrompt = el.value;
+            break;
+          case "vocab-tags-input":
+            ui.vocab.tagsInput = el.value;
+            break;
+          case "vocab-note-input":
+            ui.vocab.note = el.value;
+            break;
+          case "vocab-search-input":
+            ui.vocab.query = el.value;
+            renderMain("vocab-search-input", el.selectionStart);
+            break;
+          case "vocab-quick-tag-input":
+            ui.vocab.quickTagText = el.value;
+            break;
+          case "vocab-edit-expression":
+            if (ui.vocab.editDraft) ui.vocab.editDraft.expression = el.value;
+            break;
+          case "vocab-edit-source":
+            if (ui.vocab.editDraft) ui.vocab.editDraft.sourcePrompt = el.value;
+            break;
+          case "vocab-edit-tags":
+            if (ui.vocab.editDraft) ui.vocab.editDraft.tagsInput = el.value;
+            break;
+          case "vocab-edit-note":
+            if (ui.vocab.editDraft) ui.vocab.editDraft.note = el.value;
+            break;
+          default:
+            break;
+        }
+      });
+
+      // --- Form Submissions ---
+      document.addEventListener("submit", (event) => {
+        const form = event.target;
+        if (!form) return;
+
+        if (form.id === "triage-add-form") {
+          event.preventDefault();
+          const symptom = ui.triage.symptom.trim();
+          if (!symptom) return;
+          appState.triageItems.unshift({
+            id: createId("triage"),
+            category: ui.triage.category,
+            pieceRef: ui.triage.pieceRef.trim(),
+            symptom,
+            macroNote: ui.triage.macroNote.trim(),
+            priority: ui.triage.priority,
+            resolved: false,
+          });
+          ui.triage.pieceRef = "";
+          ui.triage.symptom = "";
+          ui.triage.macroNote = "";
+          ui.triage.priority = "now";
+          saveState();
+          showToast(`「${CATEGORY_MAP[ui.triage.category].label}」に課題を追加しました`);
+          renderAll();
+          return;
+        }
+
+        if (form.id === "drill-add-custom-form") {
+          event.preventDefault();
+          const text = ui.drill.newPromptText.trim();
+          if (!text) return;
+          const created = {
+            id: createId("prompt"),
+            text,
+            category: ui.drill.newPromptCategory,
+            hint: ui.drill.newPromptHint.trim(),
+            suggestedTags: parseTagsInput(ui.drill.newPromptTags),
+            isCustom: true,
+          };
+          appState.customPrompts.unshift(created);
+          ui.drill.newPromptText = "";
+          ui.drill.newPromptHint = "";
+          ui.drill.newPromptTags = "";
+          ui.drill.deckCategory = "all";
+          saveState();
+          showToast("オリジナルお題を追加しました！");
+          loadPrompt(created);
+          return;
+        }
+
+        if (form.id === "vocab-add-form") {
+          event.preventDefault();
+          const expression = ui.vocab.expression.trim();
+          if (!expression) return;
+          appState.vocabItems.unshift({
+            id: createId("vocab"),
+            expression,
+            sourcePrompt: ui.vocab.sourcePrompt.trim(),
+            category: ui.vocab.category,
+            tags: parseTagsInput(ui.vocab.tagsInput),
+            note: ui.vocab.note.trim(),
+            favorite: false,
+            fromDrill: false,
+          });
+          ui.vocab.expression = "";
+          ui.vocab.sourcePrompt = "";
+          ui.vocab.tagsInput = "";
+          ui.vocab.note = "";
+          ui.vocab.addOpen = false;
+          saveState();
+          showToast("新しい語彙をストックに追加しました");
+          renderAll();
+          return;
+        }
+
+        if (form.dataset.action === "vocab-quick-tag-form") {
+          event.preventDefault();
+          const id = form.dataset.id;
+          const added = parseTagsInput(ui.vocab.quickTagText);
+          if (added.length) {
+            appState.vocabItems = appState.vocabItems.map((item) =>
+              item.id === id ? { ...item, tags: normalizeTags([...item.tags, ...added]) } : item
+            );
+            saveState();
+          }
+          ui.vocab.taggingId = null;
+          ui.vocab.quickTagText = "";
+          renderMain();
+          return;
+        }
+      });
+
+      // Multi-tab sync
+      window.addEventListener("storage", (event) => {
+        if (event.key === null || event.key === STORAGE_KEY) {
+          appState = loadState();
+          renderAll();
+        }
+      });
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
