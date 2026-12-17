@@ -183,7 +183,8 @@
 
 
     /* K-pop style order stage */
-    #kp-stage { background: #05010f; }
+    #kp-stage { background: transparent; }
+    #kp-bg { background: #05010f; }
     .kp-beam { position: absolute; top: -10%; width: 22vmax; height: 140%; left: var(--l); background: linear-gradient(to bottom, var(--c), transparent 80%); opacity: .55; filter: blur(6px); transform-origin: top center; mix-blend-mode: screen; clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); animation: kp-sway 1s ease-in-out infinite alternate; animation-delay: var(--d); }
     @keyframes kp-sway { from { transform: rotate(calc(var(--r) - 20deg)); } to { transform: rotate(calc(var(--r) + 20deg)); } }
     .kp-eq { flex: 1; transform-origin: bottom; background: linear-gradient(to top, #ff2d95, #fde047 60%, #22d3ee); border-radius: 4px 4px 0 0; animation: kp-eq .45s ease-in-out infinite alternate; }
@@ -191,6 +192,23 @@
     .kp-neon { font-weight: 900; line-height: 1; text-align: center; color: #fff; letter-spacing: .02em; text-shadow: 0 0 8px #fff, 0 0 22px #ff2d95, 0 0 44px #ff2d95, 0 0 80px #22d3ee; }
     @keyframes kp-slam { 0% { transform: scale(3.2) rotate(-6deg); opacity: 0; filter: blur(14px); } 55% { transform: scale(.92) rotate(1deg); opacity: 1; filter: blur(0); } 100% { transform: scale(1) rotate(0); opacity: 1; } }
     .kp-slam { animation: kp-slam .45s cubic-bezier(.2, .9, .3, 1.2) both; }
+    @keyframes kp-dish-slam {
+      0% { transform: scale(0.32) translateY(24px); opacity: 0; filter: brightness(1.7) drop-shadow(0 0 42px rgba(255, 224, 102, 0.9)); }
+      58% { transform: scale(1.08) translateY(-4px); opacity: 1; filter: brightness(1.1) drop-shadow(0 18px 40px rgba(255, 45, 149, 0.55)); }
+      80% { transform: scale(0.97) translateY(0); opacity: 1; filter: brightness(1.02) drop-shadow(0 16px 34px rgba(0, 0, 0, 0.52)); }
+      100% { transform: scale(1) translateY(0); opacity: 1; filter: brightness(1) drop-shadow(0 16px 34px rgba(0, 0, 0, 0.48)); }
+    }
+    .kp-dish-slam { animation: kp-dish-slam 540ms cubic-bezier(.2, .95, .3, 1.15) both; }
+    #kp-stage.is-leaving #kp-backdrop,
+    #kp-stage.is-leaving #kp-copy,
+    #kp-stage.is-leaving #kp-dish-glow,
+    #kp-stage.is-leaving #kp-skip {
+      opacity: 0;
+      transition: opacity 420ms ease-out;
+    }
+    #kp-stage.is-leaving #kp-skip {
+      pointer-events: none;
+    }
     @keyframes kp-ring { 0% { transform: translate(-50%, -50%) scale(.2); opacity: .9; } 100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; } }
     #kp-ring { position: absolute; left: 50%; top: 50%; width: 40vmin; height: 40vmin; border-radius: 9999px; border: 6px solid #22d3ee; box-shadow: 0 0 40px #22d3ee, inset 0 0 40px #ff2d95; opacity: 0; pointer-events: none; }
     #kp-ring.go { animation: kp-ring .55s ease-out; }
@@ -216,7 +234,8 @@
       .complete-bowl-enter,
       .kp-beam,
       .kp-eq,
-      .kp-sparkle {
+      .kp-sparkle,
+      .kp-dish-slam {
         animation: none !important;
       }
     }
@@ -497,7 +516,7 @@
       aria-label="注文・完成イメージ画面"
       class="hidden max-w-3xl mx-auto"
     >
-      <div class="complete-enter warm-card rounded-3xl p-5 sm:p-8 overflow-hidden">
+      <div id="complete-card" class="complete-enter warm-card rounded-3xl p-5 sm:p-8 overflow-hidden">
         <!-- Complete Header -->
         <div class="text-center">
           <span class="inline-flex items-center gap-1.5 rounded-full bg-tangerine-100 border border-tangerine-500/20 px-4 py-1 text-xs sm:text-sm font-extrabold text-chili-700">
@@ -518,7 +537,7 @@
 
         <!-- Complete Bowl Showcase -->
         <div class="max-w-[500px] mx-auto my-4 sm:my-6 rounded-[2rem] p-3 sm:p-5 shadow-xl shadow-chili-700/25" style="background: radial-gradient(circle at 50% 48%, #7f1d1d 0%, #3b0a0a 62%, #1c0505 100%)">
-        <div class="complete-bowl-enter relative w-full mx-auto aspect-[800/680] select-none">
+        <div id="complete-bowl-frame" class="complete-bowl-enter relative w-full mx-auto aspect-[800/680] select-none">
           <canvas
             id="complete-dish-canvas"
             width="800"
@@ -629,14 +648,29 @@
 
   <!-- K-pop style order stage -->
   <div id="kp-stage" class="hidden fixed inset-0 z-[1000] overflow-hidden opacity-0 transition-opacity duration-500" aria-live="polite">
-    <div id="kp-bg" class="absolute inset-0 transition-colors duration-300"></div>
-    <div id="kp-beams" class="absolute inset-0"></div>
-    <div id="kp-ring"></div>
-    <div id="kp-sparkles" class="absolute inset-0 pointer-events-none"></div>
-    <div id="kp-eq" class="absolute inset-x-0 bottom-0 h-1/4 flex items-end gap-1 px-2 opacity-80"></div>
-    <div class="absolute inset-0 flex flex-col items-center justify-center px-4 gap-4">
-      <p id="kp-sub" class="text-lg sm:text-3xl font-black text-cyan-200 tracking-widest min-h-[2em] text-center"></p>
-      <div id="kp-text" class="kp-neon" style="font-size: clamp(3rem, 15vw, 9rem)"></div>
+    <div id="kp-backdrop" class="absolute inset-0">
+      <div id="kp-bg" class="absolute inset-0 transition-colors duration-300"></div>
+      <div id="kp-beams" class="absolute inset-0"></div>
+      <div id="kp-ring"></div>
+      <div id="kp-sparkles" class="absolute inset-0 pointer-events-none"></div>
+      <div id="kp-eq" class="absolute inset-x-0 bottom-0 h-1/4 flex items-end gap-1 px-2 opacity-80"></div>
+    </div>
+    <div class="absolute inset-0 flex flex-col items-center justify-center px-4 gap-2 sm:gap-3 pointer-events-none">
+      <div id="kp-copy" class="flex flex-col items-center justify-center gap-2 sm:gap-3">
+        <p id="kp-sub" class="text-lg sm:text-3xl font-black text-cyan-200 tracking-widest min-h-[2em] text-center"></p>
+        <div id="kp-text" class="kp-neon" style="font-size: clamp(3rem, 15vw, 9rem)"></div>
+      </div>
+      <div id="kp-dish-wrap" class="hidden relative aspect-[800/680] select-none" style="width: min(88vw, 540px, 70vh);">
+        <div id="kp-dish-glow" class="absolute -inset-6 rounded-full pointer-events-none" style="background: radial-gradient(circle at 50% 54%, rgba(255, 224, 102, 0.54) 0%, rgba(255, 45, 149, 0.34) 44%, rgba(34, 211, 238, 0.16) 66%, transparent 76%); filter: blur(18px);"></div>
+        <canvas
+          id="kp-dish-canvas"
+          width="800"
+          height="680"
+          class="relative z-10 w-full h-full block"
+          role="img"
+          aria-label="完成した麻辣湯のイメージ"
+        ></canvas>
+      </div>
     </div>
     <div id="kp-flash"></div>
     <button id="kp-skip" type="button" class="absolute right-4 bottom-4 sm:right-6 sm:bottom-6 min-h-[48px] px-5 rounded-full bg-white/15 border border-white/40 text-white font-bold hover:bg-white/25 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white">スキップ ▶▶</button>
@@ -759,8 +793,12 @@
         nextUid: 1,
         isCompleteView: false,
         stageActive: false,
+        stagePhase: "idle",
+        stagePrepared: false,
+        stageOrder: null,
         stageTimers: [],
         muted: false,
+        isSharing: false,
         order: null,
         viewMode: "own",
       };
@@ -800,6 +838,8 @@
         brothStop3: $("broth-stop-3"),
         spiceSelector: $("spice-selector"),
         // Complete view elements
+        completeCard: $("complete-card"),
+        completeBowlFrame: $("complete-bowl-frame"),
         completeHeading: $("complete-heading"),
         completeMeta: $("complete-meta"),
         completeBowlOverflow: $("complete-bowl-overflow"),
@@ -816,13 +856,18 @@
         completeBadgeText: $("complete-badge-text"),
         shareUrlInput: $("share-url-input"),
         kpStage: $("kp-stage"),
+        kpBackdrop: $("kp-backdrop"),
         kpBg: $("kp-bg"),
         kpBeams: $("kp-beams"),
         kpRing: $("kp-ring"),
         kpSparkles: $("kp-sparkles"),
         kpEq: $("kp-eq"),
+        kpCopy: $("kp-copy"),
         kpSub: $("kp-sub"),
         kpText: $("kp-text"),
+        kpDishWrap: $("kp-dish-wrap"),
+        kpDishGlow: $("kp-dish-glow"),
+        kpDishCanvas: $("kp-dish-canvas"),
         kpFlash: $("kp-flash"),
         kpSkip: $("kp-skip"),
         confetti: $("kp-confetti"),
@@ -2741,7 +2786,23 @@
         return { counts: counts, spice: SPICE_THEMES[spice] ? spice : "2" };
       }
 
-      function showCompleteView(order, mode) {
+      function copyDishToStageCanvas() {
+        var src = dishView.canvas;
+        var dst = el.kpDishCanvas;
+        if (!src || !dst || !dst.getContext) return;
+        dst.width = src.width;
+        dst.height = src.height;
+        var ctx = dst.getContext("2d");
+        if (!ctx) return;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, dst.width, dst.height);
+        ctx.drawImage(src, 0, 0);
+        var label = src.getAttribute("aria-label");
+        if (label) dst.setAttribute("aria-label", label);
+      }
+
+      function showCompleteView(order, mode, options) {
+        var opts = options || {};
         state.isCompleteView = true;
         state.order = order;
         state.viewMode = mode;
@@ -2749,13 +2810,21 @@
         renderCompleteView(order, mode);
         startSteam();
 
+        el.completeCard.classList.toggle("complete-enter", !opts.skipEntrance);
+        el.completeBowlFrame.classList.toggle("complete-bowl-enter", !opts.skipEntrance);
+        el.completeBowlFrame.style.opacity = opts.hideDishForHandoff ? "0" : "";
+
         el.simulatorView.classList.add("hidden");
         el.orderCompleteView.classList.remove("hidden");
         el.btnResetTop.classList.add("hidden");
         el.mobileStickyBar.style.display = "none";
 
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        if (el.completeHeading && typeof el.completeHeading.focus === "function") {
+        if (opts.instantScroll) {
+          window.scrollTo(0, 0);
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        if (!opts.deferFocus && el.completeHeading && typeof el.completeHeading.focus === "function") {
           el.completeHeading.focus({ preventScroll: true });
         }
       }
@@ -2766,8 +2835,18 @@
         try {
           window.history.replaceState(null, "", buildShareUrl(order));
         } catch (e) {}
-        playStage(function () {
-          showCompleteView(order, "own");
+        var theme = SPICE_THEMES[order.spice] || SPICE_THEMES["2"];
+        renderDish(order, computeTotals(order.counts), theme);
+        copyDishToStageCanvas();
+        playStage(order, function () {
+          if (!state.stagePrepared) {
+            showCompleteView(order, "own");
+          } else {
+            el.completeBowlFrame.style.opacity = "";
+            if (el.completeHeading && typeof el.completeHeading.focus === "function") {
+              el.completeHeading.focus({ preventScroll: true });
+            }
+          }
           burstConfetti(70);
           playSfx("ok");
         });
@@ -2775,8 +2854,12 @@
 
       function closeOrderComplete() {
         state.isCompleteView = false;
+        state.isSharing = false;
         stopSteam();
         clearShareFeedback();
+        el.completeCard.classList.add("complete-enter");
+        el.completeBowlFrame.classList.add("complete-bowl-enter");
+        el.completeBowlFrame.style.opacity = "";
         try {
           window.history.replaceState(null, "", baseUrl());
         } catch (e) {}
@@ -2855,22 +2938,32 @@
 
       function copyShareText(text) {
         if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          return navigator.clipboard.writeText(text).then(
-            function () {
-              return true;
-            },
-            function () {
-              return copyWithExecCommand(text);
-            }
-          );
+          try {
+            return navigator.clipboard.writeText(text).then(
+              function () {
+                return true;
+              },
+              function () {
+                return copyWithExecCommand(text);
+              }
+            );
+          } catch (e) {
+            return Promise.resolve(copyWithExecCommand(text));
+          }
         }
         return Promise.resolve(copyWithExecCommand(text));
       }
 
       function shareOrderResult() {
+        if (state.isSharing) return;
         var order = state.order || { counts: state.counts, spice: state.spiceLevel };
         var url = buildShareUrl(order);
         var text = buildShareText(order);
+        var shareData = {
+          title: "麻辣湯（マーラータン）注文結果",
+          text: text,
+          url: url,
+        };
 
         var fallbackToCopyUrl = function () {
           copyShareText(url).then(function (copied) {
@@ -2885,22 +2978,37 @@
           });
         };
 
-        if (navigator.share && typeof navigator.share === "function") {
-          navigator
-            .share({
-              title: "麻辣湯（マーラータン）注文結果",
-              text: text,
-              url: url,
-            })
-            .then(function () {
-              showShareFeedback("✅ 注文結果を共有しました！", "共有しました！");
-            })
-            .catch(function (err) {
-              if (err && err.name === "AbortError") {
-                return;
-              }
-              fallbackToCopyUrl();
-            });
+        var canUseWebShare = !!(navigator.share && typeof navigator.share === "function");
+        if (canUseWebShare && typeof navigator.canShare === "function") {
+          try {
+            if (!navigator.canShare(shareData)) {
+              canUseWebShare = false;
+            }
+          } catch (e) {
+            // Proceed to navigator.share if canShare throws on this browser
+          }
+        }
+
+        if (canUseWebShare) {
+          state.isSharing = true;
+          try {
+            Promise.resolve(navigator.share(shareData))
+              .then(function () {
+                state.isSharing = false;
+                playSfx("ok");
+                showShareFeedback("✅ 注文結果を共有しました！", "共有しました！");
+              })
+              .catch(function (err) {
+                state.isSharing = false;
+                if (err && err.name === "AbortError") {
+                  return;
+                }
+                fallbackToCopyUrl();
+              });
+          } catch (e) {
+            state.isSharing = false;
+            fallbackToCopyUrl();
+          }
         } else {
           fallbackToCopyUrl();
         }
@@ -3008,11 +3116,11 @@
         });
       }
 
-      function stopSong() {
+      function stopSong(fadeSec) {
         if (songMaster && audioCtx) {
           try {
             songMaster.gain.cancelScheduledValues(audioCtx.currentTime);
-            songMaster.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+            songMaster.gain.setTargetAtTime(0, audioCtx.currentTime, fadeSec || 0.05);
           } catch (e) {}
         }
         songMaster = null;
@@ -3100,9 +3208,34 @@
         el.kpSparkles.innerHTML = sp;
       }
 
-      function stageText(html, big) {
+      function clearStageTimers() {
+        state.stageTimers.forEach(window.clearTimeout);
+        state.stageTimers = [];
+      }
+
+      function resetStageVisuals() {
+        el.kpStage.classList.remove("is-leaving");
+        el.kpDishWrap.classList.add("hidden");
+        el.kpDishWrap.classList.remove("kp-dish-slam");
+        el.kpDishWrap.style.transition = "";
+        el.kpDishWrap.style.transform = "";
+        el.kpDishWrap.style.opacity = "";
+        el.kpSub.classList.remove("hidden");
+        el.kpSub.textContent = "";
+        el.kpText.innerHTML = "";
+        el.kpText.style.fontSize = "clamp(3rem, 15vw, 9rem)";
+        el.kpBg.style.background = "";
+      }
+
+      function stageText(html, sizeMode) {
         el.kpText.innerHTML = html;
-        el.kpText.style.fontSize = big ? "clamp(6rem, 34vw, 18rem)" : "clamp(3rem, 15vw, 9rem)";
+        if (sizeMode === "big") {
+          el.kpText.style.fontSize = "clamp(6rem, 34vw, 18rem)";
+        } else if (sizeMode === "reveal") {
+          el.kpText.style.fontSize = "clamp(2.8rem, 11vw, 5.2rem)";
+        } else {
+          el.kpText.style.fontSize = "clamp(3rem, 15vw, 9rem)";
+        }
         el.kpText.classList.remove("kp-slam");
         void el.kpText.offsetWidth;
         el.kpText.classList.add("kp-slam");
@@ -3118,14 +3251,19 @@
         state.stageTimers.push(window.setTimeout(fn, ms));
       }
 
-      function playStage(onDone) {
+      function playStage(order, onDone) {
+        clearStageTimers();
         state.stageActive = true;
+        state.stagePhase = "playing";
+        state.stagePrepared = false;
+        state.stageOrder = order;
         state.stageDone = onDone;
+
+        resetStageVisuals();
         el.kpStage.classList.remove("hidden");
+        el.kpStage.classList.add("opacity-0");
         void el.kpStage.offsetWidth;
         el.kpStage.classList.remove("opacity-0");
-        el.kpText.innerHTML = "";
-        el.kpSub.textContent = "";
 
         var c = getAudio();
         var lead = 0.5;
@@ -3142,33 +3280,103 @@
         }
         stageLater(at(0), function () { stageText("ORDER<br>IN!"); el.kpSub.textContent = "麻辣湯、いくよ〜！"; });
         stageLater(at(2), function () { el.kpSub.textContent = "みんなの注目、集まれ！"; burstConfetti(30); });
-        stageLater(at(4), function () { stageText("3", true); stageRing(); });
-        stageLater(at(5), function () { stageText("2", true); stageRing(); });
-        stageLater(at(6), function () { stageText("1", true); stageRing(); });
+        stageLater(at(4), function () { stageText("3", "big"); stageRing(); });
+        stageLater(at(5), function () { stageText("2", "big"); stageRing(); });
+        stageLater(at(6), function () { stageText("1", "big"); stageRing(); });
         stageLater(at(7), function () {
-          stageText("COME<br>ON!");
+          state.stagePhase = "reveal";
           el.kpSub.textContent = "";
+          el.kpSub.classList.add("hidden");
+          stageText("完成！", "reveal");
+          el.kpDishWrap.classList.remove("hidden", "kp-dish-slam");
+          void el.kpDishWrap.offsetWidth;
+          el.kpDishWrap.classList.add("kp-dish-slam");
+          stageRing();
           el.kpFlash.classList.remove("go");
           void el.kpFlash.offsetWidth;
           el.kpFlash.classList.add("go");
           burstConfetti(140);
+
+          // Prepare result view silently underneath while stage is opaque for seamless handoff
+          state.stagePrepared = true;
+          showCompleteView(order, "own", {
+            instantScroll: true,
+            skipEntrance: true,
+            hideDishForHandoff: true,
+            deferFocus: true,
+          });
         });
-        stageLater(at(7) + 900, endStage);
+        stageLater(at(7) + 1350, function () {
+          endStage(false);
+        });
       }
 
-      function endStage() {
-        if (!state.stageActive) return;
-        state.stageActive = false;
-        state.stageTimers.forEach(window.clearTimeout);
-        state.stageTimers = [];
-        stopSong();
-        el.kpStage.classList.add("opacity-0");
-        window.setTimeout(function () {
-          if (!state.stageActive) el.kpStage.classList.add("hidden");
-        }, 500);
+      function finishStageCallback() {
         var cb = state.stageDone;
         state.stageDone = null;
         if (cb) cb();
+      }
+
+      function endStage(immediate) {
+        if (!state.stageActive) return;
+        var isSkip = immediate === true;
+        if (!isSkip && state.stagePhase === "handoff") return;
+
+        clearStageTimers();
+
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var canSeamlessGlide =
+          !isSkip &&
+          !reduce &&
+          state.stagePrepared &&
+          !el.kpDishWrap.classList.contains("hidden") &&
+          dishView.canvas;
+
+        if (canSeamlessGlide) {
+          el.kpDishWrap.classList.remove("kp-dish-slam");
+          void el.kpDishWrap.offsetWidth;
+          var fromRect = el.kpDishWrap.getBoundingClientRect();
+          var toRect = dishView.canvas.getBoundingClientRect();
+          if (fromRect.width > 0 && toRect.width > 0) {
+            state.stagePhase = "handoff";
+            stopSong(0.18);
+            var dx = toRect.left + toRect.width / 2 - (fromRect.left + fromRect.width / 2);
+            var dy = toRect.top + toRect.height / 2 - (fromRect.top + fromRect.height / 2);
+            var scale = toRect.width / fromRect.width;
+
+            el.kpStage.classList.add("is-leaving");
+            el.kpDishWrap.style.transition = "transform 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out";
+            el.kpDishWrap.style.transform =
+              "translate3d(" + dx.toFixed(1) + "px, " + dy.toFixed(1) + "px, 0) scale(" + scale.toFixed(4) + ")";
+
+            stageLater(460, function () {
+              el.completeBowlFrame.style.opacity = "";
+              el.kpDishWrap.style.opacity = "0";
+              finishStageCallback();
+            });
+            stageLater(650, function () {
+              state.stageActive = false;
+              state.stagePhase = "idle";
+              state.stageOrder = null;
+              el.kpStage.classList.add("hidden");
+              resetStageVisuals();
+            });
+            return;
+          }
+        }
+
+        state.stageActive = false;
+        state.stagePhase = "idle";
+        state.stageOrder = null;
+        stopSong(0.05);
+        el.kpStage.classList.add("opacity-0");
+        finishStageCallback();
+        window.setTimeout(function () {
+          if (!state.stageActive) {
+            el.kpStage.classList.add("hidden");
+            resetStageVisuals();
+          }
+        }, 500);
       }
 
       // Wire static event listeners
@@ -3179,9 +3387,9 @@
       el.btnShare.addEventListener("click", shareOrderResult);
       el.btnBackToSim.addEventListener("click", closeOrderComplete);
       el.shareUrlInput.addEventListener("focus", function (e) { e.target.select(); });
-      el.kpSkip.addEventListener("click", endStage);
+      el.kpSkip.addEventListener("click", function () { endStage(true); });
       window.addEventListener("keydown", function (e) {
-        if (e.key === "Escape" && state.stageActive) endStage();
+        if (e.key === "Escape" && state.stageActive) endStage(true);
       });
       el.btnSound.addEventListener("click", function () {
         state.muted = !state.muted;
