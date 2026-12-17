@@ -107,7 +107,7 @@
 
     .bowl-token:hover,
     .bowl-token:focus-visible {
-      z-index: 90 !important;
+      z-index: 250 !important;
       filter: drop-shadow(0 6px 8px rgba(58, 18, 6, 0.45));
     }
 
@@ -284,7 +284,7 @@
             </div>
 
             <!-- Bowl Canvas -->
-            <div class="relative w-full max-w-[380px] mx-auto aspect-[10/8] select-none my-1">
+            <div class="relative isolate w-full max-w-[380px] mx-auto aspect-[10/8] select-none my-1">
               <!-- Floating Toast on Add/Remove -->
               <div id="bowl-toast-layer" class="pointer-events-none absolute inset-x-0 top-1 z-50 h-10" aria-hidden="true"></div>
 
@@ -358,7 +358,7 @@
               <!-- Interactive Ingredient Tokens Layer (mapped to broth ellipse) -->
               <div
                 id="bowl-ingredients-layer"
-                class="absolute inset-0 pointer-events-none"
+                class="absolute inset-0 z-10 isolate pointer-events-none"
                 aria-live="polite"
               ></div>
 
@@ -584,19 +584,14 @@
             <span aria-hidden="true">🔗</span>
             <span>この一杯の共有URL</span>
           </h3>
-          <div class="mt-2 flex flex-col sm:flex-row gap-2">
+          <div class="mt-2">
             <input
               id="share-url-input"
               type="text"
               readonly
               aria-label="共有用URL"
-              class="w-full sm:flex-1 min-h-[48px] rounded-xl border border-sand bg-ivory px-3 text-sm font-medium text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500"
+              class="w-full min-h-[48px] rounded-xl border border-sand bg-ivory px-3 text-sm font-medium text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500"
             />
-            <button
-              id="btn-copy-url"
-              type="button"
-              class="min-h-[48px] rounded-xl border-2 border-chili-500/50 bg-ivory px-5 text-sm font-extrabold text-chili-700 hover:bg-chili-50 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500"
-            >URLをコピー</button>
           </div>
         </div>
 
@@ -607,17 +602,6 @@
           aria-live="polite"
           class="hidden mt-4 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-center text-sm font-extrabold text-emerald-800"
         ></div>
-
-        <!-- Fallback Share Textbox (shown only if Web Share & Clipboard both fail) -->
-        <div id="share-fallback-box" class="hidden mt-4 rounded-2xl border border-sand bg-cream p-3.5">
-          <p class="text-xs font-bold text-spice mb-2">下のテキストをコピーして共有してください：</p>
-          <textarea
-            id="share-fallback-textarea"
-            readonly
-            rows="6"
-            class="w-full rounded-xl border border-sand bg-ivory p-2.5 text-xs sm:text-sm font-medium text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-chili-500"
-          ></textarea>
-        </div>
 
         <!-- Complete Action Buttons -->
         <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -644,7 +628,7 @@
   </div>
 
   <!-- K-pop style order stage -->
-  <div id="kp-stage" class="hidden fixed inset-0 z-[100] overflow-hidden opacity-0 transition-opacity duration-500" aria-live="polite">
+  <div id="kp-stage" class="hidden fixed inset-0 z-[1000] overflow-hidden opacity-0 transition-opacity duration-500" aria-live="polite">
     <div id="kp-bg" class="absolute inset-0 transition-colors duration-300"></div>
     <div id="kp-beams" class="absolute inset-0"></div>
     <div id="kp-ring"></div>
@@ -657,7 +641,7 @@
     <div id="kp-flash"></div>
     <button id="kp-skip" type="button" class="absolute right-4 bottom-4 sm:right-6 sm:bottom-6 min-h-[48px] px-5 rounded-full bg-white/15 border border-white/40 text-white font-bold hover:bg-white/25 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white">スキップ ▶▶</button>
   </div>
-  <canvas id="kp-confetti" class="fixed inset-0 z-[110] pointer-events-none"></canvas>
+  <canvas id="kp-confetti" class="fixed inset-0 z-[1010] pointer-events-none"></canvas>
 
   <!-- Mobile Sticky Summary Footer -->
   <div
@@ -825,15 +809,12 @@
         completeSpicePill: $("complete-spice-pill"),
         completeIngredientList: $("complete-ingredient-list"),
         shareFeedback: $("share-feedback"),
-        shareFallbackBox: $("share-fallback-box"),
-        shareFallbackTextarea: $("share-fallback-textarea"),
         btnShare: $("btn-share"),
         btnShareLabel: $("btn-share-label"),
         btnBackToSim: $("btn-back-to-sim"),
         btnSound: $("btn-sound"),
         completeBadgeText: $("complete-badge-text"),
         shareUrlInput: $("share-url-input"),
-        btnCopyUrl: $("btn-copy-url"),
         kpStage: $("kp-stage"),
         kpBg: $("kp-bg"),
         kpBeams: $("kp-beams"),
@@ -2702,7 +2683,6 @@
         }
         el.shareFeedback.classList.add("hidden");
         el.shareFeedback.textContent = "";
-        el.shareFallbackBox.classList.add("hidden");
         el.btnShareLabel.textContent = "共有";
       }
 
@@ -2809,10 +2789,10 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
-      function buildShareText() {
-        var order = state.order || { counts: state.counts, spice: state.spiceLevel };
-        var totals = computeTotals(order.counts);
-        var theme = SPICE_THEMES[order.spice] || SPICE_THEMES["2"];
+      function buildShareText(order) {
+        var target = order || state.order || { counts: state.counts, spice: state.spiceLevel };
+        var totals = computeTotals(target.counts);
+        var theme = SPICE_THEMES[target.spice] || SPICE_THEMES["2"];
         var lines = [
           "🍲 麻辣湯（マーラータン）注文結果",
           "スープ：" + theme.label,
@@ -2829,7 +2809,7 @@
         ];
 
         INGREDIENTS.forEach(function (item) {
-          var qty = order.counts[item.id] || 0;
+          var qty = target.counts[item.id] || 0;
           if (qty <= 0) return;
           var subGrams = item.grams * qty;
           var subPrice = priceOf(subGrams);
@@ -2849,7 +2829,6 @@
         });
 
         lines.push("");
-        lines.push("完成イメージはこちら → " + buildShareUrl(order));
         lines.push("#麻辣湯シミュレーター");
         return lines.join("\n");
       }
@@ -2889,19 +2868,19 @@
       }
 
       function shareOrderResult() {
-        var text = buildShareText();
-        el.shareFallbackBox.classList.add("hidden");
+        var order = state.order || { counts: state.counts, spice: state.spiceLevel };
+        var url = buildShareUrl(order);
+        var text = buildShareText(order);
 
-        var fallbackToCopy = function () {
-          copyShareText(text).then(function (copied) {
+        var fallbackToCopyUrl = function () {
+          copyShareText(url).then(function (copied) {
             if (copied) {
-              showShareFeedback("✅ 注文結果をクリップボードにコピーしました！", "コピーしました！");
+              playSfx("ok");
+              showShareFeedback("✅ 共有URLをクリップボードにコピーしました！", "URLをコピーしました！");
             } else {
-              el.shareFallbackTextarea.value = text;
-              el.shareFallbackBox.classList.remove("hidden");
-              el.shareFallbackTextarea.focus();
-              el.shareFallbackTextarea.select();
-              showShareFeedback("下のテキストを選択してコピーできます", "共有");
+              el.shareUrlInput.focus();
+              el.shareUrlInput.select();
+              showShareFeedback("共有URLを選択しました。コピーして共有してください", "共有");
             }
           });
         };
@@ -2911,6 +2890,7 @@
             .share({
               title: "麻辣湯（マーラータン）注文結果",
               text: text,
+              url: url,
             })
             .then(function () {
               showShareFeedback("✅ 注文結果を共有しました！", "共有しました！");
@@ -2919,10 +2899,10 @@
               if (err && err.name === "AbortError") {
                 return;
               }
-              fallbackToCopy();
+              fallbackToCopyUrl();
             });
         } else {
-          fallbackToCopy();
+          fallbackToCopyUrl();
         }
       }
 
@@ -3191,20 +3171,6 @@
         if (cb) cb();
       }
 
-      // ---------- Share URL ----------
-      function copyShareUrl() {
-        var url = el.shareUrlInput.value;
-        copyShareText(url).then(function (copied) {
-          if (copied) {
-            showShareFeedback("✅ 共有URLをコピーしました！", null);
-          } else {
-            el.shareUrlInput.focus();
-            el.shareUrlInput.select();
-            showShareFeedback("URLを選択しました。コピーして共有してください", null);
-          }
-        });
-      }
-
       // Wire static event listeners
       el.btnResetTop.addEventListener("click", resetAll);
       el.btnResetList.addEventListener("click", resetAll);
@@ -3212,7 +3178,6 @@
       el.btnOrderMobile.addEventListener("click", openOrderComplete);
       el.btnShare.addEventListener("click", shareOrderResult);
       el.btnBackToSim.addEventListener("click", closeOrderComplete);
-      el.btnCopyUrl.addEventListener("click", copyShareUrl);
       el.shareUrlInput.addEventListener("focus", function (e) { e.target.select(); });
       el.kpSkip.addEventListener("click", endStage);
       window.addEventListener("keydown", function (e) {
